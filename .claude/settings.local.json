@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(awk 'END {print NR}' \"c:/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo/huseni_hub/huseni_hub_designs/Huseni Hub - Standalone Prototype.html\")",
+      "Bash(Get-Content \"c:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\huseni_hub_designs\\\\Huseni Hub - Standalone Prototype.html\" -TotalCount 182)",
+      "Bash(Select-String -Pattern \"\\(__bundler|script type|data-\\)\")",
+      "Bash(Select-Object -First 20)",
+      "Bash(find \"c:/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo\" -maxdepth 3 -type f \\\\\\( -name \"*.fig\" -o -name \"*.json\" -o -name \"*design*\" -o -name \"*screen*\" \\\\\\) 2>/dev/null | head -20)",
+      "Read(//c/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo/**)",
+      "Bash(find \"c:/Users/Dell G15/Desktop/Projects/Clinet Project\" -name \"*.md\" -o -name \"*README*\" -o -name \"*design*\" -o -name \"*.figma\" 2>/dev/null | head -15)",
+      "Read(//c/Users/Dell G15/Desktop/Projects/Clinet Project/**)",
+      "Bash(flutter pub *)",
+      "Bash(flutter analyze *)",
+      "Bash(powershell -NoProfile -Command '@\\('\\\\''lib\\\\features\\\\categories\\\\presentation\\\\screens\\\\sub_category_screen.dart'\\\\'','\\\\''lib\\\\features\\\\home\\\\presentation\\\\screens\\\\search_results_screen.dart'\\\\'','\\\\''lib\\\\features\\\\products\\\\presentation\\\\screens\\\\product_listing_screen.dart'\\\\'','\\\\''lib\\\\features\\\\profile\\\\presentation\\\\screens\\\\wishlist_screen.dart'\\\\'','\\\\''lib\\\\features\\\\utility\\\\presentation\\\\screens\\\\offers_screen.dart'\\\\''\\) | ForEach-Object { \\(Get-Content $_\\) -replace '\\\\''childAspectRatio: 0\\\\.56'\\\\'', '\\\\''childAspectRatio: 0.62'\\\\'' -replace '\\\\''childAspectRatio: 0\\\\.6,'\\\\'', '\\\\''childAspectRatio: 0.66,'\\\\'' | Set-Content -NoNewline $_ ; Write-Host updated $_ }')",
+      "Bash(dart format *)",
+      "Bash(curl -L -s -o \"products/notebook.jpg\" \"https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"products/ball_pen.jpg\" \"https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"products/geometry_box.jpg\" \"https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"products/stapler.jpg\" \"https://images.unsplash.com/photo-1497366216548-37526070297c?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"products/sketch_pens.jpg\" \"https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"banners/splash_bg.jpg\" \"https://images.unsplash.com/photo-1456735190827-d1262f71b8a3?w=1200&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"banners/back_to_school.jpg\" \"https://images.unsplash.com/photo-1503676260728-1c00da094a0b?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"banners/flatlay_1.jpg\" \"https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"banners/flatlay_2.jpg\" \"https://images.unsplash.com/photo-1497633762265-9d179a990aa6?w=900&q=85&fm=jpg\")",
+      "Bash(curl -L -s -o \"banners/notebook_stack.jpg\" \"https://images.unsplash.com/photo-1587614382346-4ec70e388b28?w=900&q=85&fm=jpg\")",
+      "Bash(dart analyze *)",
+      "Read(//c/Users/Dell G15/Downloads/**)",
+      "Bash(find \"C:/Users/Dell G15/\" -name \"*.svg\" 2>/dev/null | head -20)",
+      "Read(//c/Users/Dell G15/**)",
+      "Bash(python3 -c ' *)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\Dell G15\\Downloads"
+    ]
+  }
+}

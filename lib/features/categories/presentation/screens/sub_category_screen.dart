@@ -1,0 +1,426 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../../../core/models/product.dart';
+import '../../../../core/router/app_routes.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_chip.dart';
+import '../../../../core/widgets/product_card.dart';
+
+class SubCategoryScreen extends StatefulWidget {
+  const SubCategoryScreen({super.key});
+  @override
+  State<SubCategoryScreen> createState() => _SubCategoryScreenState();
+}
+
+class _SubCategoryScreenState extends State<SubCategoryScreen> {
+  String _active = 'Notebooks';
+  static const _tabs = [
+    'All',
+    'Notebooks',
+    'Pens',
+    'Pencils',
+    'Erasers',
+    'Geometry',
+  ];
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        elevation: 0,
+        leading: const Padding(
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
+        titleSpacing: 0,
+        title: Text(
+          'School Stationery',
+          style: AppTextStyles.labelLg.copyWith(fontSize: 14),
+        ),
+        actions: [
+          HhIconButton(
+            icon: Icons.search_rounded,
+            onTap: () => context.push(AppRoutes.search),
+          ),
+          HhIconButton(
+            icon: Icons.tune_rounded,
+            onTap: () => _showFilter(context),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+      ),
+      body: Column(
+        children: [
+          Container(
+            color: AppColors.surface,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+            child: SizedBox(
+              height: 34,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                itemCount: _tabs.length,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (_, i) => HhChip(
+                  label: _tabs[i],
+                  variant: _tabs[i] == _active
+                      ? HhChipVariant.gold
+                      : HhChipVariant.outline,
+                  height: 34,
+                  onTap: () => setState(() => _active = _tabs[i]),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.md,
+              AppSpacing.lg,
+              AppSpacing.xs,
+            ),
+            child: Row(
+              children: [
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: '78',
+                        style: AppTextStyles.labelLg.copyWith(fontSize: 13),
+                      ),
+                      TextSpan(
+                        text: ' Notebooks',
+                        style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+                      ),
+                    ],
+                  ),
+                ),
+                const Spacer(),
+                Row(
+                  children: [
+                    Text(
+                      'Sort',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 13,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const Icon(
+                      Icons.expand_more_rounded,
+                      size: 16,
+                      color: AppColors.primary,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                crossAxisSpacing: AppSpacing.md,
+                mainAxisSpacing: AppSpacing.md,
+                childAspectRatio: 0.62,
+              ),
+              itemCount: DemoProducts.all.length,
+              itemBuilder: (_, i) {
+                final p = DemoProducts.all[i];
+                return ProductCard(
+                  product: p,
+                  onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showFilter(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const FilterSheet(),
+    );
+  }
+}
+
+class FilterSheet extends StatefulWidget {
+  const FilterSheet({super.key});
+  @override
+  State<FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<FilterSheet> {
+  final Set<String> _cats = {'School Stationery', 'Art & Craft'};
+  final Set<String> _brands = {'Classmate', 'Reynolds'};
+  RangeValues _price = const RangeValues(100, 800);
+  String _rating = '4★ & above';
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: 0.78,
+      minChildSize: 0.5,
+      maxChildSize: 0.92,
+      expand: false,
+      builder: (_, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(AppRadius.sheet),
+            ),
+          ),
+          child: Column(
+            children: [
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.stroke,
+                  borderRadius: BorderRadius.circular(AppRadius.full),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                ),
+                child: Row(
+                  children: [
+                    Text('Filters', style: AppTextStyles.titleLg),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _cats.clear();
+                        _brands.clear();
+                        _price = const RangeValues(0, 5000);
+                      }),
+                      child: Text(
+                        'Reset All',
+                        style: AppTextStyles.labelLg.copyWith(
+                          color: AppColors.accent,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.lg,
+                  ),
+                  children: [
+                    _section('Category'),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (final c in [
+                          'School Stationery',
+                          'Office Supplies',
+                          'Paper Products',
+                          'Art & Craft',
+                          'Books & Diaries',
+                          'Gift & Packaging',
+                        ])
+                          HhChip(
+                            label: c,
+                            variant: _cats.contains(c)
+                                ? HhChipVariant.active
+                                : HhChipVariant.outline,
+                            onTap: () => setState(() {
+                              _cats.contains(c)
+                                  ? _cats.remove(c)
+                                  : _cats.add(c);
+                            }),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    Row(
+                      children: [
+                        Text('Price Range', style: _h),
+                        const Spacer(),
+                        HhChip(
+                          label:
+                              '₹${_price.start.toInt()} – ₹${_price.end.toInt()}',
+                          variant: HhChipVariant.gold,
+                          height: 26,
+                        ),
+                      ],
+                    ),
+                    SliderTheme(
+                      data: SliderThemeData(
+                        activeTrackColor: AppColors.accent,
+                        inactiveTrackColor: AppColors.divider,
+                        thumbColor: AppColors.accent,
+                        overlayColor: AppColors.accent.withOpacity(0.15),
+                        rangeThumbShape: const RoundRangeSliderThumbShape(
+                          enabledThumbRadius: 10,
+                        ),
+                      ),
+                      child: RangeSlider(
+                        min: 0,
+                        max: 5000,
+                        divisions: 100,
+                        values: _price,
+                        onChanged: (v) => setState(() => _price = v),
+                      ),
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('₹0', style: AppTextStyles.bodySm),
+                        Text('₹5,000', style: AppTextStyles.bodySm),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    _section('Brand'),
+                    for (final b in [
+                      'Classmate',
+                      'Camlin',
+                      'Reynolds',
+                      'Faber-Castell',
+                    ])
+                      _CheckRow(
+                        label: b,
+                        checked: _brands.contains(b),
+                        onTap: () => setState(
+                          () => _brands.contains(b)
+                              ? _brands.remove(b)
+                              : _brands.add(b),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        'See more →',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: AppColors.accent,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    _section('Rating'),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      children: [
+                        for (final r in ['4★ & above', '3★ & above', 'All'])
+                          HhChip(
+                            label: r,
+                            variant: _rating == r
+                                ? HhChipVariant.active
+                                : HhChipVariant.outline,
+                            onTap: () => setState(() => _rating = r),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.accent,
+                      foregroundColor: AppColors.textPrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text(
+                      'Show 24 Results',
+                      style: AppTextStyles.labelLg.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  TextStyle get _h =>
+      AppTextStyles.titleMd.copyWith(fontSize: 14, fontWeight: FontWeight.w600);
+  Padding _section(String title) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Text(title, style: _h),
+  );
+}
+
+class _CheckRow extends StatelessWidget {
+  final String label;
+  final bool checked;
+  final VoidCallback onTap;
+  const _CheckRow({
+    required this.label,
+    required this.checked,
+    required this.onTap,
+  });
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: checked ? AppColors.primary : AppColors.surface,
+                border: Border.all(
+                  color: checked ? AppColors.primary : AppColors.stroke,
+                  width: 1.5,
+                ),
+                borderRadius: BorderRadius.circular(4),
+              ),
+              child: checked
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: AppColors.textOnPrimary,
+                    )
+                  : null,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Text(label, style: AppTextStyles.bodyMd.copyWith(fontSize: 14)),
+          ],
+        ),
+      ),
+    );
+  }
+}

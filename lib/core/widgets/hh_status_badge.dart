@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+
+import '../theme/app_colors.dart';
+import '../theme/app_spacing.dart';
+import '../theme/app_text_styles.dart';
+
+enum OrderStatusKind {
+  placed,
+  confirmed,
+  packed,
+  dispatched,
+  outForDelivery,
+  delivered,
+  cancelled,
+  returnRequested,
+}
+
+class HhStatusBadge extends StatelessWidget {
+  final String label;
+  final Color background;
+  final Color foreground;
+  final double fontSize;
+
+  const HhStatusBadge({
+    super.key,
+    required this.label,
+    required this.background,
+    required this.foreground,
+    this.fontSize = 11,
+  });
+
+  factory HhStatusBadge.fromStatus(OrderStatusKind status) {
+    final (bg, fg, label) = switch (status) {
+      OrderStatusKind.placed => (
+          AppColors.primarySurface,
+          AppColors.primary,
+          'Placed',
+        ),
+      OrderStatusKind.confirmed => (
+          AppColors.warningSurface,
+          AppColors.warning,
+          'Confirmed',
+        ),
+      OrderStatusKind.packed => (
+          AppColors.accentLight,
+          AppColors.accentDark,
+          'Packed',
+        ),
+      OrderStatusKind.dispatched => (
+          AppColors.primarySurface,
+          AppColors.primary,
+          'Dispatched',
+        ),
+      OrderStatusKind.outForDelivery => (
+          AppColors.accentSurface,
+          AppColors.accent,
+          'Out for Delivery',
+        ),
+      OrderStatusKind.delivered => (
+          AppColors.successSurface,
+          AppColors.success,
+          'Delivered',
+        ),
+      OrderStatusKind.cancelled => (
+          AppColors.errorSurface,
+          AppColors.error,
+          'Cancelled',
+        ),
+      OrderStatusKind.returnRequested => (
+          const Color(0xFFF5F0FF),
+          const Color(0xFF7B2FBE),
+          'Return Requested',
+        ),
+    };
+    return HhStatusBadge(label: label, background: bg, foreground: fg);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.md - 2,
+        vertical: 4,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.labelMd.copyWith(
+          color: foreground,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}

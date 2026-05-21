@@ -1,0 +1,260 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/presentation/screens/onboarding_screen.dart';
+import '../../features/auth/presentation/screens/otp_screen.dart';
+import '../../features/auth/presentation/screens/phone_entry_screen.dart';
+import '../../features/auth/presentation/screens/profile_setup_screen.dart';
+import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/cart/presentation/screens/cart_screen.dart';
+import '../../features/cart/presentation/screens/coupon_screen.dart';
+import '../../features/categories/presentation/screens/categories_screen.dart';
+import '../../features/categories/presentation/screens/sub_category_screen.dart';
+import '../../features/checkout/presentation/screens/add_address_screen.dart';
+import '../../features/checkout/presentation/screens/address_select_screen.dart';
+import '../../features/checkout/presentation/screens/cod_confirm_screen.dart';
+import '../../features/checkout/presentation/screens/confirmation_screen.dart';
+import '../../features/checkout/presentation/screens/payment_screen.dart';
+import '../../features/checkout/presentation/screens/processing_screen.dart';
+import '../../features/home/presentation/screens/home_screen.dart';
+import '../../features/home/presentation/screens/notifications_screen.dart';
+import '../../features/home/presentation/screens/search_results_screen.dart';
+import '../../features/home/presentation/screens/search_screen.dart';
+import '../../features/orders/presentation/screens/order_detail_screen.dart';
+import '../../features/orders/presentation/screens/order_tracking_screen.dart';
+import '../../features/orders/presentation/screens/orders_screen.dart';
+import '../../features/orders/presentation/screens/return_screen.dart';
+import '../../features/products/presentation/screens/product_detail_screen.dart';
+import '../../features/products/presentation/screens/product_listing_screen.dart';
+import '../../features/products/presentation/screens/write_review_screen.dart';
+import '../../features/profile/presentation/screens/about_screen.dart';
+import '../../features/profile/presentation/screens/addresses_screen.dart';
+import '../../features/profile/presentation/screens/bulk_order_screen.dart';
+import '../../features/profile/presentation/screens/edit_profile_screen.dart';
+import '../../features/profile/presentation/screens/help_screen.dart';
+import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/profile/presentation/screens/wishlist_screen.dart';
+import '../../features/shell/presentation/main_shell.dart';
+import '../../features/utility/presentation/screens/no_internet_screen.dart';
+import '../../features/utility/presentation/screens/offers_screen.dart';
+import 'app_routes.dart';
+
+CustomTransitionPage<T> _fadeSlide<T>(Widget child, GoRouterState state) {
+  return CustomTransitionPage<T>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 320),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, _, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.04),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+CustomTransitionPage<T> _fade<T>(Widget child, GoRouterState state) {
+  return CustomTransitionPage<T>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 320),
+    transitionsBuilder: (context, animation, _, child) =>
+        FadeTransition(opacity: animation, child: child),
+  );
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: AppRoutes.splash,
+    routes: [
+      // Auth
+      GoRoute(
+        path: AppRoutes.splash,
+        pageBuilder: (_, s) => _fade(const SplashScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.onboarding,
+        pageBuilder: (_, s) => _fade(const OnboardingScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.phoneEntry,
+        pageBuilder: (_, s) => _fadeSlide(const PhoneEntryScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.otp,
+        pageBuilder: (_, s) => _fadeSlide(const OtpScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.profileSetup,
+        pageBuilder: (_, s) => _fadeSlide(const ProfileSetupScreen(), s),
+      ),
+
+      // Shell + tabs
+      ShellRoute(
+        builder: (_, __, child) => MainShell(child: child),
+        routes: [
+          GoRoute(
+            path: AppRoutes.home,
+            pageBuilder: (_, __) => const NoTransitionPage(child: HomeScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.categories,
+            pageBuilder: (_, __) =>
+                const NoTransitionPage(child: CategoriesScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.cart,
+            pageBuilder: (_, __) => const NoTransitionPage(child: CartScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.orders,
+            pageBuilder: (_, __) =>
+                const NoTransitionPage(child: OrdersScreen()),
+          ),
+          GoRoute(
+            path: AppRoutes.profile,
+            pageBuilder: (_, __) =>
+                const NoTransitionPage(child: ProfileScreen()),
+          ),
+        ],
+      ),
+
+      // Discovery
+      GoRoute(
+        path: AppRoutes.search,
+        pageBuilder: (_, s) => _fade(const SearchScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.searchResults,
+        pageBuilder: (_, s) => _fadeSlide(const SearchResultsScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        pageBuilder: (_, s) => _fadeSlide(const NotificationsScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.subCategory,
+        pageBuilder: (_, s) => _fadeSlide(const SubCategoryScreen(), s),
+      ),
+
+      // Product
+      GoRoute(
+        path: AppRoutes.productListing,
+        pageBuilder: (_, s) => _fadeSlide(const ProductListingScreen(), s),
+      ),
+      GoRoute(
+        path: '${AppRoutes.product}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          ProductDetailScreen(productId: s.pathParameters['id'] ?? '1'),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.writeReview,
+        pageBuilder: (_, s) => _fadeSlide(const WriteReviewScreen(), s),
+      ),
+
+      // Cart sub
+      GoRoute(
+        path: AppRoutes.coupon,
+        pageBuilder: (_, s) => _fadeSlide(const CouponScreen(), s),
+      ),
+
+      // Checkout
+      GoRoute(
+        path: AppRoutes.addressSelect,
+        pageBuilder: (_, s) => _fadeSlide(const AddressSelectScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.addAddress,
+        pageBuilder: (_, s) => _fadeSlide(const AddAddressScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.payment,
+        pageBuilder: (_, s) => _fadeSlide(const PaymentScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.processing,
+        pageBuilder: (_, s) => _fade(const ProcessingScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.confirmation,
+        pageBuilder: (_, s) => _fade(const ConfirmationScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.codConfirm,
+        pageBuilder: (_, s) => _fadeSlide(const CodConfirmScreen(), s),
+      ),
+
+      // Orders sub
+      GoRoute(
+        path: '${AppRoutes.orderDetail}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          OrderDetailScreen(orderId: s.pathParameters['id'] ?? 'HH-028491'),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.orderTracking,
+        pageBuilder: (_, s) => _fadeSlide(const OrderTrackingScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.returnRequest,
+        pageBuilder: (_, s) => _fadeSlide(const ReturnScreen(), s),
+      ),
+
+      // Profile sub
+      GoRoute(
+        path: AppRoutes.editProfile,
+        pageBuilder: (_, s) => _fadeSlide(const EditProfileScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.addresses,
+        pageBuilder: (_, s) => _fadeSlide(const AddressesScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.wishlist,
+        pageBuilder: (_, s) => _fadeSlide(const WishlistScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.help,
+        pageBuilder: (_, s) => _fadeSlide(const HelpScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.about,
+        pageBuilder: (_, s) => _fadeSlide(const AboutScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.bulkOrder,
+        pageBuilder: (_, s) => _fadeSlide(const BulkOrderScreen(), s),
+      ),
+
+      // Utility
+      GoRoute(
+        path: AppRoutes.offers,
+        pageBuilder: (_, s) => _fadeSlide(const OffersScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.noInternet,
+        pageBuilder: (_, s) => _fade(const NoInternetScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.error,
+        pageBuilder: (_, s) => _fade(const ErrorScreen(), s),
+      ),
+    ],
+  );
+});

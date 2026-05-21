@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Huseni Hub — Interactive Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="design-system.css" />
+<style>
+  html, body { margin: 0; padding: 0; background: #1A1A2E; font-family: 'Poppins', system-ui, sans-serif; min-height: 100vh; overflow: hidden; }
+  body { color: #1A1A2E; }
+  .stage {
+    width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 30% 20%, #2D4070 0%, #0A0E1C 70%);
+    overflow: hidden;
+    padding: 24px;
+    box-sizing: border-box;
+    position: relative;
+  }
+  .device {
+    width: 413px; height: 872px;
+    background: #0A0E1C; border-radius: 52px; padding: 10px;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.05);
+    position: relative;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .screen-host {
+    width: 393px; height: 852px;
+    border-radius: 44px;
+    overflow: hidden;
+    background: #F5F3EF;
+    position: relative;
+  }
+  .breadcrumb {
+    position: absolute; top: 24px; left: 24px;
+    color: rgba(255,255,255,0.65);
+    font-size: 11px; font-weight: 500;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .breadcrumb .dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(255,255,255,0.3); }
+  .nav-overlay {
+    position: absolute; top: 24px; right: 24px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .nav-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: rgba(255,255,255,0.85);
+    display: grid; place-items: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover { background: rgba(255,255,255,0.15); }
+  .screen-label {
+    position: absolute; bottom: 28px; left: 50%;
+    transform: translateX(-50%);
+    color: rgba(255,255,255,0.7);
+    font-size: 13px; font-weight: 500;
+    padding: 8px 16px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 100px;
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .screen-label .pill {
+    padding: 2px 8px; border-radius: 100px;
+    background: #E8A020; color: #1C2951;
+    font-family: 'JetBrains Mono'; font-size: 10px; font-weight: 700;
+  }
+  /* Tappable areas */
+  [data-tap] {
+    cursor: pointer; -webkit-tap-highlight-color: rgba(232,160,32,0.2);
+  }
+  /* Page transition */
+  .transitioning { opacity: 0.4; pointer-events: none; }
+  .screen-host > .hh-screen { animation: slideIn 0.35s ease-out; }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="components.jsx"></script>
+<script type="text/babel" src="screens-auth.jsx"></script>
+<script type="text/babel" src="screens-home.jsx"></script>
+<script type="text/babel" src="screens-product.jsx"></script>
+<script type="text/babel" src="screens-cart.jsx"></script>
+<script type="text/babel" src="screens-orders.jsx"></script>
+<script type="text/babel" src="screens-profile.jsx"></script>
+<script type="text/babel" src="screens-utility.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useMemo } = React;
+
+// Map of all screens
+const SCREENS = {
+  splash: {comp: S01_Splash, label: 'Splash', code: 'S01', next: 'onboard1'},
+  onboard1: {comp: S02_Onboard, label: 'Onboarding 1/3', code: 'S02', next: 'onboard2'},
+  onboard2: {comp: S03_Onboard, label: 'Onboarding 2/3', code: 'S03', next: 'onboard3'},
+  onboard3: {comp: S04_Onboard, label: 'Onboarding 3/3', code: 'S04', next: 'phone'},
+  phone: {comp: S05_Phone, label: 'Phone Entry', code: 'S05', next: 'otp'},
+  otp: {comp: S06_OTP, label: 'OTP Verify', code: 'S06', next: 'profileSetup'},
+  profileSetup: {comp: S07_ProfileSetup, label: 'Profile Setup', code: 'S07', next: 'home'},
+  home: {comp: S08_Home, label: 'Home', code: 'S08'},
+  search: {comp: S09_Search, label: 'Search', code: 'S09', next: 'searchResults'},
+  searchResults: {comp: S10_SearchResults, label: 'Search Results', code: 'S10', next: 'product'},
+  filter: {comp: S11_Filter, label: 'Filters', code: 'S11', next: 'searchResults'},
+  categories: {comp: S12_Categories, label: 'Categories', code: 'S12', next: 'subcategory'},
+  subcategory: {comp: S13_SubCategory, label: 'Sub-Category', code: 'S13', next: 'listing'},
+  notifications: {comp: S14_Notifications, label: 'Notifications', code: 'S14'},
+  listing: {comp: S15_ProductListing, label: 'Product Listing', code: 'S15', next: 'product'},
+  product: {comp: S16_ProductDetail, label: 'Product Detail', code: 'S16', next: 'addToCart'},
+  gallery: {comp: S17_ImageGallery, label: 'Image Gallery', code: 'S17'},
+  addToCart: {comp: S18_AddToCartModal, label: 'Add to Cart', code: 'S18 / M01', next: 'cart'},
+  writeReview: {comp: S19_WriteReview, label: 'Write Review', code: 'S19'},
+  cart: {comp: S20_Cart, label: 'Cart', code: 'S20', next: 'address'},
+  coupon: {comp: S21_Coupon, label: 'Apply Coupon', code: 'S21', next: 'cart'},
+  address: {comp: S22_Address, label: 'Select Address', code: 'S22', next: 'payment'},
+  addAddress: {comp: S23_AddAddress, label: 'Add Address', code: 'S23', next: 'address'},
+  payment: {comp: S24_Payment, label: 'Payment', code: 'S24', next: 'processing'},
+  processing: {comp: S25_Processing, label: 'Processing', code: 'S25', next: 'confirmation'},
+  confirmation: {comp: S26_Confirmation, label: 'Order Placed!', code: 'S26', next: 'tracking'},
+  codConfirm: {comp: S27_CODConfirm, label: 'COD Confirm', code: 'S27', next: 'confirmation'},
+  orders: {comp: S28_MyOrders, label: 'My Orders', code: 'S28', next: 'orderDetail'},
+  orderDetail: {comp: S29_OrderDetail, label: 'Order Detail', code: 'S29', next: 'tracking'},
+  tracking: {comp: S30_Tracking, label: 'Live Tracking', code: 'S30'},
+  returnReq: {comp: S31_Return, label: 'Return Request', code: 'S31'},
+  cancelModal: {comp: S32_CancelModal, label: 'Cancel Order', code: 'S32'},
+  profile: {comp: S33_Profile, label: 'Profile', code: 'S33', next: 'editProfile'},
+  editProfile: {comp: S34_EditProfile, label: 'Edit Profile', code: 'S34', next: 'profile'},
+  addresses: {comp: S35_Addresses, label: 'Addresses', code: 'S35'},
+  wishlist: {comp: S36_Wishlist, label: 'Wishlist', code: 'S36'},
+  help: {comp: S37_Help, label: 'Help & Support', code: 'S37'},
+  about: {comp: S38_About, label: 'About', code: 'S38'},
+  bulk: {comp: S39_BulkOrder, label: 'Bulk Order', code: 'S39'},
+  offers: {comp: S40_Offers, label: 'Offers', code: 'S40'},
+  noNet: {comp: S41_NoInternet, label: 'No Internet', code: 'S41'},
+  error: {comp: S42_Error, label: 'Error', code: 'S42'},
+  rate: {comp: M02_RateApp, label: 'Rate App', code: 'M02'},
+};
+
+// Quick-jump groups
+const FLOW_GROUPS = [
+  {name: 'Auth', screens: ['splash', 'onboard1', 'onboard2', 'onboard3', 'phone', 'otp', 'profileSetup']},
+  {name: 'Discovery', screens: ['home', 'search', 'searchResults', 'filter', 'categories', 'subcategory', 'notifications']},
+  {name: 'Product', screens: ['listing', 'product', 'gallery', 'addToCart', 'writeReview']},
+  {name: 'Checkout', screens: ['cart', 'coupon', 'address', 'addAddress', 'payment', 'processing', 'confirmation', 'codConfirm']},
+  {name: 'Orders', screens: ['orders', 'orderDetail', 'tracking', 'returnReq', 'cancelModal']},
+  {name: 'Profile', screens: ['profile', 'editProfile', 'addresses', 'wishlist', 'help', 'about', 'bulk']},
+  {name: 'Utility', screens: ['offers', 'noNet', 'error', 'rate']},
+];
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "palette": "navyGold",
+  "density": "comfortable",
+  "showFrame": true,
+  "heroStyle": "carousel"
+}/*EDITMODE-END*/;
+
+const PALETTES = {
+  navyGold: {primary: '#1C2951', accent: '#E8A020', name: 'Navy + Gold (default)'},
+  forestSaffron: {primary: '#1F4D3E', accent: '#E8A020', name: 'Forest + Saffron'},
+  inkRose: {primary: '#252B3F', accent: '#D97A6C', name: 'Ink + Rose'},
+  espressoMustard: {primary: '#3A2A1F', accent: '#D9A91E', name: 'Espresso + Mustard'},
+};
+
+const App = () => {
+  const [current, setCurrent] = useState('home');
+  const [history, setHistory] = useState(['home']);
+  const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
+  const screen = SCREENS[current];
+
+  // Apply palette via CSS variable injection
+  useEffect(() => {
+    const p = PALETTES[tweaks.palette] || PALETTES.navyGold;
+    document.documentElement.style.setProperty('--hh-primary', p.primary);
+    document.documentElement.style.setProperty('--hh-primary-2', p.primary + 'CC');
+    document.documentElement.style.setProperty('--hh-accent', p.accent);
+    // Recompute related tints
+    if (p.name.includes('Forest')) {
+      document.documentElement.style.setProperty('--hh-success-bg', '#E4F2EB');
+    }
+  }, [tweaks.palette]);
+
+  // Density class on host
+  useEffect(() => {
+    const cls = 'hh-density-' + tweaks.density;
+    document.body.classList.add(cls);
+    return () => document.body.classList.remove(cls);
+  }, [tweaks.density]);
+
+  const navigate = (id) => {
+    if (!SCREENS[id]) return;
+    setCurrent(id);
+    setHistory(h => h[h.length - 1] === id ? h : [...h, id].slice(-12));
+  };
+
+  const goBack = () => {
+    if (history.length < 2) return;
+    const h = [...history];
+    h.pop();
+    setHistory(h);
+    setCurrent(h[h.length - 1]);
+  };
+
+  // Quick-jump grid (keyboard)
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight' && screen.next) navigate(screen.next);
+      if (e.key === 'ArrowLeft') goBack();
+      if (e.key === 'Escape') {
+        // open quick palette? for now jump home.
+        navigate('home');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [current, history]);
+
+  const Comp = screen.comp;
+
+  return (
+    <div className="stage">
+      <div className="breadcrumb">
+        <span style={{color: '#E8A020', fontWeight: 700, letterSpacing: 1.2}}>HUSENI HUB</span>
+        <span className="dot" />
+        <span>Interactive Prototype</span>
+      </div>
+      <div className="nav-overlay">
+        <button className="nav-btn" onClick={goBack} title="Back (←)" disabled={history.length < 2} style={{opacity: history.length < 2 ? 0.4 : 1}}>
+          <HHIcon name="back" size={18} color="#fff" />
+        </button>
+        <button className="nav-btn" onClick={() => navigate('home')} title="Home">
+          <HHIcon name="home" size={18} color="#fff" />
+        </button>
+        {screen.next && (
+          <button className="nav-btn" onClick={() => navigate(screen.next)} title="Next (→)" style={{background: '#E8A020', borderColor: '#E8A020', color: '#1A1A2E'}}>
+            <HHIcon name="chevron" size={18} color="#1A1A2E" />
+          </button>
+        )}
+      </div>
+      {/* Quick-jump rail (left side) */}
+      <QuickJumpRail current={current} navigate={navigate} />
+      {/* Device */}
+      <div className={`device ${tweaks.showFrame ? '' : 'no-frame'}`} style={tweaks.showFrame ? {} : {background: 'transparent', padding: 0, boxShadow: 'none'}}>
+        <div className="screen-host">
+          <Comp key={current} />
+          {/* Click overlays for primary actions */}
+          <ClickHotspots current={current} navigate={navigate} />
+        </div>
+      </div>
+      <div className="screen-label">
+        <span className="pill">{screen.code}</span>
+        {screen.label}
+        {screen.next && <span style={{color: 'rgba(255,255,255,0.4)'}}>→ {SCREENS[screen.next].label}</span>}
+      </div>
+      <TweaksPanel title="Tweaks">
+        <TweakSection label="Palette">
+          <TweakRadio
+            label="Color theme"
+            options={[
+              {value: 'navyGold', label: 'Navy + Gold'},
+              {value: 'forestSaffron', label: 'Forest + Saffron'},
+              {value: 'inkRose', label: 'Ink + Rose'},
+              {value: 'espressoMustard', label: 'Espresso + Mustard'},
+            ]}
+            value={tweaks.palette}
+            onChange={v => setTweak('palette', v)}
+          />
+        </TweakSection>
+        <TweakSection label="Density">
+          <TweakRadio
+            label="UI density"
+            options={[
+              {value: 'comfortable', label: 'Comfortable'},
+              {value: 'compact', label: 'Compact'},
+            ]}
+            value={tweaks.density}
+            onChange={v => setTweak('density', v)}
+          />
+        </TweakSection>
+        <TweakSection label="Display">
+          <TweakToggle label="Show device frame" value={tweaks.showFrame} onChange={v => setTweak('showFrame', v)} />
+        </TweakSection>
+        <TweakSection label="Navigation">
+          <div style={{fontSize: 11, color: '#9298A8', lineHeight: 1.5}}>
+            Use <strong>→</strong> for next, <strong>←</strong> for back, <strong>Esc</strong> for home.
+            Tap on bottom nav, headers and CTAs to navigate.
+          </div>
+        </TweakSection>
+      </TweaksPanel>
+    </div>
+  );
+};
+
+// Quick-jump rail
+const QuickJumpRail = ({ current, navigate }) => (
+  <div style={{position: 'absolute', left: 24, top: '50%', transform: 'translateY(-50%)', display: 'flex', flexDirection: 'column', gap: 14}}>
+    {FLOW_GROUPS.map(g => (
+      <div key={g.name}>
+        <div style={{fontSize: 9, color: 'rgba(255,255,255,0.4)', textTransform: 'uppercase', letterSpacing: 1, fontWeight: 600, marginBottom: 6, paddingLeft: 4}}>{g.name}</div>
+        <div style={{display: 'flex', flexDirection: 'column', gap: 4}}>
+          {g.screens.map(s => {
+            const isCur = current === s;
+            return (
+              <button key={s} onClick={() => navigate(s)} style={{
+                background: isCur ? '#E8A020' : 'rgba(255,255,255,0.05)',
+                color: isCur ? '#1A1A2E' : 'rgba(255,255,255,0.7)',
+                border: '1px solid ' + (isCur ? '#E8A020' : 'rgba(255,255,255,0.08)'),
+                padding: '4px 10px',
+                borderRadius: 6,
+                fontSize: 10,
+                fontFamily: 'JetBrains Mono',
+                fontWeight: isCur ? 700 : 500,
+                cursor: 'pointer',
+                letterSpacing: 0.5,
+                minWidth: 56,
+                textAlign: 'left',
+                transition: 'all 0.15s',
+              }}>{SCREENS[s].code}</button>
+            );
+          })}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
+// Tap targets overlaid on specific screens
+const ClickHotspots = ({ current, navigate }) => {
+  const hot = HOTSPOTS[current];
+  if (!hot) return null;
+  return (
+    <>
+      {hot.map((h, i) => (
+        <div key={i} onClick={(e) => { e.stopPropagation(); navigate(h.to); }} style={{
+          position: 'absolute', cursor: 'pointer',
+          ...h.style,
+          zIndex: 200,
+        }} title={'→ ' + (SCREENS[h.to]?.label || h.to)} />
+      ))}
+    </>
+  );
+};
+
+// Generic regions per screen for navigation
+const HOTSPOTS = {
+  splash: [{to: 'onboard1', style: {inset: 0}}],
+  onboard1: [{to: 'onboard2', style: {bottom: 32, right: 16, width: 130, height: 54}}],
+  onboard2: [{to: 'onboard3', style: {bottom: 32, right: 16, width: 130, height: 54}}, {to: 'onboard1', style: {bottom: 32, left: 16, width: 80, height: 54}}],
+  onboard3: [{to: 'phone', style: {bottom: 78, left: 24, right: 24, height: 54}}, {to: 'phone', style: {bottom: 32, left: 24, right: 24, height: 24}}],
+  phone: [{to: 'otp', style: {top: 364, left: 24, right: 24, height: 54}}, {to: 'home', style: {top: 510, left: 24, right: 24, height: 54}}],
+  otp: [{to: 'profileSetup', style: {top: 380, left: 24, right: 24, height: 54}}],
+  profileSetup: [
+    {to: 'home', style: {top: 612, left: 24, right: 24, height: 54}},
+    {to: 'home', style: {top: 678, left: 24, right: 24, height: 30}},
+    {to: 'home', style: {top: 60, right: 24, width: 36, height: 36}},
+  ],
+  home: [
+    {to: 'search', style: {top: 124, left: 16, right: 16, height: 0}}, // hidden until search appears
+    {to: 'product', style: {top: 380, left: 16, right: 16, height: 232}},
+    {to: 'categories', style: {bottom: 18, left: 88, width: 70, height: 60}},
+    {to: 'cart', style: {bottom: 18, left: 158, width: 70, height: 60}},
+    {to: 'orders', style: {bottom: 18, left: 228, width: 70, height: 60}},
+    {to: 'profile', style: {bottom: 18, left: 298, width: 70, height: 60}},
+    {to: 'notifications', style: {top: 70, right: 88, width: 36, height: 36}},
+    {to: 'bulk', style: {top: 716, left: 16, right: 16, height: 110}},
+  ],
+  search: [{to: 'searchResults', style: {top: 270, left: 16, right: 16, height: 200}}],
+  searchResults: [{to: 'product', style: {top: 200, left: 16, right: 16, bottom: 60}}, {to: 'filter', style: {top: 64, right: 16, width: 36, height: 40}}],
+  filter: [{to: 'searchResults', style: {bottom: 50, left: 16, right: 16, height: 54}}],
+  categories: [{to: 'subcategory', style: {top: 116, left: 16, right: 16, bottom: 100}}, {to: 'home', style: {bottom: 18, left: 18, width: 70, height: 60}}, {to: 'cart', style: {bottom: 18, left: 158, width: 70, height: 60}}],
+  subcategory: [{to: 'listing', style: {top: 240, left: 16, right: 16, bottom: 50}}],
+  notifications: [{to: 'orderDetail', style: {top: 110, left: 16, right: 16, height: 80}}],
+  listing: [{to: 'product', style: {top: 200, left: 16, right: 16, bottom: 50}}],
+  product: [
+    {to: 'gallery', style: {top: 54, left: 0, right: 0, height: 380}},
+    {to: 'addToCart', style: {bottom: 50, left: 16, right: 200, height: 52}},
+    {to: 'cart', style: {bottom: 50, left: 195, right: 16, height: 52}},
+    {to: 'writeReview', style: {bottom: 200, left: 16, right: 16, height: 60}},
+  ],
+  gallery: [{to: 'product', style: {top: 60, left: 16, width: 40, height: 40}}],
+  addToCart: [{to: 'cart', style: {bottom: 90, left: 16, right: 16, height: 54}}, {to: 'product', style: {bottom: 28, left: 16, right: 16, height: 54}}],
+  writeReview: [{to: 'product', style: {bottom: 50, left: 16, right: 16, height: 54}}],
+  cart: [
+    {to: 'coupon', style: {top: 458, left: 16, right: 16, height: 60}},
+    {to: 'address', style: {bottom: 28, left: 140, right: 16, height: 54}},
+  ],
+  coupon: [{to: 'cart', style: {top: 64, left: 16, width: 36, height: 36}}],
+  address: [{to: 'payment', style: {bottom: 28, left: 16, right: 16, height: 54}}, {to: 'addAddress', style: {bottom: 100, left: 16, right: 16, height: 60}}],
+  addAddress: [{to: 'address', style: {bottom: 28, left: 16, right: 16, height: 54}}],
+  payment: [{to: 'processing', style: {bottom: 28, left: 16, right: 16, height: 54}}, {to: 'codConfirm', style: {top: 540, left: 16, right: 16, height: 88}}],
+  processing: [{to: 'confirmation', style: {inset: 0}}],
+  confirmation: [{to: 'tracking', style: {bottom: 100, left: 16, right: 16, height: 54}}, {to: 'home', style: {bottom: 42, left: 16, right: 16, height: 54}}],
+  codConfirm: [{to: 'confirmation', style: {bottom: 70, left: 16, right: 16, height: 54}}],
+  orders: [{to: 'tracking', style: {top: 180, left: 16, right: 16, height: 160}}, {to: 'orderDetail', style: {top: 360, left: 16, right: 16, height: 160}}],
+  orderDetail: [{to: 'tracking', style: {top: 240, left: 16, right: 16, height: 36}}, {to: 'cancelModal', style: {bottom: 30, left: 16, right: 200, height: 54}}, {to: 'help', style: {bottom: 30, left: 200, right: 16, height: 54}}, {to: 'returnReq', style: {top: 116, left: 16, width: 36, height: 36}}],
+  tracking: [{to: 'orderDetail', style: {top: 16, left: 8, width: 40, height: 40}}],
+  returnReq: [{to: 'orders', style: {bottom: 28, left: 16, right: 16, height: 54}}],
+  cancelModal: [{to: 'orders', style: {bottom: 30, left: 16, right: 16, height: 54}}, {to: 'orderDetail', style: {bottom: 90, left: 16, right: 16, height: 54}}],
+  profile: [
+    {to: 'editProfile', style: {top: 240, left: 130, width: 130, height: 24}},
+    {to: 'orders', style: {top: 408, left: 16, right: 16, height: 54}},
+    {to: 'wishlist', style: {top: 462, left: 16, right: 16, height: 54}},
+    {to: 'addresses', style: {top: 516, left: 16, right: 16, height: 54}},
+    {to: 'offers', style: {top: 570, left: 16, right: 16, height: 54}},
+    {to: 'bulk', style: {top: 624, left: 16, right: 16, height: 54}},
+    {to: 'help', style: {top: 690, left: 16, right: 16, height: 54}},
+    {to: 'about', style: {top: 744, left: 16, right: 16, height: 54}},
+    {to: 'rate', style: {top: 798, left: 16, right: 16, height: 18}},
+    {to: 'home', style: {bottom: 18, left: 18, width: 70, height: 60}},
+  ],
+  editProfile: [{to: 'profile', style: {bottom: 28, left: 16, right: 16, height: 54}}],
+  addresses: [{to: 'addAddress', style: {bottom: 100, left: 16, right: 16, height: 60}}],
+  wishlist: [{to: 'product', style: {top: 220, left: 16, right: 16, bottom: 30}}],
+  help: [{to: 'home', style: {top: 16, left: 8, width: 40, height: 40}}],
+  about: [{to: 'home', style: {top: 16, left: 8, width: 40, height: 40}}],
+  bulk: [{to: 'home', style: {top: 60, left: 16, width: 40, height: 40}}, {to: 'confirmation', style: {bottom: 28, left: 16, right: 16, height: 54}}],
+  offers: [{to: 'home', style: {top: 16, left: 8, width: 40, height: 40}}],
+  noNet: [{to: 'home', style: {top: 480, left: 100, right: 100, height: 54}}],
+  error: [{to: 'home', style: {bottom: 30, left: 16, right: 200, height: 54}}, {to: 'home', style: {bottom: 30, left: 200, right: 16, height: 54}}],
+  rate: [{to: 'profile', style: {bottom: 16, left: 32, right: 32, height: 24}}, {to: 'profile', style: {top: 16, right: 16, width: 30, height: 30}}],
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

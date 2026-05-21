@@ -1,0 +1,1401 @@
+Launching lib\main.dart on CPH2487 in debug mode...
+Running Gradle task 'assembleDebug'...
+√ Built build\app\outputs\flutter-apk\app-debug.apk
+Installing build\app\outputs\flutter-apk\app-debug.apk...
+D/FlutterJNI(30833): Beginning load of flutter...
+D/FlutterJNI(30833): flutter (null) was loaded normally!
+I/flutter (30833): [IMPORTANT:flutter/shell/platform/android/android_context_vk_impeller.cc(62)] Using the Impeller rendering backend (Vulkan).
+D/FlutterRenderer(30833): Width is zero. 0,0
+D/FlutterRenderer(30833): Width is zero. 0,0
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+Debug service listening on ws://127.0.0.1:50573/5Xrv-qoFx_0=/ws
+Syncing files to device CPH2487...
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+I/libc    (30833): Requested dump for pid 30833 (mple.huseni_hub)
+I/Choreographer(30833): Skipped 218 frames!  The application may be doing too much work on its main thread.
+W/VRI[MainActivity](30833): performTraversals: cancelAndRedraw, mLastPerformTraversalsSkipDrawReasonpredraw_io.flutter.embedding.android.FlutterActivityAndFragmentDelegate$2
+D/BLASTBufferQueue(30833): [e507620 SurfaceView[com.example.huseni_hub/com.example.huseni_hub.MainActivity]#1](f:0,a:1) acquireNextBufferLocked size=1240x2772 mFrameNumber=1 applyTransaction=true mTimestamp=42280565699860(auto) mPendingTransactions.size=0 graphicBufferId=132426726637582 transform=0
+D/SurfaceView(30833): 240154144 finishedDrawing
+D/SurfaceView(30833): 240154144 performDrawFinished mAttachedToWindow true
+I/Choreographer(30833): Skipped 68 frames!  The application may be doing too much work on its main thread.
+D/ViewRootImplExtImpl(30833): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=354, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1240, 2772), relayoutAsync=false, flags=0, newFlags=1453337664, title=com.example.huseni_hub/com.example.huseni_hub.MainActivity
+D/VRI[MainActivity](30833): relayoutWindow result, sizeChanged:false, surfaceControlChanged:false, transformHintChanged:false, mSurfaceSize:Point(1240, 2772), mLastSurfaceSize:Point(1240, 2772), mWidth:1240, mHeight:2772, requestedWidth:1240, requestedHeight:2772, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:true, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1240,2772] display=[0,0][1240,2772] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+W/VRI[MainActivity](30833): updateBlastSurfaceIfNeeded, surfaceSize:Point(1240, 2772), lastSurfaceSize:Point(1240, 2772), format:-3, blastBufferQueue:android.graphics.BLASTBufferQueue@b9c8d11
+D/VRI[MainActivity](30833):  debugCancelDraw  cancelDraw=false,count = 242,android.view.ViewRootImpl@b9bf29f
+I/SurfaceControl(30833):  setExtendedRangeBrightness sc=Surface(name=com.example.huseni_hub/com.example.huseni_hub.MainActivity)/@0x22be94d,currentBufferRatio=1.0,desiredRatio=1.0
+D/SurfaceView(30833): 240154144 dispatchDraw mDrawFinished true isAboveParent false (mPrivateFlags & PFLAG_SKIP_DRAW) 128
+D/SurfaceView(30833): 240154144 clearSurfaceViewPort mCornerRadius 0.0
+D/BLASTBufferQueue(30833): [VRI[MainActivity]#0](f:0,a:1) acquireNextBufferLocked size=1240x2772 mFrameNumber=1 applyTransaction=true mTimestamp=42280764818402(auto) mPendingTransactions.size=0 graphicBufferId=132426726637587 transform=0
+D/VRI[MainActivity](30833): Received frameCommittedCallback lastAttemptedDrawFrameNum=1 didProduceBuffer=true syncBuffer=false
+D/ExtensionsLoader(30833): createInstance(64bit) : createExtendedFactory
+D/ExtensionsLoader(30833): Opened libSchedAssistExtImpl.so
+D/VRI[MainActivity](30833): draw finished. seqId=0
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:8a70af87: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/ProfileInstaller(30833): Installing profile for com.example.huseni_hub
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+I/mple.huseni_hub(30833): Compiler allocated 7207KB to compile void android.view.ViewRootImpl.performTraversals()
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1000 mScene:-1
+D/ViewExtract(30833): [OplusViewExtractManager] OplusViewExtractManager init com.example.huseni_hub
+D/OplusInputMethodManagerInternal(30833): get inputMethodManager extension: com.android.internal.view.IInputMethodManager$Stub$Proxy@14f2167
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d2f28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d3528) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d3b28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d3e28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d4428) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d4728) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be46e0628) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be46e0928) locale list changing from [] to [en-GB]
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:b2ed9f06: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+D/InsetsController(30833): Setting requestedVisibleTypes to -1 (was -9)
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/ImfJankInfo(30833): reportImfJank: {"client":"com.example.huseni_hub","system_pressure":{"cpu":true,"mem":false,"thermal":true}}
+W/InteractionJankMonitor(30833): Initializing without READ_DEVICE_CONFIG permission. enabled=false, interval=1, missedFrameThreshold=3, frameTimeThreshold=64, package=com.example.huseni_hub
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/Quality (30833): local:ime_anim_jank,pkgName:com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME,flag:2,jankCount:1,jankCountLocal:1,preCount:1
+I/ImeTracker(30833): com.example.huseni_hub:b2ed9f06: onShown
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/features/auth/presentation/screens/phone_entry_screen.dart:63:22
+D/InsetsController(30833): hide(ime(), fromIme=false)
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=153706311 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@7f942e0
+D/InsetsController(30833): Setting requestedVisibleTypes to -9 (was -1)
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.google.android.inputmethod.latin:26326093: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): system_server:ad7f98e0: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/mple.huseni_hub(30833): userfaultfd: MOVE ioctl seems unsupported: Connection timed out
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/RemoteInputConnectionImpl(30833): requestCursorUpdates on inactive InputConnection
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:15b1bef5: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:15b1bef5: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/CompatChangeReporter(30833): Compat change id reported: 395521150; UID 10574; state: ENABLED
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d4128) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d4d28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be57b1c28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be57b2528) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be57b2828) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be57b2e28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be57b3a28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be4a3c028) locale list changing from [] to [en-GB]
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:e10346e1: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+D/InsetsController(30833): Setting requestedVisibleTypes to -1 (was -9)
+W/VRI[MainActivity](30833): handleResized abandoned!
+I/AssistStructure(30833): Flattened final assist data: 424 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): com.example.huseni_hub:e10346e1: onShown
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:6690dfb6: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:6690dfb6: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+I/AssistStructure(30833): Flattened final assist data: 424 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:862812de: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:862812de: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+I/ImeTracker(30833): com.example.huseni_hub:e30707f3: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:e30707f3: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/AssistStructure(30833): Flattened final assist data: 424 bytes, containing 1 windows, 3 views
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:c2baae9b: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:c2baae9b: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:db00cace: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:db00cace: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+I/ImeTracker(30833): com.example.huseni_hub:6b56701a: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:6b56701a: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:4ab52a15: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:4ab52a15: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+I/ImeTracker(30833): com.example.huseni_hub:739cc709: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:739cc709: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:da983bbb: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:da983bbb: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+I/ImeTracker(30833): com.example.huseni_hub:7dfe8ca9: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:7dfe8ca9: onCancelled at PHASE_CLIENT_APPLY_ANIMATION
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring off
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+I/ImeTracker(30833): com.example.huseni_hub:5a991509: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/InsetsController(30833): hide(ime(), fromIme=false)
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=42951976 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@441ea70
+D/InsetsController(30833): Setting requestedVisibleTypes to -9 (was -1)
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/VRI[MainActivity](30833): handleResized abandoned!
+I/ImeTracker(30833): com.example.huseni_hub:100b8e5e: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/RemoteInputConnectionImpl(30833): requestCursorUpdates on inactive InputConnection
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#f5e27 relayoutBoundary=up5 OVERFLOWING
+...  needs compositing
+...  parentData: offset=Offset(24.0, 0.0) (can use size)
+...  constraints: BoxConstraints(0.0<=w<=306.3, 0.0<=h<=623.4)
+...  size: Size(306.3, 623.4)
+...  direction: vertical
+...  mainAxisAlignment: start
+...  mainAxisSize: max
+...  crossAxisAlignment: center
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 23 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/features/home/presentation/screens/home_screen.dart:327:26
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/VRI[MainActivity](30833): onFocusEvent false
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:c74d9106: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:cd83776c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:7fe2838c: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:cfb9e4fc: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#57b91 relayoutBoundary=up2 OVERFLOWING
+...  needs compositing
+...  parentData: offset=Offset(20.0, 20.0) (can use size)
+...  constraints: BoxConstraints(w=142.3, 0.0<=h<=116.0)
+...  size: Size(142.3, 116.0)
+...  direction: vertical
+...  mainAxisAlignment: center
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/mple.huseni_hub(30833): AssetManager2(0xb400007e0e4a8928) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007e0e5efd28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be5160a28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007bcffba028) locale list changing from [] to [en-GB]
+I/Quality (30833): GetResourcesInfo:66715677,/data/app/~~bNGn_fy3HN79_jPsX9THng==/com.google.android.marvin.talkback-ILQdNLsjhS3ky6LmgCw1Ag==/base.apk
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be62bc028) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be62bc628) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be62bd228) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be62bd828) locale list changing from [] to [en-GB]
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+I/ImeTracker(30833): com.example.huseni_hub:c9b8871e: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+D/InsetsController(30833): Setting requestedVisibleTypes to -1 (was -9)
+I/ImeTracker(30833): com.example.huseni_hub:8c43bbe3: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:8c43bbe3: onCancelled at PHASE_CLIENT_REPORT_REQUESTED_VISIBLE_TYPES
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): com.example.huseni_hub:c9b8871e: onShown
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/VRI[MainActivity](30833): onFocusEvent false
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to false
+D/VRI[MainActivity](30833): onFocusEvent true
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=168628245 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@38253f6
+D/InsetsController(30833): hide(ime(), fromIme=false)
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=168628245 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@38253f6
+D/InsetsController(30833): Setting requestedVisibleTypes to -9 (was -1)
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.google.android.inputmethod.latin:7ef76263: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): system_server:2a44910: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/RemoteInputConnectionImpl(30833): requestCursorUpdates on inactive InputConnection
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:29c1ddc1: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:29c1ddc1: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#ee316 OVERFLOWING
+...  parentData: offset=Offset(10.0, 10.0) (can use size)
+...  constraints: BoxConstraints(w=135.1, h=101.9)
+...  size: Size(135.1, 101.9)
+...  direction: vertical
+...  mainAxisAlignment: spaceBetween
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:7582866f: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/VRI[MainActivity](30833): onFocusEvent false
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:cac4b3f8: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+I/VelocityTracker(30833): LSQ2 speed rezero
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+I/VelocityTracker(30833): LSQ2 speed rezero
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#96e04 OVERFLOWING
+...  parentData: offset=Offset(10.0, 10.0) (can use size)
+...  constraints: BoxConstraints(w=135.1, h=101.9)
+...  size: Size(135.1, 101.9)
+...  direction: vertical
+...  mainAxisAlignment: spaceBetween
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#1e69a OVERFLOWING
+...  parentData: offset=Offset(10.0, 10.0) (can use size)
+...  constraints: BoxConstraints(w=135.1, h=101.9)
+...  size: Size(135.1, 101.9)
+...  direction: vertical
+...  mainAxisAlignment: spaceBetween
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:43da921: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be66d4128) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be5a5f028) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be5a60b28) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be56cd628) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be51f8828) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be47ac928) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be4a3c628) locale list changing from [] to [en-GB]
+I/mple.huseni_hub(30833): AssetManager2(0xb400007be4bb6a28) locale list changing from [] to [en-GB]
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+I/VelocityTracker(30833): LSQ2 speed rezero
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:10dd179d: onRequestShow at ORIGIN_CLIENT reason SHOW_SOFT_INPUT fromUser false
+D/InsetsController(30833): show(ime(), fromIme=false)
+D/InsetsController(30833): Setting requestedVisibleTypes to -1 (was -9)
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/InputConnectionAdaptor(30833): The input method toggled cursor monitoring on
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): com.example.huseni_hub:10dd179d: onShown
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): onFocusEvent true
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=254320128 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@4c83cf5
+D/InsetsController(30833): hide(ime(), fromIme=false)
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=ImeCallback=ImeOnBackInvokedCallback@189332570 hash=254320128 Callback=android.window.IOnBackInvokedCallback$Stub$Proxy@4c83cf5
+D/InsetsController(30833): Setting requestedVisibleTypes to -9 (was -1)
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.google.android.inputmethod.latin:f33088ab: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+I/ImeTracker(30833): system_server:a4b98d4e: onCancelled at PHASE_CLIENT_ON_CONTROLS_CHANGED
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+D/FlutterJNI(30833): Sending viewport metrics to the engine.
+W/RemoteInputConnectionImpl(30833): requestCursorUpdates on inactive InputConnection
+W/VRI[MainActivity](30833): handleResized abandoned!
+W/VRI[MainActivity](30833): handleResized abandoned!
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R....... 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to true
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+I/ImeTracker(30833): com.example.huseni_hub:2f2511e5: onRequestHide at ORIGIN_CLIENT reason HIDE_SOFT_INPUT fromUser false
+D/InsetsController(30833): hide(ime(), fromIme=false)
+I/ImeTracker(30833): com.example.huseni_hub:2f2511e5: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#8b572 OVERFLOWING
+...  parentData: offset=Offset(10.0, 10.0) (can use size)
+...  constraints: BoxConstraints(w=135.1, h=101.9)
+...  size: Size(135.1, 101.9)
+...  direction: vertical
+...  mainAxisAlignment: spaceBetween
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by widgets library =======================================================
+The following assertion was thrown building CartScreen(dirty, state: _CartScreenState#00ac7):
+Cannot provide both a color and a decoration.
+The color argument is just a shorthand for "decoration: BoxDecoration(color: color)".
+To use both a color and other decoration properties, set the color in the BoxDecoration instead.
+'package:flutter/src/widgets/container.dart':
+Failed assertion: line 277 pos 10: 'color == null || decoration == null'
+
+The relevant error-causing widget was: 
+  CartScreen CartScreen:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/router/app_router.dart:120:67
+When the exception was thrown, this was the stack: 
+#2      new Container (package:flutter/src/widgets/container.dart:277:10)
+#3      _CartScreenState.build (package:huseni_hub/features/cart/presentation/screens/cart_screen.dart:109:16)
+#4      StatefulElement.build (package:flutter/src/widgets/framework.dart:5931:27)
+#5      ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5817:15)
+#6      StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#7      Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#8      ComponentElement._firstBuild (package:flutter/src/widgets/framework.dart:5799:5)
+#9      StatefulElement._firstBuild (package:flutter/src/widgets/framework.dart:5973:11)
+#10     ComponentElement.mount (package:flutter/src/widgets/framework.dart:5793:5)
+#11     Element.inflateWidget (package:flutter/src/widgets/framework.dart:4587:20)
+#12     Element.updateChild (package:flutter/src/widgets/framework.dart:4053:20)
+#13     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#14     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#15     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#16     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#17     StatelessElement.update (package:flutter/src/widgets/framework.dart:5895:5)
+#18     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#19     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#20     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#21     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#22     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#23     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#24     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#25     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#26     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#27     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#28     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#29     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#30     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#31     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#32     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#33     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#34     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#35     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#36     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#37     ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)
+#38     _InheritedNotifierElement.update (package:flutter/src/widgets/inherited_notifier.dart:108:11)
+#39     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#40     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#41     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#42     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#43     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#44     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#45     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#46     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#47     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#48     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#49     ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)
+#50     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#51     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#52     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#53     ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)
+#54     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#55     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#56     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#57     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#58     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#59     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#60     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#61     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#62     StatelessElement.update (package:flutter/src/widgets/framework.dart:5895:5)
+#63     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#64     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#65     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#66     StatelessElement.update (package:flutter/src/widgets/framework.dart:5895:5)
+#67     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#68     SingleChildRenderObjectElement.update (package:flutter/src/widgets/framework.dart:7122:14)
+#69     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#70     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#71     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#72     ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)
+#73     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#74     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#75     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#76     ProxyElement.update (package:flutter/src/widgets/framework.dart:6149:5)
+#77     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#78     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#79     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#80     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#81     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#82     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#83     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#84     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#85     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#86     StatefulElement.update (package:flutter/src/widgets/framework.dart:6007:5)
+#87     Element.updateChild (package:flutter/src/widgets/framework.dart:4037:15)
+#88     ComponentElement.performRebuild (package:flutter/src/widgets/framework.dart:5841:16)
+#89     StatefulElement.performRebuild (package:flutter/src/widgets/framework.dart:5982:11)
+#90     Element.rebuild (package:flutter/src/widgets/framework.dart:5529:7)
+#91     BuildScope._tryRebuild (package:flutter/src/widgets/framework.dart:2750:15)
+#92     BuildScope._flushDirtyElements (package:flutter/src/widgets/framework.dart:2807:11)
+#93     BuildOwner.buildScope (package:flutter/src/widgets/framework.dart:3111:18)
+#94     WidgetsBinding.drawFrame (package:flutter/src/widgets/binding.dart:1302:21)
+#95     RendererBinding._handlePersistentFrameCallback (package:flutter/src/rendering/binding.dart:495:5)
+#96     SchedulerBinding._invokeFrameCallback (package:flutter/src/scheduler/binding.dart:1430:15)
+#97     SchedulerBinding.handleDrawFrame (package:flutter/src/scheduler/binding.dart:1345:9)
+#98     SchedulerBinding._handleDrawFrame (package:flutter/src/scheduler/binding.dart:1198:5)
+#99     _invoke (dart:ui/hooks.dart:356:13)
+#100    PlatformDispatcher._drawFrame (dart:ui/platform_dispatcher.dart:444:5)
+#101    _drawFrame (dart:ui/hooks.dart:328:31)
+(elided 2 frames from class _AssertionError)
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 23 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/features/home/presentation/screens/home_screen.dart:327:26
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+D/OplusPredictiveBackController(30833): should not HookOnBackInvokedCallbackEnabled for application com.example.huseni_hub.MainActivity@1d388f6 sdk: 36
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/WindowOnBackDispatcher(30833): onBackInvoked callback: io.flutter.embedding.android.FlutterActivity$1@f79f505, animationCallback is null
+W/WindowOnBackDispatcher(30833): sendCancelIfRunning: isInProgress=false callback=io.flutter.embedding.android.FlutterActivity$1@f79f505
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+E/IJankManager(30833): slideSceneEnd unknown scene 1003 mScene:-1
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/OplusViewDragTouchViewHelper(30833): dispatchTouchView action = 1
+D/ViewRootImplExtImpl(30833): the up motion event handled by client, just return
+D/VRI[MainActivity](30833): onFocusEvent false
+D/VRI[MainActivity](30833): dispatchAppVisibility visible:false mUpcomingWindowFocus:false
+D/VRI[MainActivity](30833): visibilityChanged oldVisibility=true newVisibility=false
+I/SurfaceView(30833): 240154144 surfaceDestroyed
+D/BufferQueueProducer(30833): [e507620 SurfaceView[com.example.huseni_hub/com.example.huseni_hub.MainActivity]#1(BLAST Consumer)1](id:787100000001,api:1,p:30833,c:30833) disconnect: api 1
+D/BufferQueueProducer(30833): [e507620 SurfaceView[com.example.huseni_hub/com.example.huseni_hub.MainActivity]#1(BLAST Consumer)1](id:787100000001,api:0,p:-1,c:30833) disconnect: api -1
+D/BLASTBufferQueue(30833): [e507620 SurfaceView[com.example.huseni_hub/com.example.huseni_hub.MainActivity]#1](f:0,a:1) destructor()
+D/BufferQueueConsumer(30833): [e507620 SurfaceView[com.example.huseni_hub/com.example.huseni_hub.MainActivity]#1(BLAST Consumer)1](id:787100000001,api:0,p:-1,c:30833) disconnect
+D/SurfaceView(30833): 190456034positionLost mSurfaceControl is null return;
+D/HWUI    (30833): RenderProxy::destroy: this=0xb400007da8cc5d00, mContext=0xb400007bfc00d580
+D/HWUI    (30833): SkiaOpenGLPipeline::setSurface: this=0xb400007e0e571580, surface=NULL
+D/BufferQueueProducer(30833): [VRI[MainActivity]#0(BLAST Consumer)0](id:787100000000,api:1,p:30833,c:30833) disconnect: api 1
+D/ViewRootImplExtImpl(30833): wrapConfigInfoIntoFlags rotation=0, smallestScreenWidthDp=354, residentWS=false, scenario=0, bounds=Rect(0, 0 - 1240, 2772), relayoutAsync=false, flags=0, newFlags=1453337664, title=com.example.huseni_hub/com.example.huseni_hub.MainActivity
+D/VRI[MainActivity](30833): relayoutWindow result, sizeChanged:false, surfaceControlChanged:true, transformHintChanged:false, mSurfaceSize:Point(1240, 2772), mLastSurfaceSize:Point(1240, 2772), mWidth:1240, mHeight:2772, requestedWidth:1240, requestedHeight:2772, transformHint:0, installOrientation:0, displayRotation:0, isSurfaceValid:false, attr.flag:-2122252032, tmpFrames:ClientWindowFrames{frame=[0,0][1240,2772] display=[0,0][1240,2772] parentFrame=[0,0][0,0]}, relayoutAsync:false, mSyncSeqId:0
+D/BLASTBufferQueue(30833): [VRI[MainActivity]#0](f:0,a:2) destructor()
+D/BufferQueueConsumer(30833): [VRI[MainActivity]#0(BLAST Consumer)0](id:787100000000,api:0,p:-1,c:30833) disconnect
+D/OplusScrollToTopManager(30833): com.example.huseni_hub/com.example.huseni_hub.MainActivity,This com.android.internal.policy.DecorView{d044543 V.E...... R.....ID 0,0-1240,2772 aid=0 alpha=1.0 viewInfo = }[MainActivity] change focus to false
+D/VRI[MainActivity](30833): setWindowStopped stopped:true
+I/AutofillManager(30833): onInvisibleForAutofill(): expiringResponse
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#7a209 relayoutBoundary=up2 OVERFLOWING
+...  needs compositing
+...  parentData: offset=Offset(20.0, 20.0) (can use size)
+...  constraints: BoxConstraints(w=142.3, 0.0<=h<=116.0)
+...  size: Size(142.3, 116.0)
+...  direction: vertical
+...  mainAxisAlignment: center
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
+Lost connection to device.
+The overflowing RenderFlex has an orientation of Axis.vertical.
+The edge of the RenderFlex that is overflowing has been marked in the rendering with a yellow and black striped pattern. This is usually caused by the contents being too big for the RenderFlex.
+
+Consider applying a flex factor (e.g. using an Expanded widget) to force the children of the RenderFlex to fit within the available space instead of being sized to their natural size.
+This is considered an error condition because it indicates that there is content that cannot be seen. If the content is legitimately bigger than the available space, consider clipping it with a ClipRect widget before putting it in the flex, or using a scrollable container rather than a Flex, like a ListView.
+
+The specific RenderFlex in question is: RenderFlex#e7705 OVERFLOWING
+...  parentData: offset=Offset(10.0, 10.0) (can use size)
+...  constraints: BoxConstraints(w=135.1, h=101.9)
+...  size: Size(135.1, 101.9)
+...  direction: vertical
+...  mainAxisAlignment: spaceBetween
+...  mainAxisSize: max
+...  crossAxisAlignment: start
+...  textDirection: ltr
+...  verticalDirection: down
+...  spacing: 0.0
+◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤◢◤
+====================================================================================================
+
+======== Exception caught by rendering library =====================================================
+The following assertion was thrown during layout:
+A RenderFlex overflowed by 19 pixels on the bottom.
+
+The relevant error-causing widget was: 
+  Column Column:file:///C:/Users/Dell%20G15/Desktop/Projects/Clinet%20Project/mobile-app-repo/huseni_hub/lib/core/widgets/product_card.dart:74:28
