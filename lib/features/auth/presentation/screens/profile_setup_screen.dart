@@ -24,10 +24,11 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController(text: 'Salim Husain');
+  final _name = TextEditingController();
   final _email = TextEditingController();
-  final _pincode = TextEditingController(text: '389001');
+  final _pincode = TextEditingController();
   bool _isSaving = false;
+  String? _error;
 
   @override
   void dispose() {
@@ -40,12 +41,21 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
-    setState(() => _isSaving = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    setState(() {
+      _isSaving = true;
+      _error = null;
+    });
+    final res = await ref.read(authProvider.notifier).completeProfile(
+          name: _name.text.trim(),
+          email: _email.text.trim(),
+          pincode: _pincode.text.trim(),
+        );
     if (!mounted) return;
-    ref.read(authProvider.notifier).completeProfile(name: _name.text.trim());
     setState(() => _isSaving = false);
-    context.go(AppRoutes.home);
+    res.fold(
+      (failure) => setState(() => _error = failure.message),
+      (_) => context.go(AppRoutes.home),
+    );
   }
 
   String _initials(String name) {
@@ -101,9 +111,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                                   .copyWith(fontSize: 14),
                             ),
                             const SizedBox(height: AppSpacing.xxxl),
-                            _Avatar(initials: _initials(_name.text)),
+                            _Avatar(key: const Key('profile_setup_avatar_btn'), initials: _initials(_name.text)),
                             const SizedBox(height: AppSpacing.xxxl - 4),
                             AppTextField(
+                              key: const Key('profile_setup_name_field'),
                               label: 'Full Name',
                               hint: 'Enter your full name',
                               controller: _name,
@@ -114,6 +125,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             AppTextField(
+                              key: const Key('profile_setup_email_field'),
                               label: 'Email Address (Optional)',
                               hint: 'your@email.com',
                               controller: _email,
@@ -123,6 +135,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             ),
                             const SizedBox(height: AppSpacing.lg),
                             AppTextField(
+                              key: const Key('profile_setup_pincode_field'),
                               label: 'Your Pincode',
                               hint: '389001',
                               controller: _pincode,
@@ -131,7 +144,9 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                                 FilteringTextInputFormatter.digitsOnly,
                                 LengthLimitingTextInputFormatter(6),
                               ],
-                              validator: Validators.pincode,
+                              validator: (v) =>
+                                  Validators.required(v, field: 'Pincode') ??
+                                  Validators.pincode(v),
                               textInputAction: TextInputAction.done,
                             ),
                             const SizedBox(height: 6),
@@ -153,7 +168,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                               ],
                             ),
                             const SizedBox(height: AppSpacing.xxxl),
+                            if (_error != null) ...[
+                              Text(
+                                _error!,
+                                style: AppTextStyles.bodySm.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.error,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                            ],
                             AppButton(
+                              key: const Key('profile_setup_save_btn'),
                               label: 'Save & Continue',
                               onTap: _isSaving ? null : _save,
                               isLoading: _isSaving,
@@ -161,6 +187,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             const SizedBox(height: AppSpacing.lg),
                             Center(
                               child: TextButton(
+                                key: const Key('profile_setup_skip_btn'),
                                 onPressed: () => context.go(AppRoutes.home),
                                 child: Text(
                                   'Skip for now',
@@ -188,7 +215,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
 class _Avatar extends StatelessWidget {
   final String initials;
-  const _Avatar({required this.initials});
+  const _Avatar({super.key, required this.initials});
 
   @override
   Widget build(BuildContext context) {

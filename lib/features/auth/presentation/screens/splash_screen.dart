@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +9,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../app_config/presentation/providers/app_config_provider.dart';
 import '../providers/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
@@ -21,18 +20,39 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
-  Timer? _timer;
-
   @override
   void initState() {
     super.initState();
-    _timer = Timer(const Duration(milliseconds: 2400), _route);
+    _bootstrap();
+  }
+
+  Future<void> _bootstrap() async {
+    // App config is fetched in parallel and is best-effort; we proceed even if
+    // it errors so the user is never blocked from the auth flow by a network
+    // hiccup on the public /v1/config endpoint.
+    final futures = <Future<void>>[
+      ref.read(authProvider.notifier).bootstrap(),
+      ref
+          .read(appConfigProvider.future)
+          .then<void>((_) {}, onError: (_) {}),
+      Future<void>.delayed(const Duration(milliseconds: 2000)),
+    ];
+    await Future.wait(futures);
+    if (!mounted) return;
+    _route();
   }
 
   void _route() {
     if (!mounted) return;
     final auth = ref.read(authProvider);
     final onboarded = ref.read(onboardingProvider).isCompleted;
+    final cfg = ref.read(appConfigProvider).valueOrNull;
+    if (cfg?.maintenance.active == true) {
+      // Maintenance: surface message via error screen.
+      context.go(
+          '${AppRoutes.error}?message=${Uri.encodeQueryComponent(cfg!.maintenance.message ?? 'Service is under maintenance')}');
+      return;
+    }
     if (!onboarded) {
       context.go(AppRoutes.onboarding);
     } else if (!auth.isAuthenticated) {
@@ -42,12 +62,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     } else {
       context.go(AppRoutes.home);
     }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
   }
 
   @override

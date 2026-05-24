@@ -26,6 +26,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   static const int _resendSeconds = 47;
   String _code = '';
   bool _isVerifying = false;
+  String? _error;
   int _secondsLeft = _resendSeconds;
   Timer? _timer;
 
@@ -56,14 +57,33 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   Future<void> _verify() async {
-    if (_code.length != _otpLength) return;
+    if (_code.length != _otpLength || _isVerifying) return;
     FocusScope.of(context).unfocus();
-    setState(() => _isVerifying = true);
-    await Future<void>.delayed(const Duration(milliseconds: 700));
+    setState(() {
+      _isVerifying = true;
+      _error = null;
+    });
+    final res = await ref.read(authProvider.notifier).verifyOtp(otp: _code);
     if (!mounted) return;
-    ref.read(authProvider.notifier).verifyOtp();
     setState(() => _isVerifying = false);
-    context.go(AppRoutes.profileSetup);
+    res.fold(
+      (failure) => setState(() => _error = failure.message),
+      (user) => context.go(
+        user.isProfileComplete ? AppRoutes.home : AppRoutes.profileSetup,
+      ),
+    );
+  }
+
+  Future<void> _resend() async {
+    final phone = ref.read(authProvider).phone;
+    if (phone == null) return;
+    setState(() => _error = null);
+    final res = await ref.read(authProvider.notifier).sendOtp(phone: phone);
+    if (!mounted) return;
+    res.fold(
+      (failure) => setState(() => _error = failure.message),
+      (_) => _startTimer(),
+    );
   }
 
   String get _timerText {
@@ -74,7 +94,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final phone = ref.watch(authProvider).phone ?? '98765 43210';
+    final phone = ref.watch(authProvider).phone ?? '';
     final pad = Responsive.horizontalPadding(context) + 8;
 
     return Scaffold(
@@ -104,7 +124,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   Row(
                     children: [
                       Text(
-                        'OTP sent to +91 $phone',
+                        'OTP sent to $phone',
                         style:
                             AppTextStyles.bodyMd.copyWith(fontSize: 14),
                       ),
@@ -118,15 +138,28 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   ),
                   const SizedBox(height: AppSpacing.huge),
                   OtpInputRow(
+                    key: const Key('otp_input_row'),
                     length: _otpLength,
-                    onChanged: (v) => setState(() => _code = v),
+                    onChanged: (v) => setState(() {
+                      _code = v;
+                      _error = null;
+                    }),
                     onCompleted: _verify,
                   ),
+                  if (_error != null) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      _error!,
+                      style: AppTextStyles.bodySm
+                          .copyWith(fontSize: 12, color: AppColors.error),
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.xxl),
                   Center(
                     child: _secondsLeft == 0
                         ? TextButton(
-                            onPressed: _startTimer,
+                            key: const Key('otp_resend_btn'),
+                            onPressed: _resend,
                             child: Text(
                               'Resend OTP',
                               style: AppTextStyles.labelLg.copyWith(
@@ -159,6 +192,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                   ),
                   const SizedBox(height: AppSpacing.xxl + 8),
                   AppButton(
+                    key: const Key('otp_verify_btn'),
                     label: 'Verify OTP',
                     onTap: _code.length == _otpLength && !_isVerifying
                         ? _verify

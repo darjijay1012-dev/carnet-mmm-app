@@ -111,6 +111,7 @@ class AboutScreen extends StatelessWidget {
                     text: 'Mon – Sat · 10 AM – 9 PM'),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
+                  key: const Key('about_get_directions_btn'),
                   label: 'Get Directions',
                   variant: AppButtonVariant.secondary,
                   leadingIcon: const Icon(Icons.location_on_outlined),
@@ -123,18 +124,15 @@ class AboutScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (final link in [
-                  'Terms of Service',
-                  'Privacy Policy',
-                  'Refund & Cancellation',
-                  'Open Source Licenses',
-                ]) ...[
+                for (var li = 0; li < const ['Terms of Service', 'Privacy Policy', 'Refund & Cancellation', 'Open Source Licenses'].length; li++) ...[
                   Padding(
+                    key: Key('about_legal_${li}_row'),
                     padding: const EdgeInsets.all(AppSpacing.md + 2),
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text(link,
+                          child: Text(
+                              const ['Terms of Service', 'Privacy Policy', 'Refund & Cancellation', 'Open Source Licenses'][li],
                               style: AppTextStyles.labelMd.copyWith(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w500)),
@@ -144,7 +142,7 @@ class AboutScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (link != 'Open Source Licenses')
+                  if (li < 3)
                     const Divider(
                         color: Color(0xFFEFEEEA), height: 1, indent: 14, endIndent: 14),
                 ],

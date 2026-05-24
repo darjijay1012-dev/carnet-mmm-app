@@ -1,44 +1,130 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fpdart/fpdart.dart';
+
+import '../../../../core/network/api_failure.dart';
+import '../../data/auth_repository.dart';
+import '../../domain/auth_models.dart';
+
+enum AuthStatus { unknown, unauthenticated, authenticated }
 
 class AuthState {
-  final bool isAuthenticated;
-  final bool isProfileComplete;
+  final AuthStatus status;
+  final AuthUser? user;
+
+  /// The E.164 phone currently being verified (e.g. `+919876543210`).
   final String? phone;
-  final String? name;
+
+  /// Twilio Verify session id returned by send-otp; required by verify-otp.
+  final String? sessionId;
+
+  /// Seconds the current OTP remains valid (from send-otp).
+  final int otpExpiresIn;
 
   const AuthState({
-    this.isAuthenticated = false,
-    this.isProfileComplete = false,
+    this.status = AuthStatus.unknown,
+    this.user,
     this.phone,
-    this.name,
+    this.sessionId,
+    this.otpExpiresIn = 300,
   });
 
+  bool get isAuthenticated => status == AuthStatus.authenticated;
+  bool get isProfileComplete => user?.isProfileComplete ?? false;
+
   AuthState copyWith({
-    bool? isAuthenticated,
-    bool? isProfileComplete,
+    AuthStatus? status,
+    AuthUser? user,
     String? phone,
-    String? name,
+    String? sessionId,
+    int? otpExpiresIn,
   }) =>
       AuthState(
-        isAuthenticated: isAuthenticated ?? this.isAuthenticated,
-        isProfileComplete: isProfileComplete ?? this.isProfileComplete,
+        status: status ?? this.status,
+        user: user ?? this.user,
         phone: phone ?? this.phone,
-        name: name ?? this.name,
+        sessionId: sessionId ?? this.sessionId,
+        otpExpiresIn: otpExpiresIn ?? this.otpExpiresIn,
       );
 }
 
 class AuthNotifier extends Notifier<AuthState> {
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
   @override
   AuthState build() => const AuthState();
 
+  /// Cold-start session restore: if a token exists, fetch the profile; any
+  /// failure (incl. an expired/cleared session) lands on unauthenticated.
+  Future<void> bootstrap() async {
+    if (!await _repo.hasSession()) {
+      state = state.copyWith(status: AuthStatus.unauthenticated);
+      return;
+    }
+    final res = await _repo.getMe();
+    res.fold(
+      (_) => state = state.copyWith(status: AuthStatus.unauthenticated),
+      (user) => state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: user,
+        phone: user.phone,
+      ),
+    );
+  }
+
   void setPhone(String phone) => state = state.copyWith(phone: phone);
 
-  void verifyOtp() => state = state.copyWith(isAuthenticated: true);
+  /// Sends an OTP and, on success, stores the session id for verification.
+  Future<Either<Failure, OtpSession>> sendOtp({required String phone}) async {
+    state = state.copyWith(phone: phone);
+    final res = await _repo.sendOtp(phone: phone);
+    res.fold(
+      (_) {},
+      (session) => state = state.copyWith(
+        sessionId: session.sessionId,
+        otpExpiresIn: session.expiresIn,
+      ),
+    );
+    return res;
+  }
 
-  void completeProfile({required String name}) =>
-      state = state.copyWith(isProfileComplete: true, name: name);
+  /// Verifies the code with the stored phone + session id.
+  Future<Either<Failure, AuthUser>> verifyOtp({required String otp}) async {
+    final phone = state.phone;
+    final sessionId = state.sessionId;
+    if (phone == null || sessionId == null) {
+      return Left(
+        const UnknownFailure('Your OTP session expired. Please request a new code.'),
+      );
+    }
+    final res = await _repo.verifyOtp(phone: phone, otp: otp, sessionId: sessionId);
+    res.fold(
+      (_) {},
+      (user) => state = state.copyWith(status: AuthStatus.authenticated, user: user),
+    );
+    return res;
+  }
 
-  void signOut() => state = const AuthState();
+  Future<Either<Failure, AuthUser>> completeProfile({
+    required String name,
+    String? email,
+    required String pincode,
+  }) async {
+    final res = await _repo.completeProfile(name: name, email: email, pincode: pincode);
+    res.fold(
+      (_) {},
+      (user) => state = state.copyWith(status: AuthStatus.authenticated, user: user),
+    );
+    return res;
+  }
+
+  Future<void> signOut() async {
+    await _repo.logout();
+    state = const AuthState(status: AuthStatus.unauthenticated);
+  }
+
+  /// Called by the Dio client when a refresh fails irrecoverably.
+  void onSessionExpired() =>
+      state = const AuthState(status: AuthStatus.unauthenticated);
 }
 
 final authProvider =

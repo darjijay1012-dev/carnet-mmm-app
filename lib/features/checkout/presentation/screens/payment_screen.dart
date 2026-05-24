@@ -1,28 +1,154 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../app_config/presentation/providers/app_config_provider.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../orders/data/orders_repository.dart';
+import '../../../orders/domain/order_models.dart';
+import '../../data/razorpay_service.dart';
+import '../providers/checkout_provider.dart';
 
-class PaymentScreen extends StatefulWidget {
+class PaymentScreen extends ConsumerStatefulWidget {
   const PaymentScreen({super.key});
 
   @override
-  State<PaymentScreen> createState() => _PaymentScreenState();
+  ConsumerState<PaymentScreen> createState() => _PaymentScreenState();
 }
 
-class _PaymentScreenState extends State<PaymentScreen> {
-  int _selectedMethod = 0;
+class _PaymentScreenState extends ConsumerState<PaymentScreen> {
+  bool _placing = false;
+  String? _errorMessage;
+  RazorpayCheckout? _pendingCheckout;
+  String? _pendingOrderId;
+
+  Future<void> _placeOrder() async {
+    final checkout = ref.read(checkoutProvider);
+    final address = checkout.address;
+    if (address == null) {
+      setState(() => _errorMessage = 'Select a delivery address first');
+      return;
+    }
+    final cart = ref.read(cartProvider).valueOrNull;
+    if (cart == null || cart.isEmpty) {
+      setState(() => _errorMessage = 'Your cart is empty');
+      return;
+    }
+    final cfg = ref.read(appConfigProvider).valueOrNull;
+    if (checkout.method == PaymentMethod.cod &&
+        cfg != null &&
+        cart.summary.total > cfg.limits.codLimit) {
+      setState(() => _errorMessage =
+          'COD not available above ₹${cfg.limits.codLimit}');
+      return;
+    }
+    setState(() {
+      _placing = true;
+      _errorMessage = null;
+    });
+    ref.read(checkoutProvider.notifier).setPlacing(true);
+    final res = await ref.read(ordersRepositoryProvider).placeOrder(
+          PlaceOrderRequest(
+            addressId: address.id,
+            couponCode: checkout.couponCode,
+            paymentMethod: checkout.method == PaymentMethod.cod ? 'cod' : 'online',
+          ),
+        );
+    if (!mounted) return;
+    res.fold(
+      (f) {
+        setState(() {
+          _placing = false;
+          _errorMessage = f.message;
+        });
+        ref.read(checkoutProvider.notifier).setError(f.message);
+      },
+      (placed) {
+        if (placed.razorpay != null) {
+          _pendingCheckout = placed.razorpay;
+          _pendingOrderId = placed.order.id;
+          _openRazorpay(placed.razorpay!, placed.order.id);
+        } else {
+          // COD path — cart is already cleared server-side.
+          ref.read(cartProvider.notifier).refresh();
+          ref.read(checkoutProvider.notifier).setPlacedOrder(placed.order.id);
+          context.go('${AppRoutes.codConfirm}?orderId=${placed.order.id}');
+        }
+      },
+    );
+  }
+
+  void _openRazorpay(RazorpayCheckout co, String orderId) {
+    final svc = ref.read(razorpayServiceProvider);
+    svc.open(
+      co,
+      onSuccess: (resp) => _onRzpSuccess(resp, orderId),
+      onError: _onRzpError,
+      onWallet: _onRzpWallet,
+      description: 'Order $orderId',
+    );
+    // Show processing screen with order id while Razorpay is open
+    context.push('${AppRoutes.processing}?orderId=$orderId');
+  }
+
+  void _onRzpSuccess(PaymentSuccessResponse resp, String orderId) {
+    if (!mounted) return;
+    ref.read(cartProvider.notifier).refresh();
+    ref.read(checkoutProvider.notifier).setPlacedOrder(orderId);
+    setState(() => _placing = false);
+    // Navigate to confirmation; processing screen will be replaced.
+    context.go('${AppRoutes.confirmation}?orderId=$orderId');
+  }
+
+  void _onRzpError(PaymentFailureResponse resp) {
+    if (!mounted) return;
+    setState(() {
+      _placing = false;
+      _errorMessage = resp.message ?? 'Payment failed. Please try again.';
+    });
+    ref.read(checkoutProvider.notifier).setError(_errorMessage!);
+    // Pop the processing screen and remain on payment screen for retry.
+    if (context.canPop()) context.pop();
+  }
+
+  void _onRzpWallet(ExternalWalletResponse resp) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Opening ${resp.walletName ?? 'wallet'}…')),
+    );
+  }
+
+  void _retryRazorpay() {
+    final co = _pendingCheckout;
+    final id = _pendingOrderId;
+    if (co == null || id == null) return;
+    setState(() {
+      _placing = true;
+      _errorMessage = null;
+    });
+    _openRazorpay(co, id);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final cart = ref.watch(cartProvider).valueOrNull;
+    final checkout = ref.watch(checkoutProvider);
+    final cfg = ref.watch(appConfigProvider).valueOrNull;
+    final addr = checkout.address;
+    final total = cart?.summary.total ?? 0;
+    final codAllowed = cfg == null || total <= cfg.limits.codLimit;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -38,6 +164,31 @@ class _PaymentScreenState extends State<PaymentScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (_errorMessage != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorSurface,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    _errorMessage!,
+                    style: AppTextStyles.bodySm
+                        .copyWith(color: AppColors.error, fontSize: 12),
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+              if (_pendingCheckout != null && _errorMessage != null) ...[
+                AppButton(
+                  key: const Key('payment_retry_btn'),
+                  label: 'Retry Payment',
+                  variant: AppButtonVariant.secondary,
+                  onTap: _retryRazorpay,
+                ),
+                const SizedBox(height: 6),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -50,12 +201,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
               const SizedBox(height: AppSpacing.sm),
               AppButton(
-                label: 'Place Order — ₹615',
-                onTap: () => context.push(
-                  _selectedMethod == 0
-                      ? AppRoutes.processing
-                      : AppRoutes.codConfirm,
-                ),
+                key: const Key('payment_place_order_btn'),
+                label: _placing
+                    ? 'Placing…'
+                    : 'Place Order — ${CurrencyFormatter.format(total)}',
+                onTap: (_placing || addr == null || total <= 0)
+                    ? null
+                    : _placeOrder,
               ),
             ],
           ),
@@ -68,125 +220,147 @@ class _PaymentScreenState extends State<PaymentScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                HhCard(
-                  padding: const EdgeInsets.all(AppSpacing.md + 2),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            'DELIVERING TO',
-                            style: AppTextStyles.labelMd.copyWith(
-                              fontSize: 11,
-                              color: AppColors.textTertiary,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                          const Spacer(),
-                          Text('Change',
+                if (addr != null)
+                  HhCard(
+                    padding: const EdgeInsets.all(AppSpacing.md + 2),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'DELIVERING TO',
                               style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 12,
-                                color: AppColors.accent,
+                                fontSize: 11,
+                                color: AppColors.textTertiary,
                                 fontWeight: FontWeight.w600,
-                              )),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Salim Husain · Home',
-                          style: AppTextStyles.labelMd
-                              .copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 2),
-                      Text(
-                        '12, Limdi Falia, Godhra – 389001, Gujarat',
-                        style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
-                      ),
-                    ],
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () => context.pop(),
+                              child: Text('Change',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    fontSize: 12,
+                                    color: AppColors.accent,
+                                    fontWeight: FontWeight.w600,
+                                  )),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text('${addr.name} · ${addr.type}',
+                            style: AppTextStyles.labelMd.copyWith(
+                                fontSize: 13, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 2),
+                        Text(
+                          [addr.line1, addr.city, addr.pincode, addr.state]
+                              .where((e) => e.isNotEmpty)
+                              .join(', '),
+                          style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.sm + 2),
-                HhCard(
-                  padding: const EdgeInsets.all(AppSpacing.md + 2),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          SizedBox(
-                            width: 100,
-                            height: 40,
-                            child: Stack(
-                              children: [
-                                for (var i = 0; i < 3; i++)
-                                  Positioned(
-                                    left: i * 30.0,
-                                    child: Container(
-                                      width: 40,
-                                      height: 40,
-                                      decoration: BoxDecoration(
-                                        border: Border.all(
-                                            color: AppColors.surface,
-                                            width: 2),
-                                        borderRadius: BorderRadius.circular(
-                                            AppRadius.sm),
-                                      ),
-                                      child: HhProductPlaceholder(
-                                        label: '${i + 1}',
-                                        variant: i == 1
-                                            ? HhPlaceholderVariant.cream
-                                            : i == 2
-                                                ? HhPlaceholderVariant.navy
-                                                : HhPlaceholderVariant
-                                                    .defaultPattern,
-                                        labelFontSize: 6,
-                                        borderRadius: BorderRadius.circular(
-                                            AppRadius.sm - 2),
+                if (cart != null)
+                  HhCard(
+                    padding: const EdgeInsets.all(AppSpacing.md + 2),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 100,
+                              height: 40,
+                              child: Stack(
+                                children: [
+                                  for (var i = 0;
+                                      i < cart.items.length.clamp(0, 3);
+                                      i++)
+                                    Positioned(
+                                      left: i * 30.0,
+                                      child: Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          border: Border.all(
+                                              color: AppColors.surface,
+                                              width: 2),
+                                          borderRadius: BorderRadius.circular(
+                                              AppRadius.sm),
+                                        ),
+                                        child: HhProductPlaceholder(
+                                          label: cart.items[i].brand,
+                                          imageUrl: cart.items[i].thumbnail,
+                                          labelFontSize: 6,
+                                          borderRadius: BorderRadius.circular(
+                                              AppRadius.sm - 2),
+                                        ),
                                       ),
                                     ),
-                                  ),
-                              ],
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: AppSpacing.sm + 2),
+                            Text('${cart.itemCount} item(s)',
+                                style: AppTextStyles.labelMd
+                                    .copyWith(fontSize: 12)),
+                          ],
+                        ),
+                        const Padding(
+                          padding:
+                              EdgeInsets.symmetric(vertical: AppSpacing.md),
+                          child: Divider(height: 1),
+                        ),
+                        _line('Subtotal',
+                            CurrencyFormatter.format(cart.summary.subtotal)),
+                        _line(
+                          'Delivery',
+                          cart.summary.delivery == 0
+                              ? 'FREE'
+                              : CurrencyFormatter.format(cart.summary.delivery),
+                          color: cart.summary.delivery == 0
+                              ? AppColors.success
+                              : null,
+                        ),
+                        if (cart.summary.discount > 0)
+                          _line(
+                            'Coupon${cart.summary.appliedCouponCode != null ? ' (${cart.summary.appliedCouponCode})' : ''}',
+                            '− ${CurrencyFormatter.format(cart.summary.discount)}',
+                            color: AppColors.success,
                           ),
-                          const SizedBox(width: AppSpacing.sm + 2),
-                          Text('+ 2 more items',
-                              style: AppTextStyles.labelMd
-                                  .copyWith(fontSize: 12)),
-                          const Spacer(),
-                          const Icon(Icons.expand_more_rounded,
-                              size: 18, color: AppColors.textTertiary),
-                        ],
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                        child: Divider(height: 1),
-                      ),
-                      _line('Subtotal', '₹625'),
-                      _line('Delivery', '₹40'),
-                      _line('Coupon', '− ₹50', color: AppColors.success),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: AppSpacing.xs + 2),
-                        child: Divider(height: 1),
-                      ),
-                      Row(
-                        children: [
-                          Text('Total',
-                              style: AppTextStyles.labelLg.copyWith(fontSize: 14)),
-                          const Spacer(),
-                          Text('₹615',
-                              style: AppTextStyles.priceMd.copyWith(fontSize: 17)),
-                        ],
-                      ),
-                    ],
+                        const Padding(
+                          padding: EdgeInsets.symmetric(
+                              vertical: AppSpacing.xs + 2),
+                          child: Divider(height: 1),
+                        ),
+                        Row(
+                          children: [
+                            Text('Total',
+                                style: AppTextStyles.labelLg
+                                    .copyWith(fontSize: 14)),
+                            const Spacer(),
+                            Text(CurrencyFormatter.format(cart.summary.total),
+                                style: AppTextStyles.priceMd
+                                    .copyWith(fontSize: 17)),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 const SizedBox(height: AppSpacing.xl),
                 Text('Select Payment Method',
                     style: AppTextStyles.titleMd.copyWith(
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.sm + 2),
                 _PaymentOption(
-                  selected: _selectedMethod == 0,
-                  onTap: () => setState(() => _selectedMethod = 0),
+                  key: const Key('payment_online_option'),
+                  selected: checkout.method == PaymentMethod.online,
+                  onTap: () => ref
+                      .read(checkoutProvider.notifier)
+                      .selectMethod(PaymentMethod.online),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -223,7 +397,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          for (final m in ['UPI', 'VISA', 'Mastercard', 'RuPay', 'Paytm'])
+                          for (final m in ['UPI', 'VISA', 'Mastercard', 'RuPay', 'Wallet'])
                             Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 8, vertical: 3),
@@ -247,8 +421,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 const SizedBox(height: AppSpacing.sm + 2),
                 _PaymentOption(
-                  selected: _selectedMethod == 1,
-                  onTap: () => setState(() => _selectedMethod = 1),
+                  key: const Key('payment_cod_option'),
+                  selected: checkout.method == PaymentMethod.cod,
+                  onTap: codAllowed
+                      ? () => ref
+                          .read(checkoutProvider.notifier)
+                          .selectMethod(PaymentMethod.cod)
+                      : null,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -263,13 +442,18 @@ class _PaymentScreenState extends State<PaymentScreen> {
                         ],
                       ),
                       const SizedBox(height: 2),
-                      Text('Pay ₹615 when your order arrives',
+                      Text(
+                          'Pay ${CurrencyFormatter.format(total)} when your order arrives',
                           style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5)),
                       const SizedBox(height: 6),
-                      Text('✓ Available for this order',
+                      Text(
+                          codAllowed
+                              ? '✓ Available for this order'
+                              : '✗ COD unavailable above ₹${cfg?.limits.codLimit}',
                           style: AppTextStyles.labelMd.copyWith(
                             fontSize: 11,
-                            color: AppColors.success,
+                            color:
+                                codAllowed ? AppColors.success : AppColors.error,
                             fontWeight: FontWeight.w500,
                           )),
                     ],
@@ -302,9 +486,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
 class _PaymentOption extends StatelessWidget {
   final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Widget child;
   const _PaymentOption({
+    super.key,
     required this.selected,
     required this.onTap,
     required this.child,
@@ -312,43 +497,45 @@ class _PaymentOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HhCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.md + 2),
-      border: selected
-          ? Border.all(color: AppColors.primary, width: 2)
-          : null,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: selected ? AppColors.accent : AppColors.stroke,
-                  width: 2,
+    return Opacity(
+      opacity: onTap == null ? 0.6 : 1,
+      child: HhCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(AppSpacing.md + 2),
+        border:
+            selected ? Border.all(color: AppColors.primary, width: 2) : null,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: selected ? AppColors.accent : AppColors.stroke,
+                    width: 2,
+                  ),
                 ),
+                alignment: Alignment.center,
+                child: selected
+                    ? Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: AppColors.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
               ),
-              alignment: Alignment.center,
-              child: selected
-                  ? Container(
-                      width: 10,
-                      height: 10,
-                      decoration: const BoxDecoration(
-                        color: AppColors.accent,
-                        shape: BoxShape.circle,
-                      ),
-                    )
-                  : null,
             ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(child: child),
-        ],
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: child),
+          ],
+        ),
       ),
     );
   }

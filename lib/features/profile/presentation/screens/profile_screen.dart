@@ -7,6 +7,10 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../home/data/notifications_repository.dart';
+import '../providers/address_provider.dart';
+import '../providers/wishlist_provider.dart';
 
 class _MenuItem {
   final IconData icon;
@@ -28,48 +32,58 @@ class _MenuItem {
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  static const _menu = [
-    _MenuItem(
-        icon: Icons.inventory_2_outlined,
-        label: 'My Orders',
-        badge: '2 Active',
-        badgeHighlight: true,
-        route: AppRoutes.orders),
-    _MenuItem(
-        icon: Icons.favorite_border,
-        label: 'Wishlist',
-        badge: '7',
-        route: AppRoutes.wishlist),
-    _MenuItem(
-        icon: Icons.location_on_outlined,
-        label: 'Saved Addresses',
-        badge: '2',
-        route: AppRoutes.addresses),
-    _MenuItem(
-        icon: Icons.local_offer_outlined,
-        label: 'My Coupons',
-        badge: '3',
-        route: AppRoutes.coupon),
-    _MenuItem(
-        icon: Icons.inventory_outlined,
-        label: 'Bulk Order Inquiry',
-        route: AppRoutes.bulkOrder),
-    _MenuItem(divider: true),
-    _MenuItem(
-        icon: Icons.help_outline_rounded,
-        label: 'Help & Support',
-        route: AppRoutes.help),
-    _MenuItem(
-        icon: Icons.info_outline_rounded,
-        label: 'About Huseni Hub',
-        route: AppRoutes.about),
-    _MenuItem(icon: Icons.star_outline_rounded, label: 'Rate the App'),
-    _MenuItem(icon: Icons.share_outlined, label: 'Share App'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(authProvider).name ?? 'Salim Husain';
+    final user = ref.watch(authProvider).user;
+    final name = user?.name ?? 'Welcome';
+    final phone = user?.phone ?? '';
+    final wishlistCount = ref.watch(wishlistProvider).maybeWhen(
+          data: (l) => l.length,
+          orElse: () => 0,
+        );
+    final addressCount = ref.watch(addressesProvider).maybeWhen(
+          data: (l) => l.length,
+          orElse: () => 0,
+        );
+    final cartCount = ref.watch(cartItemCountProvider);
+    final unread = ref.watch(unreadNotificationCountProvider);
+
+    final menu = <_MenuItem>[
+      _MenuItem(
+          icon: Icons.inventory_2_outlined,
+          label: 'My Orders',
+          route: AppRoutes.orders),
+      _MenuItem(
+          icon: Icons.favorite_border,
+          label: 'Wishlist',
+          badge: wishlistCount > 0 ? '$wishlistCount' : null,
+          route: AppRoutes.wishlist),
+      _MenuItem(
+          icon: Icons.location_on_outlined,
+          label: 'Saved Addresses',
+          badge: addressCount > 0 ? '$addressCount' : null,
+          route: AppRoutes.addresses),
+      _MenuItem(
+          icon: Icons.notifications_outlined,
+          label: 'Notifications',
+          badge: unread > 0 ? '$unread' : null,
+          badgeHighlight: unread > 0,
+          route: AppRoutes.notifications),
+      _MenuItem(
+          icon: Icons.inventory_outlined,
+          label: 'Bulk Order Inquiry',
+          route: AppRoutes.bulkOrder),
+      const _MenuItem(divider: true),
+      const _MenuItem(
+          icon: Icons.help_outline_rounded,
+          label: 'Help & Support',
+          route: AppRoutes.help),
+      const _MenuItem(
+          icon: Icons.info_outline_rounded,
+          label: 'About Huseni Hub',
+          route: AppRoutes.about),
+    ];
+
     final initials = name
         .trim()
         .split(RegExp(r'\s+'))
@@ -138,7 +152,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '+91 98765 43210',
+                    phone,
                     style: AppTextStyles.bodyMd.copyWith(
                       fontSize: 13,
                       color: AppColors.textOnPrimary.withOpacity(0.7),
@@ -146,6 +160,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   InkWell(
+                    key: const Key('profile_edit_profile_btn'),
                     onTap: () => context.push(AppRoutes.editProfile),
                     borderRadius: BorderRadius.circular(AppRadius.full),
                     child: Padding(
@@ -196,12 +211,18 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   height: 78,
                   child: Row(
-                    children: const [
-                      Expanded(child: _StatCell(value: '12', label: 'Orders')),
-                      _StatVDivider(),
-                      Expanded(child: _StatCell(value: '7', label: 'Wishlist')),
-                      _StatVDivider(),
-                      Expanded(child: _StatCell(value: '2', label: 'Saved')),
+                    children: [
+                      Expanded(
+                          child: _StatCell(
+                              value: '$cartCount', label: 'In Cart')),
+                      const _StatVDivider(),
+                      Expanded(
+                          child: _StatCell(
+                              value: '$wishlistCount', label: 'Wishlist')),
+                      const _StatVDivider(),
+                      Expanded(
+                          child: _StatCell(
+                              value: '$addressCount', label: 'Saved')),
                     ],
                   ),
                 ),
@@ -228,14 +249,15 @@ class ProfileScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     child: Column(
                       children: [
-                        for (var i = 0; i < _menu.length; i++)
-                          if (_menu[i].divider)
+                        for (var i = 0; i < menu.length; i++)
+                          if (menu[i].divider)
                             Container(height: 8, color: AppColors.background)
                           else
                             _MenuRow(
-                              item: _menu[i],
-                              showDivider: i < _menu.length - 1 &&
-                                  !_menu[i + 1].divider,
+                              key: Key('profile_menu_${i}_row'),
+                              item: menu[i],
+                              showDivider: i < menu.length - 1 &&
+                                  !menu[i + 1].divider,
                             ),
                       ],
                     ),
@@ -249,12 +271,42 @@ class ProfileScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
                 child: Column(
                   children: [
-                    Text(
-                      'Log Out',
-                      style: AppTextStyles.labelLg.copyWith(
-                        fontSize: 14,
-                        color: AppColors.error,
-                        fontWeight: FontWeight.w500,
+                    TextButton(
+                      key: const Key('profile_logout_btn'),
+                      onPressed: () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Log out?'),
+                            content: const Text(
+                                "You'll be signed out of Huseni Hub on this device."),
+                            actions: [
+                              TextButton(
+                                  onPressed: () =>
+                                      Navigator.of(ctx).pop(false),
+                                  child: const Text('Cancel')),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(ctx).pop(true),
+                                child: Text('Log Out',
+                                    style: AppTextStyles.labelMd.copyWith(
+                                        color: AppColors.error)),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (ok != true) return;
+                        await ref.read(authProvider.notifier).signOut();
+                        if (!context.mounted) return;
+                        context.go(AppRoutes.phoneEntry);
+                      },
+                      child: Text(
+                        'Log Out',
+                        style: AppTextStyles.labelLg.copyWith(
+                          fontSize: 14,
+                          color: AppColors.error,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
@@ -324,7 +376,7 @@ class _StatVDivider extends StatelessWidget {
 class _MenuRow extends StatelessWidget {
   final _MenuItem item;
   final bool showDivider;
-  const _MenuRow({required this.item, required this.showDivider});
+  const _MenuRow({super.key, required this.item, required this.showDivider});
 
   @override
   Widget build(BuildContext context) {

@@ -63,6 +63,7 @@ class SearchResultsScreen extends StatelessWidget {
                     ),
                   ),
                   HhIconButton(
+                    key: const Key('search_results_filter_btn'),
                     icon: Icons.tune_rounded,
                     onTap: () => showModalBottomSheet(
                       context: context,
@@ -99,6 +100,7 @@ class SearchResultsScreen extends StatelessWidget {
                   ),
                   const Spacer(),
                   Row(
+                    key: const Key('search_results_sort_btn'),
                     children: [
                       Text(
                         'Sort: Relevance',
@@ -122,20 +124,23 @@ class SearchResultsScreen extends StatelessWidget {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                children: const [
-                  HhChip(
+                children: [
+                  const HhChip(
+                    key: Key('search_results_filter_0_chip'),
                     label: 'School Stationery',
                     variant: HhChipVariant.active,
                     trailing: Text('×', style: TextStyle(color: Colors.white)),
                   ),
-                  SizedBox(width: AppSpacing.sm),
-                  HhChip(
+                  const SizedBox(width: AppSpacing.sm),
+                  const HhChip(
+                    key: Key('search_results_filter_1_chip'),
                     label: '₹0–₹500',
                     variant: HhChipVariant.active,
                     trailing: Text('×', style: TextStyle(color: Colors.white)),
                   ),
-                  SizedBox(width: AppSpacing.sm),
-                  HhChip(
+                  const SizedBox(width: AppSpacing.sm),
+                  const HhChip(
+                    key: Key('search_results_more_filters_chip'),
                     label: 'More Filters',
                     variant: HhChipVariant.outline,
                     leadingIcon: Icons.tune_rounded,

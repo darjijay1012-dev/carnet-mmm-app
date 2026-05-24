@@ -36,6 +36,32 @@ class Product {
 
   int get discountPercent =>
       mrp > salePrice ? ((mrp - salePrice) / mrp * 100).round() : 0;
+
+  /// Maps a backend product-card payload (see product.service.js `toCard`)
+  /// into the shared [Product] used by [ProductCard]. Network products carry a
+  /// real [imageUrl]; the placeholder label falls back to the brand.
+  factory Product.fromJson(Map<String, dynamic> json) {
+    final images = (json['images'] as List?) ?? const [];
+    final thumb = json['thumbnail']?.toString() ??
+        (images.isNotEmpty ? images.first.toString() : null);
+    return Product(
+      id: json['id'].toString(),
+      name: json['name']?.toString() ?? '',
+      brand: json['brand']?.toString() ?? '',
+      mrp: (json['mrp'] as num?) ?? 0,
+      salePrice: (json['salePrice'] as num?) ?? 0,
+      stock: (json['stock'] as num?)?.toInt() ?? 0,
+      rating: (json['rating'] as num?)?.toDouble() ?? 0,
+      reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
+      imageLabel: (json['brand']?.toString() ?? 'PRODUCT').toUpperCase(),
+      imageUrl: thumb,
+      isNew: json['isNew'] as bool? ?? false,
+      variants: (json['variants'] as List?)
+              ?.map((v) => (v is Map ? v['name'] : v).toString())
+              .toList() ??
+          const [],
+    );
+  }
 }
 
 class DemoProducts {

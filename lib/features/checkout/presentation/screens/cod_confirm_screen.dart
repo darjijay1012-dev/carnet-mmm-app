@@ -1,32 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../orders/domain/order_models.dart';
+import '../../../orders/presentation/providers/orders_provider.dart';
 
-class CodConfirmScreen extends StatefulWidget {
-  const CodConfirmScreen({super.key});
-
-  @override
-  State<CodConfirmScreen> createState() => _CodConfirmScreenState();
-}
-
-class _CodConfirmScreenState extends State<CodConfirmScreen> {
-  bool _agreed = true;
+class CodConfirmScreen extends ConsumerWidget {
+  final String orderId;
+  const CodConfirmScreen({super.key, required this.orderId});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orderAsync = ref.watch(orderDetailProvider(orderId));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
             padding: EdgeInsets.all(10), child: HhBackButton()),
-        title: Text('Confirm COD Order', style: AppTextStyles.titleLg),
+        title: Text('Order Confirmed', style: AppTextStyles.titleLg),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
@@ -36,18 +37,19 @@ class _CodConfirmScreenState extends State<CodConfirmScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppButton(
-                label: 'Confirm Order',
-                onTap: _agreed
-                    ? () => context.go(AppRoutes.confirmation)
-                    : null,
+                key: const Key('cod_confirm_track_btn'),
+                label: 'Track My Order',
+                onTap: () => context
+                    .go('${AppRoutes.orderTracking}?orderId=$orderId'),
               ),
               const SizedBox(height: 4),
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                key: const Key('cod_confirm_continue_btn'),
+                onPressed: () => context.go(AppRoutes.home),
                 child: Text(
-                  'Cancel',
-                  style: AppTextStyles.labelLg.copyWith(
-                    color: AppColors.error,
+                  'Continue Shopping',
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: AppColors.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -56,135 +58,134 @@ class _CodConfirmScreenState extends State<CodConfirmScreen> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryLight],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      body: AsyncStateView<OrderDetail>(
+        value: orderAsync,
+        onRetry: () =>
+            ref.read(orderDetailProvider(orderId).notifier).refresh(),
+        data: (order) => ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            Center(
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: const BoxDecoration(
+                  color: AppColors.accent,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.check_rounded,
+                    size: 40, color: AppColors.textPrimary),
               ),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                  ),
-                  child: const Icon(Icons.inventory_2_outlined,
-                      size: 26, color: AppColors.accent),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('CASH ON DELIVERY',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textOnPrimary.withOpacity(0.65),
-                          letterSpacing: 0.6,
-                        )),
-                    const SizedBox(height: 2),
-                    Text('₹615 due at delivery',
-                        style: AppTextStyles.displayMd.copyWith(
-                          color: AppColors.textOnPrimary,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                        )),
-                  ],
-                ),
-              ],
+            const SizedBox(height: AppSpacing.lg),
+            Center(
+              child: Text(
+                'COD Order Placed',
+                style: AppTextStyles.titleLg.copyWith(fontSize: 20),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HhCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Before You Confirm',
-                    style: AppTextStyles.titleMd.copyWith(
-                        fontSize: 14, fontWeight: FontWeight.w600)),
-                const SizedBox(height: AppSpacing.sm + 2),
-                for (final t in [
-                  'Keep ₹615 ready in cash at delivery',
-                  'Our agent will collect cash on arrival',
-                  'No partial payments — exact amount only',
-                  'You can refuse the order at the door if anything is wrong',
-                ])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 20,
-                          height: 20,
-                          margin: const EdgeInsets.only(top: 2),
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.successSurface,
-                          ),
-                          child: const Icon(Icons.check_rounded,
-                              size: 12, color: AppColors.success),
-                        ),
-                        const SizedBox(width: AppSpacing.sm + 2),
-                        Expanded(
-                          child: Text(t,
-                              style: AppTextStyles.bodyMd
-                                  .copyWith(fontSize: 13, height: 1.5)),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            const SizedBox(height: 4),
+            Center(
+              child: Text(
+                'Order ID: ${order.orderNumber}',
+                style: AppTextStyles.bodyMd
+                    .copyWith(color: AppColors.textSecondary),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          InkWell(
-            onTap: () => setState(() => _agreed = !_agreed),
-            child: Container(
+            const SizedBox(height: AppSpacing.xl),
+            HhCard(
               padding: const EdgeInsets.all(AppSpacing.md + 2),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                border:
-                    Border.all(color: AppColors.primary, width: 1.5),
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 22,
-                    height: 22,
-                    decoration: BoxDecoration(
-                      color:
-                          _agreed ? AppColors.primary : AppColors.surface,
-                      border:
-                          Border.all(color: AppColors.primary, width: 1.5),
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                    ),
-                    child: _agreed
-                        ? const Icon(Icons.check_rounded,
-                            size: 14, color: AppColors.textOnPrimary)
-                        : null,
-                  ),
-                  const SizedBox(width: AppSpacing.sm + 2),
+                  Text('PAYMENT',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textTertiary,
+                        fontWeight: FontWeight.w600,
+                      )),
+                  const SizedBox(height: 6),
                   Text(
-                    'I agree to pay ₹615 on delivery',
-                    style: AppTextStyles.labelMd.copyWith(fontSize: 13),
+                    'Cash on Delivery — pay ${CurrencyFormatter.format(order.total)} when your order arrives.',
+                    style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text('DELIVERING TO',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textTertiary,
+                        fontWeight: FontWeight.w600,
+                      )),
+                  const SizedBox(height: 6),
+                  Text(order.address.name,
+                      style: AppTextStyles.labelMd.copyWith(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      order.address.line1,
+                      if (order.address.line2 != null) order.address.line2,
+                      '${order.address.city} – ${order.address.pincode}',
+                    ]
+                        .whereType<String>()
+                        .where((e) => e.isNotEmpty)
+                        .join(', '),
+                    style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
                   ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            HhCard(
+              padding: const EdgeInsets.all(AppSpacing.md + 2),
+              child: Column(
+                children: [
+                  _line('Subtotal',
+                      CurrencyFormatter.format(order.subtotal)),
+                  _line(
+                    'Delivery',
+                    order.delivery == 0
+                        ? 'FREE'
+                        : CurrencyFormatter.format(order.delivery),
+                  ),
+                  if (order.discount > 0)
+                    _line('Discount',
+                        '− ${CurrencyFormatter.format(order.discount)}',
+                        color: AppColors.success),
+                  const Divider(),
+                  Row(
+                    children: [
+                      Text('Total',
+                          style: AppTextStyles.labelLg
+                              .copyWith(fontSize: 14)),
+                      const Spacer(),
+                      Text(CurrencyFormatter.format(order.total),
+                          style: AppTextStyles.priceMd
+                              .copyWith(fontSize: 17)),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _line(String k, String v, {Color? color}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 12.5)),
+            const Spacer(),
+            Text(v,
+                style: AppTextStyles.labelMd.copyWith(
+                  fontSize: 12.5,
+                  color: color ?? AppColors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                )),
+          ],
+        ),
+      );
 }

@@ -135,8 +135,8 @@ class OffersScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
             child: Column(
               children: [
-                for (final c in _coupons) ...[
-                  _CouponRow(c: c),
+                for (var ci = 0; ci < _coupons.length; ci++) ...[
+                  _CouponRow(key: Key('offers_coupon_${ci}_row'), c: _coupons[ci]),
                   const SizedBox(height: AppSpacing.sm + 2),
                 ],
               ],
@@ -161,6 +161,7 @@ class OffersScreen extends StatelessWidget {
               ),
               itemCount: 2,
               itemBuilder: (_, i) => ProductCard(
+                key: Key('offers_combo_${i}_card'),
                 product: DemoProducts.all[i + 6],
                 customBadge: Container(
                   padding: const EdgeInsets.symmetric(
@@ -228,7 +229,7 @@ class _Countdown extends StatelessWidget {
 
 class _CouponRow extends StatelessWidget {
   final _Coupon c;
-  const _CouponRow({required this.c});
+  const _CouponRow({super.key, required this.c});
   @override
   Widget build(BuildContext context) {
     return HhCard(
@@ -293,6 +294,7 @@ class _CouponRow extends StatelessWidget {
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: InkWell(
+                              key: Key('offers_${c.code.toLowerCase()}_apply_btn'),
                               onTap: () {},
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               child: Container(

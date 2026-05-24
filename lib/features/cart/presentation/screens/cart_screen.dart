@@ -1,96 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/network/api_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_stepper.dart';
+import '../../../checkout/presentation/providers/checkout_provider.dart';
+import '../../domain/cart_models.dart';
+import '../providers/cart_provider.dart';
 
-class _CartItem {
-  final String brand;
-  final String name;
-  final String variant;
-  int qty;
-  final num price;
-  final String imageLabel;
-  final HhPlaceholderVariant imageVariant;
-  final String? assetPath;
-  _CartItem({
-    required this.brand,
-    required this.name,
-    required this.variant,
-    required this.qty,
-    required this.price,
-    required this.imageLabel,
-    required this.imageVariant,
-    this.assetPath,
-  });
-}
-
-class CartScreen extends StatefulWidget {
+class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
   @override
-  State<CartScreen> createState() => _CartScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cart = ref.watch(cartProvider);
 
-class _CartScreenState extends State<CartScreen> {
-  final List<_CartItem> _items = [
-    _CartItem(
-      brand: 'Classmate',
-      name: 'Spiral Notebook A5',
-      variant: 'Single Line · A5',
-      qty: 2,
-      price: 170,
-      imageLabel: 'NB A5',
-      imageVariant: HhPlaceholderVariant.cream,
-      assetPath: 'assets/images/products/notebook.jpg',
-    ),
-    _CartItem(
-      brand: 'Reynolds',
-      name: 'Ball Pen Pack',
-      variant: 'Blue · Pack of 10',
-      qty: 1,
-      price: 140,
-      imageLabel: 'PEN PACK',
-      imageVariant: HhPlaceholderVariant.navy,
-      assetPath: 'assets/images/products/ball_pen.jpg',
-    ),
-    _CartItem(
-      brand: 'Camlin',
-      name: 'Geometry Box',
-      variant: '9-piece set',
-      qty: 1,
-      price: 220,
-      imageLabel: 'GEOMETRY',
-      imageVariant: HhPlaceholderVariant.cream,
-      assetPath: 'assets/images/products/geometry_box.jpg',
-    ),
-    _CartItem(
-      brand: 'Doms',
-      name: 'Drawing Book A3',
-      variant: '60 pages',
-      qty: 1,
-      price: 95,
-      imageLabel: 'DRAWING',
-      imageVariant: HhPlaceholderVariant.defaultPattern,
-      assetPath: 'assets/images/products/sketch_pens.jpg',
-    ),
-  ];
-
-  num get _subtotal => _items.fold<num>(0, (a, b) => a + b.price * b.qty);
-  num get _delivery => 40;
-  num get _coupon => 50;
-  num get _total => _subtotal + _delivery - _coupon;
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -106,7 +40,10 @@ class _CartScreenState extends State<CartScreen> {
             children: [
               const TextSpan(text: 'My Cart '),
               TextSpan(
-                text: '(${_items.length} items)',
+                text: cart.maybeWhen(
+                  data: (d) => '(${d.itemCount} items)',
+                  orElse: () => '',
+                ),
                 style: AppTextStyles.bodyMd.copyWith(
                   color: AppColors.textTertiary,
                   fontSize: 14,
@@ -117,9 +54,108 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ),
       ),
-      body: Column(
-        children: [
-          Expanded(
+      body: AsyncStateView<CartData>(
+        value: cart,
+        loading: (_) => const _CartShimmer(),
+        onRetry: () => ref.read(cartProvider.notifier).refresh(),
+        isEmpty: (d) => d.isEmpty,
+        emptyIcon: Icons.shopping_cart_outlined,
+        emptyTitle: 'Your cart is empty',
+        emptyMessage: 'Browse the catalogue and add items to get started.',
+        emptyAction: AppButton(
+          label: 'Browse Products',
+          fullWidth: false,
+          onTap: () => context.go(AppRoutes.home),
+        ),
+        data: (data) => _CartBody(data: data),
+      ),
+    );
+  }
+}
+
+class _CartShimmer extends StatelessWidget {
+  const _CartShimmer();
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      itemBuilder: (_, __) => HhCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: const [
+            HhShimmerBox(width: 76, height: 76),
+            SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  HhShimmerBox(width: 80, height: 10),
+                  SizedBox(height: 6),
+                  HhShimmerBox(width: double.infinity, height: 14),
+                  SizedBox(height: 6),
+                  HhShimmerBox(width: 120, height: 12),
+                  SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      HhShimmerBox(width: 60, height: 16),
+                      Spacer(),
+                      HhShimmerBox(width: 90, height: 28),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+      itemCount: 3,
+    );
+  }
+}
+
+class _CartBody extends ConsumerWidget {
+  final CartData data;
+  const _CartBody({required this.data});
+
+  Future<void> _onUpdate(WidgetRef ref, BuildContext context, String itemId,
+      int qty) async {
+    final res = await ref.read(cartProvider.notifier).updateQty(itemId, qty);
+    res.fold(
+      (f) => _toast(context, f.message),
+      (_) {},
+    );
+  }
+
+  Future<void> _onRemove(
+      WidgetRef ref, BuildContext context, String itemId) async {
+    final res = await ref.read(cartProvider.notifier).remove(itemId);
+    res.fold(
+      (f) => _toast(context, f.message),
+      (_) {},
+    );
+  }
+
+  Future<void> _removeCoupon(WidgetRef ref, BuildContext context) async {
+    final res = await ref.read(cartProvider.notifier).removeCoupon();
+    res.fold((f) => _toast(context, f.message), (_) {});
+  }
+
+  void _toast(BuildContext context, String msg) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: [
+        Expanded(
+          child: RefreshIndicator(
+            color: AppColors.primary,
+            onRefresh: () => ref.read(cartProvider.notifier).refresh(),
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.lg,
@@ -128,124 +164,159 @@ class _CartScreenState extends State<CartScreen> {
                 AppSpacing.lg,
               ),
               children: [
-                for (var i = 0; i < _items.length; i++) ...[
+                for (var i = 0; i < data.items.length; i++) ...[
                   _CartTile(
-                    item: _items[i],
-                    onInc: () => setState(() => _items[i].qty++),
-                    onDec: () => setState(
-                        () => _items[i].qty = (_items[i].qty - 1).clamp(1, 99)),
+                    key: Key('cart_item_${i}_tile'),
+                    item: data.items[i],
+                    index: i,
+                    onInc: () =>
+                        _onUpdate(ref, context, data.items[i].id, data.items[i].qty + 1),
+                    onDec: () => _onUpdate(
+                      ref,
+                      context,
+                      data.items[i].id,
+                      (data.items[i].qty - 1).clamp(1, 99),
+                    ),
+                    onRemove: () => _onRemove(ref, context, data.items[i].id),
                   ),
-                  if (i < _items.length - 1)
+                  if (i < data.items.length - 1)
                     const SizedBox(height: AppSpacing.sm),
                 ],
                 const SizedBox(height: AppSpacing.md),
-                _CouponRow(),
-                const SizedBox(height: AppSpacing.md),
-                _PriceCard(
-                  subtotal: _subtotal,
-                  delivery: _delivery,
-                  coupon: _coupon,
-                  total: _total,
+                _CouponRow(
+                  appliedCode: data.summary.appliedCouponCode,
+                  onRemove: () => _removeCoupon(ref, context),
                 ),
+                const SizedBox(height: AppSpacing.md),
+                _PriceCard(summary: data.summary),
               ],
             ),
           ),
-          _BottomBar(
-            total: _total,
-            onCheckout: () => context.push(AppRoutes.addressSelect),
-          ),
-        ],
-      ),
+        ),
+        _BottomBar(
+          total: data.summary.total,
+          onCheckout: () {
+            ref.read(checkoutProvider.notifier).reset();
+            context.push(AppRoutes.addressSelect);
+          },
+        ),
+      ],
     );
   }
 }
 
 class _CartTile extends StatelessWidget {
-  final _CartItem item;
+  final CartLine item;
+  final int index;
   final VoidCallback onInc;
   final VoidCallback onDec;
+  final VoidCallback onRemove;
   const _CartTile({
+    super.key,
     required this.item,
+    required this.index,
     required this.onInc,
     required this.onDec,
+    required this.onRemove,
   });
 
   @override
   Widget build(BuildContext context) {
-    return HhCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          HhProductPlaceholder(
-            label: item.imageLabel,
-            variant: item.imageVariant,
-            assetPath: item.assetPath,
-            width: 76,
-            height: 76,
-            labelFontSize: 8,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  item.brand.toUpperCase(),
-                  style: AppTextStyles.bodySm.copyWith(
-                    fontSize: 10.5,
-                    color: AppColors.textTertiary,
-                    letterSpacing: 0.4,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.name,
-                  style: AppTextStyles.labelMd.copyWith(fontSize: 14),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  item.variant,
-                  style: AppTextStyles.bodySm.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
-                  children: [
-                    Text(
-                      CurrencyFormatter.format(item.price * item.qty),
-                      style: AppTextStyles.priceMd.copyWith(fontSize: 15),
+    return Dismissible(
+      key: ValueKey('cart_line_${item.id}'),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        alignment: Alignment.centerRight,
+        decoration: BoxDecoration(
+          color: AppColors.errorSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
+      ),
+      onDismissed: (_) => onRemove(),
+      child: HhCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Row(
+          children: [
+            HhProductPlaceholder(
+              label: item.brand.toUpperCase(),
+              imageUrl: item.thumbnail,
+              width: 76,
+              height: 76,
+              labelFontSize: 8,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    item.brand.toUpperCase(),
+                    style: AppTextStyles.bodySm.copyWith(
+                      fontSize: 10.5,
+                      color: AppColors.textTertiary,
+                      letterSpacing: 0.4,
                     ),
-                    const Spacer(),
-                    HhStepper(
-                      value: item.qty,
-                      size: 28,
-                      onIncrement: onInc,
-                      onDecrement: onDec,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    item.name,
+                    style: AppTextStyles.labelMd.copyWith(fontSize: 14),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (item.variantLabel != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.variantLabel!,
+                      style: AppTextStyles.bodySm.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
                     ),
                   ],
-                ),
-              ],
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    children: [
+                      Text(
+                        CurrencyFormatter.format(item.lineTotal),
+                        style: AppTextStyles.priceMd.copyWith(fontSize: 15),
+                      ),
+                      const Spacer(),
+                      HhStepper(
+                        key: Key('cart_item_${index}_stepper'),
+                        value: item.qty,
+                        size: 28,
+                        onIncrement: onInc,
+                        onDecrement: onDec,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 }
 
 class _CouponRow extends StatelessWidget {
+  final String? appliedCode;
+  final VoidCallback onRemove;
+  const _CouponRow({this.appliedCode, required this.onRemove});
+
   @override
   Widget build(BuildContext context) {
+    final applied = appliedCode?.isNotEmpty == true;
     return HhCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       border: Border.all(color: AppColors.accent, width: 1),
       shadow: const [],
-      onTap: () => context.push(AppRoutes.coupon),
+      onTap: applied ? null : () => context.push(AppRoutes.coupon),
       child: Row(
         children: [
           Container(
@@ -267,21 +338,33 @@ class _CouponRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Apply Coupon',
+                  applied ? '$appliedCode applied' : 'Apply Coupon',
                   style: AppTextStyles.labelLg.copyWith(fontSize: 13.5),
                 ),
                 Text(
-                  '3 offers available for you',
+                  applied
+                      ? 'Tap remove to clear this coupon'
+                      : 'View all available offers',
                   style: AppTextStyles.bodySm.copyWith(fontSize: 11),
                 ),
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            size: 18,
-            color: AppColors.textTertiary,
-          ),
+          if (applied)
+            TextButton(
+              onPressed: onRemove,
+              child: Text(
+                'Remove',
+                style: AppTextStyles.labelMd
+                    .copyWith(color: AppColors.error, fontSize: 12),
+              ),
+            )
+          else
+            const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: AppColors.textTertiary,
+            ),
         ],
       ),
     );
@@ -289,16 +372,8 @@ class _CouponRow extends StatelessWidget {
 }
 
 class _PriceCard extends StatelessWidget {
-  final num subtotal;
-  final num delivery;
-  final num coupon;
-  final num total;
-  const _PriceCard({
-    required this.subtotal,
-    required this.delivery,
-    required this.coupon,
-    required this.total,
-  });
+  final CartSummary summary;
+  const _PriceCard({required this.summary});
 
   @override
   Widget build(BuildContext context) {
@@ -314,13 +389,20 @@ class _PriceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          _row('Subtotal', CurrencyFormatter.format(subtotal)),
-          _row('Delivery', CurrencyFormatter.format(delivery)),
+          _row('Subtotal', CurrencyFormatter.format(summary.subtotal)),
           _row(
-            'Coupon (BACK20)',
-            '− ${CurrencyFormatter.format(coupon)}',
-            color: AppColors.success,
+            'Delivery',
+            summary.delivery == 0
+                ? 'FREE'
+                : CurrencyFormatter.format(summary.delivery),
+            color: summary.delivery == 0 ? AppColors.success : null,
           ),
+          if (summary.discount > 0)
+            _row(
+              'Coupon${summary.appliedCouponCode != null ? ' (${summary.appliedCouponCode})' : ''}',
+              '− ${CurrencyFormatter.format(summary.discount)}',
+              color: AppColors.success,
+            ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Divider(height: 1),
@@ -335,7 +417,7 @@ class _PriceCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                CurrencyFormatter.format(total),
+                CurrencyFormatter.format(summary.total),
                 style: AppTextStyles.priceMd.copyWith(
                   fontSize: 18,
                   letterSpacing: -0.3,
@@ -343,37 +425,39 @@ class _PriceCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.successSurface,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.local_shipping_outlined,
-                  size: 14,
-                  color: AppColors.success,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Estimated delivery: Tomorrow by 8 PM',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 11.5,
-                      color: AppColors.success,
-                      fontWeight: FontWeight.w500,
+          if (summary.estimatedDelivery != null) ...[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.successSurface,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.local_shipping_outlined,
+                    size: 14,
+                    color: AppColors.success,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'Estimated delivery: ${summary.estimatedDelivery}',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11.5,
+                        color: AppColors.success,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -437,8 +521,9 @@ class _BottomBar extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: AppButton(
+              key: const Key('cart_proceed_checkout_btn'),
               label: 'Proceed to Checkout →',
-              onTap: onCheckout,
+              onTap: total > 0 ? onCheckout : null,
             ),
           ),
         ],

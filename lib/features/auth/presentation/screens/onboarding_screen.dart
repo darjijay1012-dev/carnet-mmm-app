@@ -90,6 +90,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           children: [
             Expanded(
               child: PageView.builder(
+                key: const Key('onboarding_page_view'),
                 controller: _controller,
                 itemCount: _pages.length,
                 onPageChanged: (i) => setState(() => _index = i),
@@ -219,7 +220,7 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxl),
           if (isLast) ...[
-            AppButton(label: 'Get Started', onTap: onNext),
+            AppButton(key: const Key('onboarding_get_started_btn'), label: 'Get Started', onTap: onNext),
             const SizedBox(height: AppSpacing.md),
             Text.rich(
               TextSpan(
@@ -245,6 +246,7 @@ class _Footer extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(
+                  key: Key(index == 0 ? 'onboarding_skip_btn' : 'onboarding_back_btn'),
                   onPressed: index == 0 ? onSkip : onBack,
                   child: Text(
                     index == 0 ? 'Skip' : '← Back',
@@ -257,6 +259,7 @@ class _Footer extends StatelessWidget {
                 SizedBox(
                   width: 120,
                   child: AppButton(
+                    key: const Key('onboarding_next_btn'),
                     label: 'Next →',
                     onTap: onNext,
                     size: AppButtonSize.medium,

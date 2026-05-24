@@ -23,9 +23,10 @@ class PhoneEntryScreen extends ConsumerStatefulWidget {
 
 class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _controller = TextEditingController(text: '98765 43210');
+  final _controller = TextEditingController();
   bool _isLoading = false;
   bool _focused = true;
+  String? _error;
 
   @override
   void dispose() {
@@ -35,17 +36,24 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
 
   Future<void> _submit() async {
     final raw = _controller.text.replaceAll(' ', '');
-    if (Validators.phone(raw) != null) {
-      _formKey.currentState?.validate();
+    final validationError = Validators.phone(raw);
+    if (validationError != null) {
+      setState(() => _error = validationError);
       return;
     }
     FocusScope.of(context).unfocus();
-    setState(() => _isLoading = true);
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    final res =
+        await ref.read(authProvider.notifier).sendOtp(phone: '+91$raw');
     if (!mounted) return;
-    ref.read(authProvider.notifier).setPhone(raw);
     setState(() => _isLoading = false);
-    context.push(AppRoutes.otp);
+    res.fold(
+      (failure) => setState(() => _error = failure.message),
+      (_) => context.push(AppRoutes.otp),
+    );
   }
 
   @override
@@ -102,10 +110,24 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                         _PhoneField(
                           controller: _controller,
                           focused: _focused,
-                          onFocusChange: (f) => setState(() => _focused = f),
+                          onFocusChange: (f) => setState(() {
+                            _focused = f;
+                            if (f) _error = null;
+                          }),
                         ),
+                        if (_error != null) ...[
+                          const SizedBox(height: AppSpacing.sm),
+                          Text(
+                            _error!,
+                            style: AppTextStyles.bodySm.copyWith(
+                              fontSize: 12,
+                              color: AppColors.error,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: AppSpacing.xxl),
                         AppButton(
+                          key: const Key('phone_entry_send_otp_btn'),
                           label: 'Send OTP',
                           onTap: _isLoading ? null : _submit,
                           isLoading: _isLoading,
@@ -114,6 +136,7 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                         const _OrDivider(),
                         const SizedBox(height: AppSpacing.lg),
                         AppButton(
+                          key: const Key('phone_entry_guest_btn'),
                           label: 'Browse as Guest',
                           variant: AppButtonVariant.secondary,
                           onTap: () => context.go(AppRoutes.home),
@@ -244,6 +267,7 @@ class _PhoneField extends StatelessWidget {
             child: Focus(
               onFocusChange: onFocusChange,
               child: TextFormField(
+                key: const Key('phone_entry_phone_field'),
                 controller: controller,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [

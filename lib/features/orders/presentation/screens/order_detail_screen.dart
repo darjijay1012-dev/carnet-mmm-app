@@ -1,300 +1,459 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../data/orders_repository.dart';
+import '../../domain/order_models.dart';
+import '../providers/orders_provider.dart';
 import '../widgets/cancel_modal.dart';
 import '../widgets/timeline.dart';
 
-class OrderDetailScreen extends StatelessWidget {
+class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
   const OrderDetailScreen({super.key, required this.orderId});
 
-  static const _steps = [
-    TimelineStep(label: 'Order Placed', date: '14 May, 11:30 AM', done: true),
-    TimelineStep(label: 'Confirmed', date: '14 May, 12:15 PM', done: true),
-    TimelineStep(label: 'Packed', date: '15 May, 9:00 AM', done: true),
-    TimelineStep(label: 'Dispatched', date: '15 May, 2:00 PM', done: true),
-    TimelineStep(
-        label: 'Out for Delivery',
-        date: 'Expected today by 7 PM',
-        active: true),
-    TimelineStep(label: 'Delivered', date: 'Tomorrow', upcoming: true),
-  ];
+  static const _cancellableStatuses = {
+    'pending_payment',
+    'placed',
+    'confirmed',
+    'packed',
+  };
 
-  static const _items = [
-    ('Classmate', 'Spiral Notebook A5 — 200 Pages', 2, 170, 'NB A5',
-        HhPlaceholderVariant.cream),
-    ('Reynolds', 'Ball Pen Pack — Blue', 1, 140, 'PEN',
-        HhPlaceholderVariant.navy),
-    ('Camlin', 'Geometry Box 9-pc', 1, 220, 'GEOMETRY',
-        HhPlaceholderVariant.cream),
-  ];
+  Future<void> _showCancel(BuildContext context, WidgetRef ref, OrderDetail o) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => CancelOrderModal(
+        order: o,
+        onConfirm: (reason, notes) async {
+          final res = await ref
+              .read(ordersRepositoryProvider)
+              .cancel(o.id, reason: reason, notes: notes);
+          if (!ctx.mounted) return;
+          res.fold(
+            (f) => ScaffoldMessenger.of(ctx)
+                .showSnackBar(SnackBar(content: Text(f.message))),
+            (_) {
+              Navigator.of(ctx).pop();
+              ref
+                  .read(orderDetailPollingProvider(o.id).notifier)
+                  .build(o.id);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Order cancelled')),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _downloadInvoice(
+      BuildContext context, WidgetRef ref, String orderId) async {
+    final url = ref.read(ordersRepositoryProvider).invoiceUrl(orderId);
+    final uri = Uri.parse(url);
+    if (!await canLaunchUrl(uri)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Unable to open invoice')),
+      );
+      return;
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  TimelineStep _toTimeline(OrderTimelineStep s) {
+    final dateLabel = s.at != null
+        ? DateFormat('d MMM, h:mm a').format(s.at!)
+        : (s.upcoming ? 'Pending' : '');
+    return TimelineStep(
+      label: s.label,
+      date: dateLabel,
+      done: s.done,
+      active: !s.done && !s.upcoming,
+      upcoming: s.upcoming,
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orderAsync = ref.watch(orderDetailPollingProvider(orderId));
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
             padding: EdgeInsets.all(10), child: HhBackButton()),
         titleSpacing: 0,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Order #$orderId',
-                style: AppTextStyles.titleMd.copyWith(
-                    fontSize: 16, fontWeight: FontWeight.w600)),
-            Text('Placed on 14 May 2026',
-                style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-          ],
-        ),
-        actions: [
-          HhIconButton(icon: Icons.share_outlined, onTap: () {}),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: const BoxDecoration(
-            color: AppColors.surface,
-            border: Border(top: BorderSide(color: AppColors.divider)),
-          ),
-          child: Row(
+        title: orderAsync.maybeWhen(
+          data: (o) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: AppButton(
-                  label: 'Cancel Order',
-                  variant: AppButtonVariant.secondary,
-                  onTap: () => showModalBottomSheet(
-                    context: context,
-                    isScrollControlled: true,
-                    backgroundColor: Colors.transparent,
-                    builder: (_) => const CancelOrderModal(),
+              Text('Order #${o.orderNumber}',
+                  style: AppTextStyles.titleMd.copyWith(
+                      fontSize: 16, fontWeight: FontWeight.w600)),
+              if (o.placedAt != null)
+                Text(
+                  'Placed on ${DateFormat('d MMM yyyy').format(o.placedAt!)}',
+                  style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                ),
+            ],
+          ),
+          orElse: () => Text('Order Detail', style: AppTextStyles.titleLg),
+        ),
+      ),
+      body: AsyncStateView<OrderDetail>(
+        value: orderAsync,
+        onRetry: () => ref
+            .read(orderDetailPollingProvider(orderId).notifier)
+            .build(orderId),
+        data: (o) => _Body(
+          order: o,
+          onCancel: () => _showCancel(context, ref, o),
+          onInvoice: () => _downloadInvoice(context, ref, o.id),
+          toTimeline: _toTimeline,
+          canCancel: _cancellableStatuses.contains(o.status),
+        ),
+      ),
+    );
+  }
+}
+
+class _Body extends StatelessWidget {
+  final OrderDetail order;
+  final VoidCallback onCancel;
+  final VoidCallback onInvoice;
+  final TimelineStep Function(OrderTimelineStep) toTimeline;
+  final bool canCancel;
+  const _Body({
+    required this.order,
+    required this.onCancel,
+    required this.onInvoice,
+    required this.toTimeline,
+    required this.canCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final canReturn = order.status == 'delivered';
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md + 2),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.primary, AppColors.primaryLight],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('STATUS',
+                        style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 11,
+                            color:
+                                AppColors.textOnPrimary.withOpacity(0.7),
+                            letterSpacing: 0.6)),
+                    const SizedBox(height: 4),
+                    Text(order.statusLabel,
+                        style: AppTextStyles.displayMd.copyWith(
+                          fontSize: 18,
+                          color: AppColors.textOnPrimary,
+                        )),
+                    if (order.expectedDelivery != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                          'Expected ${DateFormat('EEEE, d MMM').format(order.expectedDelivery!)}',
+                          style: AppTextStyles.bodyMd.copyWith(
+                            fontSize: 12,
+                            color: AppColors.textOnPrimary.withOpacity(0.85),
+                          )),
+                    ],
+                    if (order.awb != null && order.awb!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('AWB: ${order.awb}',
+                          style: AppTextStyles.mono.copyWith(
+                            fontSize: 11.5,
+                            color: AppColors.textOnPrimary.withOpacity(0.85),
+                          )),
+                    ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: 130,
+                      child: AppButton(
+                        key: const Key('order_detail_track_live_btn'),
+                        label: 'Track Live',
+                        size: AppButtonSize.small,
+                        onTap: () => context.push(
+                            '${AppRoutes.orderTracking}?orderId=${order.id}'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: AppButton(
-                  label: 'Need Help?',
-                  onTap: () => context.push(AppRoutes.help),
+              const SizedBox(height: AppSpacing.md),
+              HhCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Order Timeline',
+                        style: AppTextStyles.titleMd.copyWith(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: AppSpacing.md + 2),
+                    HhTimeline(
+                        steps: order.timeline.map(toTimeline).toList()),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HhCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('Items (${order.items.length})',
+                            style: AppTextStyles.titleMd.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600)),
+                        const Spacer(),
+                        TextButton.icon(
+                          key: const Key('order_detail_invoice_btn'),
+                          onPressed: onInvoice,
+                          icon: const Icon(Icons.download_rounded,
+                              size: 14, color: AppColors.accent),
+                          label: Text('Invoice',
+                              style: AppTextStyles.labelMd.copyWith(
+                                fontSize: 12,
+                                color: AppColors.accent,
+                                fontWeight: FontWeight.w500,
+                              )),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    for (var i = 0; i < order.items.length; i++) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            HhProductPlaceholder(
+                              label: order.items[i].brand ?? 'ITEM',
+                              imageUrl: order.items[i].thumbnail,
+                              width: 56,
+                              height: 56,
+                              labelFontSize: 8,
+                            ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.start,
+                                children: [
+                                  if (order.items[i].brand != null)
+                                    Text(order.items[i].brand!.toUpperCase(),
+                                        style: AppTextStyles.bodySm.copyWith(
+                                          fontSize: 10.5,
+                                          letterSpacing: 0.4,
+                                        )),
+                                  const SizedBox(height: 2),
+                                  Text(order.items[i].name,
+                                      style: AppTextStyles.labelMd
+                                          .copyWith(fontSize: 13)),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    children: [
+                                      Text('Qty: ${order.items[i].qty}',
+                                          style: AppTextStyles.bodySm
+                                              .copyWith(fontSize: 11)),
+                                      const Spacer(),
+                                      Text(
+                                        CurrencyFormatter.format(
+                                            order.items[i].lineTotal),
+                                        style: AppTextStyles.labelMd.copyWith(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (i < order.items.length - 1)
+                        const Divider(color: Color(0xFFEFEEEA), height: 1),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HhCard(
+                padding: const EdgeInsets.all(AppSpacing.md + 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('DELIVERING TO',
+                        style: AppTextStyles.labelMd.copyWith(
+                          fontSize: 11,
+                          color: AppColors.textTertiary,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.5,
+                        )),
+                    const SizedBox(height: 6),
+                    Text('${order.address.name} · ${order.address.phone}',
+                        style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        order.address.line1,
+                        if (order.address.line2 != null) order.address.line2,
+                        '${order.address.city} – ${order.address.pincode}',
+                      ]
+                          .whereType<String>()
+                          .where((e) => e.isNotEmpty)
+                          .join(', '),
+                      style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              HhCard(
+                padding: const EdgeInsets.all(AppSpacing.md + 2),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Payment Details',
+                        style: AppTextStyles.titleMd.copyWith(
+                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: AppSpacing.sm),
+                    _row('Subtotal',
+                        CurrencyFormatter.format(order.subtotal)),
+                    _row(
+                      'Delivery',
+                      order.delivery == 0
+                          ? 'FREE'
+                          : CurrencyFormatter.format(order.delivery),
+                    ),
+                    if (order.discount > 0)
+                      _row(
+                        'Discount${order.couponCode != null ? ' (${order.couponCode})' : ''}',
+                        '− ${CurrencyFormatter.format(order.discount)}',
+                        color: AppColors.success,
+                      ),
+                    const Divider(height: 18),
+                    _row(
+                      order.payment.status == 'paid'
+                          ? 'Total Paid'
+                          : 'Total',
+                      CurrencyFormatter.format(order.total),
+                      bold: true,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm + 2, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_outline_rounded,
+                              size: 12, color: AppColors.textPrimary),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${order.payment.method.toUpperCase()} · ${order.payment.status.toUpperCase()}',
+                            style: AppTextStyles.labelMd.copyWith(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md + 2),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryLight],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+        SafeArea(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.divider)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
-                Text('STATUS',
-                    style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 11,
-                        color: AppColors.textOnPrimary.withOpacity(0.7),
-                        letterSpacing: 0.6)),
-                const SizedBox(height: 4),
-                Text('Out for Delivery',
-                    style: AppTextStyles.displayMd.copyWith(
-                      fontSize: 18,
-                      color: AppColors.textOnPrimary,
-                    )),
-                const SizedBox(height: 4),
-                Text('Arriving today by 7 PM · Riyaz Khan',
-                    style: AppTextStyles.bodyMd.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textOnPrimary.withOpacity(0.85),
-                    )),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: 120,
-                  child: AppButton(
-                    label: 'Track Live',
-                    size: AppButtonSize.small,
-                    onTap: () => context.push(AppRoutes.orderTracking),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HhCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Order Timeline',
-                    style: AppTextStyles.titleMd
-                        .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
-                const SizedBox(height: AppSpacing.md + 2),
-                const HhTimeline(steps: _steps),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HhCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text('Items (${_items.length})',
-                        style: AppTextStyles.titleMd
-                            .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
-                    const Spacer(),
-                    Text('Download Invoice',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 12,
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w500,
-                        )),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                for (var i = 0; i < _items.length; i++) ...[
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        HhProductPlaceholder(
-                          label: _items[i].$5,
-                          variant: _items[i].$6,
-                          width: 56,
-                          height: 56,
-                          labelFontSize: 8,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(_items[i].$1.toUpperCase(),
-                                  style: AppTextStyles.bodySm.copyWith(
-                                    fontSize: 10.5,
-                                    letterSpacing: 0.4,
-                                  )),
-                              const SizedBox(height: 2),
-                              Text(_items[i].$2,
-                                  style: AppTextStyles.labelMd
-                                      .copyWith(fontSize: 13)),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Text('Qty: ${_items[i].$3}',
-                                      style: AppTextStyles.bodySm
-                                          .copyWith(fontSize: 11)),
-                                  const Spacer(),
-                                  Text('₹${_items[i].$4}',
-                                      style: AppTextStyles.labelMd.copyWith(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600)),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                if (canCancel)
+                  Expanded(
+                    child: AppButton(
+                      key: const Key('order_detail_cancel_btn'),
+                      label: 'Cancel Order',
+                      variant: AppButtonVariant.secondary,
+                      onTap: onCancel,
                     ),
                   ),
-                  if (i < _items.length - 1)
-                    const Divider(color: Color(0xFFEFEEEA), height: 1),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HhCard(
-            padding: const EdgeInsets.all(AppSpacing.md + 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('DELIVERING TO',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textTertiary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    )),
-                const SizedBox(height: 6),
-                Text('Salim Husain · +91 98765 43210',
-                    style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text('12, Limdi Falia, Near M.A. Art, Godhra – 389001',
-                    style: AppTextStyles.bodyMd.copyWith(fontSize: 12)),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          HhCard(
-            padding: const EdgeInsets.all(AppSpacing.md + 2),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Payment Details',
-                    style: AppTextStyles.titleMd.copyWith(
-                        fontSize: 14, fontWeight: FontWeight.w600)),
-                const SizedBox(height: AppSpacing.sm),
-                _row('Subtotal', '₹625'),
-                _row('Delivery', '₹40'),
-                _row('Coupon (BACK20)', '− ₹50', color: AppColors.success),
-                const Divider(height: 18),
-                _row('Total Paid', '₹615', bold: true),
-                const SizedBox(height: AppSpacing.sm),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm + 2, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                if (canCancel) const SizedBox(width: AppSpacing.sm),
+                if (canReturn)
+                  Expanded(
+                    child: AppButton(
+                      key: const Key('order_detail_return_btn'),
+                      label: 'Return Items',
+                      variant: AppButtonVariant.secondary,
+                      onTap: () => context.push(
+                          '${AppRoutes.returnRequest}?orderId=${order.id}'),
+                    ),
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.lock_outline_rounded,
-                          size: 12, color: AppColors.textPrimary),
-                      const SizedBox(width: 6),
-                      Text('Paid via UPI · PhonePe',
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                          )),
-                    ],
+                if (canReturn) const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    key: const Key('order_detail_help_btn'),
+                    label: 'Need Help?',
+                    onTap: () => context.push(AppRoutes.help),
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
-  Widget _row(String k, String v, {Color? color, bool bold = false}) => Padding(
+  Widget _row(String k, String v, {Color? color, bool bold = false}) =>
+      Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(
           children: [
             Text(k,
-                style: AppTextStyles.bodyMd
-                    .copyWith(fontSize: 12.5, fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
+                style: AppTextStyles.bodyMd.copyWith(
+                    fontSize: 12.5,
+                    fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
             const Spacer(),
             Text(v,
                 style: AppTextStyles.labelMd.copyWith(

@@ -87,6 +87,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   separatorBuilder: (_, __) =>
                       const SizedBox(width: AppSpacing.md),
                   itemBuilder: (_, i) => HhCategoryChip(
+                    key: Key('home_category_${i}_chip'),
                     label: _categories[i].label,
                     icon: _categories[i].icon,
                     tint: _categories[i].tint,
@@ -97,6 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             SliverToBoxAdapter(
               child: HhSectionHeader(
+                key: const Key('home_best_sellers_view_all_btn'),
                 title: 'Best Sellers',
                 actionLabel: 'View All →',
                 onAction: () => context.push(AppRoutes.productListing),
@@ -105,6 +107,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             SliverToBoxAdapter(child: _hSellerRow(0)),
             SliverToBoxAdapter(
               child: HhSectionHeader(
+                key: const Key('home_new_arrivals_view_all_btn'),
                 title: 'New Arrivals ✨',
                 actionLabel: 'View All →',
                 onAction: () => context.push(AppRoutes.productListing),
@@ -114,6 +117,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const SliverToBoxAdapter(child: _BulkBanner()),
             SliverToBoxAdapter(
               child: HhSectionHeader(
+                key: const Key('home_special_offers_view_all_btn'),
                 title: 'Special Offers',
                 onAction: () => context.push(AppRoutes.offers),
               ),
@@ -257,6 +261,7 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
             ),
             const SizedBox(width: AppSpacing.xs),
             HhIconButton(
+              key: const Key('home_notifications_btn'),
               icon: Icons.notifications_none_rounded,
               onTap: () => context.push(AppRoutes.notifications),
             ),
@@ -264,6 +269,7 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
               clipBehavior: Clip.none,
               children: [
                 HhIconButton(
+                  key: const Key('home_cart_icon_btn'),
                   icon: Icons.shopping_cart_outlined,
                   onTap: () => context.go(AppRoutes.cart),
                 ),
@@ -366,6 +372,7 @@ class _HeroBanner extends StatelessWidget {
                           borderRadius:
                               BorderRadius.circular(AppRadius.sm),
                           child: InkWell(
+                            key: const Key('home_hero_shop_now_btn'),
                             onTap: () {},
                             borderRadius:
                                 BorderRadius.circular(AppRadius.sm),

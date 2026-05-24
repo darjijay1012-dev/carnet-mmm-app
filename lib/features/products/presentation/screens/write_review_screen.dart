@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -8,23 +10,26 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../data/reviews_repository.dart';
+import '../providers/products_providers.dart';
 
-class WriteReviewScreen extends StatefulWidget {
-  const WriteReviewScreen({super.key});
+class WriteReviewScreen extends ConsumerStatefulWidget {
+  final String productId;
+  const WriteReviewScreen({super.key, required this.productId});
 
   @override
-  State<WriteReviewScreen> createState() => _WriteReviewScreenState();
+  ConsumerState<WriteReviewScreen> createState() => _WriteReviewScreenState();
 }
 
-class _WriteReviewScreenState extends State<WriteReviewScreen> {
-  int _rating = 4;
-  final _review = TextEditingController(
-    text:
-        "Good paper quality, smooth writing. Spiral binding is sturdy and pages don't bleed.",
-  );
+class _WriteReviewScreenState extends ConsumerState<WriteReviewScreen> {
+  int _rating = 0;
+  final _title = TextEditingController();
+  final _review = TextEditingController();
+  bool _submitting = false;
 
   @override
   void dispose() {
+    _title.dispose();
     _review.dispose();
     super.dispose();
   }
@@ -38,8 +43,48 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
         _ => 'Tap to rate',
       };
 
+  Future<void> _submit() async {
+    if (widget.productId.isEmpty) return;
+    if (_rating == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select a rating')),
+      );
+      return;
+    }
+    if (_review.text.trim().length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Review must be at least 10 characters')),
+      );
+      return;
+    }
+    setState(() => _submitting = true);
+    final res = await ref.read(reviewsRepositoryProvider).submit(
+          widget.productId,
+          rating: _rating,
+          title: _title.text.trim().isEmpty ? null : _title.text.trim(),
+          body: _review.text.trim(),
+        );
+    if (!mounted) return;
+    setState(() => _submitting = false);
+    res.fold(
+      (f) => ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(f.message))),
+      (_) {
+        ref.invalidate(productReviewsProvider(widget.productId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Review submitted')),
+        );
+        context.pop();
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final productAsync = widget.productId.isEmpty
+        ? null
+        : ref.watch(productDetailProvider(widget.productId));
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -52,60 +97,73 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
           color: AppColors.surface,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: AppButton(
-            label: 'Submit Review',
-            onTap: () => Navigator.of(context).pop(),
+            key: const Key('write_review_submit_btn'),
+            label: _submitting ? 'Submitting…' : 'Submit Review',
+            onTap: _submitting ? null : _submit,
           ),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          HhCard(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
-              children: [
-                const HhProductPlaceholder(
-                  label: 'NB A5',
-                  variant: HhPlaceholderVariant.cream,
-                  width: 56,
-                  height: 56,
-                  labelFontSize: 8,
+          if (productAsync != null)
+            productAsync.maybeWhen(
+              data: (detail) => HhCard(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Row(
+                  children: [
+                    HhProductPlaceholder(
+                      label: detail.card.brand.toUpperCase(),
+                      imageUrl: detail.card.imageUrl,
+                      width: 56,
+                      height: 56,
+                      labelFontSize: 8,
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(detail.card.brand.toUpperCase(),
+                              style: AppTextStyles.bodySm.copyWith(
+                                fontSize: 11,
+                                letterSpacing: 0.4,
+                              )),
+                          const SizedBox(height: 2),
+                          Text(detail.card.name,
+                              style: AppTextStyles.labelMd
+                                  .copyWith(fontSize: 13)),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('CLASSMATE',
-                          style: AppTextStyles.bodySm.copyWith(
-                            fontSize: 11,
-                            letterSpacing: 0.4,
-                          )),
-                      const SizedBox(height: 2),
-                      Text('Spiral Notebook A5 — 200 Pages',
-                          style: AppTextStyles.labelMd.copyWith(fontSize: 13)),
-                    ],
-                  ),
-                ),
-              ],
+              ),
+              orElse: () => const HhCard(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: SizedBox(height: 56),
+              ),
             ),
-          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.xxxl),
             child: Column(
               children: [
-                Text(_rating == 0 ? 'Tap to rate' : 'Tap to rate',
+                Text('Your Rating',
                     style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textSecondary)),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary)),
                 const SizedBox(height: AppSpacing.lg),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     for (var i = 1; i <= 5; i++)
                       GestureDetector(
+                        key: Key('write_review_star_${i}_btn'),
                         onTap: () => setState(() => _rating = i),
                         child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 5),
                           child: Icon(
                             Icons.star_rounded,
                             size: 36,
@@ -124,45 +182,25 @@ class _WriteReviewScreenState extends State<WriteReviewScreen> {
             ),
           ),
           AppTextField(
+            key: const Key('write_review_title_field'),
+            label: 'Title (optional)',
+            hint: 'Sum it up in a few words',
+            controller: _title,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppTextField(
+            key: const Key('write_review_body_field'),
             label: 'Tell us what you think',
-            hint: 'What did you like? (min 20 characters)',
+            hint: 'What did you like? (min 10 characters)',
             controller: _review,
             maxLines: 5,
+            onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerRight,
             child: Text('${_review.text.length} / 500',
                 style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Text('Add Photos (Optional)',
-              style: AppTextStyles.labelMd.copyWith(fontSize: 12, color: AppColors.textSecondary)),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              for (var i = 0; i < 4; i++) ...[
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border.all(
-                      color: AppColors.stroke,
-                      width: 1.5,
-                      style: BorderStyle.solid,
-                    ),
-                    borderRadius: BorderRadius.circular(AppRadius.md),
-                  ),
-                  child: Icon(
-                    i == 0 ? Icons.image_outlined : Icons.add_rounded,
-                    size: 20,
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-                if (i < 3) const SizedBox(width: AppSpacing.sm),
-              ],
-            ],
           ),
         ],
       ),

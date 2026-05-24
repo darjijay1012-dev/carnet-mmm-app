@@ -51,13 +51,16 @@ class NoInternetScreen extends StatelessWidget {
                 SizedBox(
                   width: 200,
                   child: AppButton(
+                    key: const Key('no_internet_retry_btn'),
                     label: 'Retry',
                     leadingIcon: const Icon(Icons.refresh_rounded),
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text('Browse cached items →',
+                Text(
+                    key: const Key('no_internet_browse_cached_btn'),
+                    'Browse cached items →',
                     style: AppTextStyles.labelMd.copyWith(
                       fontSize: 13,
                       color: AppColors.primary,
@@ -73,7 +76,8 @@ class NoInternetScreen extends StatelessWidget {
 }
 
 class ErrorScreen extends StatelessWidget {
-  const ErrorScreen({super.key});
+  final String? message;
+  const ErrorScreen({super.key, this.message});
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +111,8 @@ class ErrorScreen extends StatelessWidget {
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 280),
                   child: Text(
-                    "We're on it. Please try again in a moment. If the problem persists, contact our support team.",
+                    message ??
+                        "We're on it. Please try again in a moment. If the problem persists, contact our support team.",
                     style: AppTextStyles.bodyMd
                         .copyWith(fontSize: 14, height: 1.5),
                     textAlign: TextAlign.center,
@@ -131,6 +136,7 @@ class ErrorScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: AppButton(
+                        key: const Key('error_go_home_btn'),
                         label: 'Go to Home',
                         variant: AppButtonVariant.secondary,
                         onTap: () => GoRouter.of(context).go('/home'),
@@ -138,7 +144,7 @@ class ErrorScreen extends StatelessWidget {
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
-                      child: AppButton(label: 'Retry', onTap: () => Navigator.of(context).maybePop()),
+                      child: AppButton(key: const Key('error_retry_btn'), label: 'Retry', onTap: () => Navigator.of(context).maybePop()),
                     ),
                   ],
                 ),

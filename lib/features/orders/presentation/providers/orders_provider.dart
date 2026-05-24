@@ -1,0 +1,131 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../data/orders_repository.dart';
+import '../../domain/order_models.dart';
+
+/// Tab filter for the orders list.
+enum OrdersFilter { all, active, delivered, cancelled, returns }
+
+extension OrdersFilterApi on OrdersFilter {
+  String? get apiValue {
+    switch (this) {
+      case OrdersFilter.all:
+        return null;
+      case OrdersFilter.active:
+        return 'active';
+      case OrdersFilter.delivered:
+        return 'delivered';
+      case OrdersFilter.cancelled:
+        return 'cancelled';
+      case OrdersFilter.returns:
+        return 'returns';
+    }
+  }
+}
+
+final ordersFilterProvider =
+    StateProvider<OrdersFilter>((ref) => OrdersFilter.all);
+
+class OrdersListNotifier extends AsyncNotifier<OrderPage> {
+  OrdersRepository get _repo => ref.read(ordersRepositoryProvider);
+
+  @override
+  Future<OrderPage> build() async {
+    final filter = ref.watch(ordersFilterProvider);
+    final res = await _repo.list(status: filter.apiValue);
+    return res.fold((f) => throw f, (d) => d);
+  }
+
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || !current.hasMore) return;
+    final filter = ref.read(ordersFilterProvider);
+    final res =
+        await _repo.list(status: filter.apiValue, cursor: current.cursor);
+    res.fold(
+      (_) {},
+      (page) => state = AsyncData(OrderPage(
+        items: [...current.items, ...page.items],
+        cursor: page.cursor,
+        hasMore: page.hasMore,
+      )),
+    );
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      final filter = ref.read(ordersFilterProvider);
+      final res = await _repo.list(status: filter.apiValue);
+      return res.fold((f) => throw f, (d) => d);
+    });
+  }
+}
+
+final ordersListProvider =
+    AsyncNotifierProvider<OrdersListNotifier, OrderPage>(
+        OrdersListNotifier.new);
+
+/// Family-level cache so each route fetches the right order.
+class OrderDetailNotifier
+    extends FamilyAsyncNotifier<OrderDetail, String> {
+  @override
+  Future<OrderDetail> build(String orderId) async {
+    final res = await ref.read(ordersRepositoryProvider).detail(orderId);
+    return res.fold((f) => throw f, (d) => d);
+  }
+
+  Future<void> refresh() async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(() async {
+      final res = await ref.read(ordersRepositoryProvider).detail(arg);
+      return res.fold((f) => throw f, (d) => d);
+    });
+  }
+}
+
+final orderDetailProvider =
+    AsyncNotifierProviderFamily<OrderDetailNotifier, OrderDetail, String>(
+        OrderDetailNotifier.new);
+
+/// Polls order detail every 5s while a screen subscribes to it.
+/// Used by Order Detail, Order Tracking, and Order Confirmation screens.
+class OrderDetailPollingNotifier
+    extends AutoDisposeFamilyAsyncNotifier<OrderDetail, String> {
+  Timer? _timer;
+
+  @override
+  Future<OrderDetail> build(String orderId) async {
+    ref.onDispose(() => _timer?.cancel());
+    _scheduleNext(orderId);
+    final res = await ref.read(ordersRepositoryProvider).detail(orderId);
+    return res.fold((f) => throw f, (d) => d);
+  }
+
+  void _scheduleNext(String orderId) {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 5), (_) async {
+      final res = await ref.read(ordersRepositoryProvider).detail(orderId);
+      res.fold(
+        (_) {},
+        (data) {
+          // Only emit if the data actually changed; cheap noop check.
+          final current = state.valueOrNull;
+          if (current == null ||
+              current.status != data.status ||
+              current.awb != data.awb ||
+              current.timeline.length != data.timeline.length) {
+            state = AsyncData(data);
+          }
+        },
+      );
+    });
+  }
+}
+
+final orderDetailPollingProvider = AsyncNotifierProviderFamily<
+    OrderDetailPollingNotifier,
+    OrderDetail,
+    String>(OrderDetailPollingNotifier.new);

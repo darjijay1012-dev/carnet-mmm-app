@@ -68,6 +68,7 @@ class SearchScreen extends StatelessWidget {
                           const SizedBox(width: AppSpacing.sm),
                           Expanded(
                             child: TextField(
+                              key: const Key('search_input_field'),
                               autofocus: true,
                               style: AppTextStyles.bodyLg.copyWith(fontSize: 15),
                               decoration: const InputDecoration(
@@ -104,6 +105,7 @@ class SearchScreen extends StatelessWidget {
                                 fontWeight: FontWeight.w600)),
                         const Spacer(),
                         Text('Clear All',
+                            key: const Key('search_clear_all_btn'),
                             style: AppTextStyles.labelMd.copyWith(
                                 color: AppColors.accent,
                                 fontSize: 12,
@@ -115,9 +117,10 @@ class SearchScreen extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
-                      for (final r in _recent)
+                      for (var ri = 0; ri < _recent.length; ri++)
                         HhChip(
-                          label: r,
+                          key: Key('search_recent_${ri}_chip'),
+                          label: _recent[ri],
                           variant: HhChipVariant.outline,
                           height: 30,
                           leadingIcon: Icons.history_rounded,
@@ -141,9 +144,10 @@ class SearchScreen extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
-                      for (final t in _trending)
+                      for (var ti = 0; ti < _trending.length; ti++)
                         HhChip(
-                          label: t,
+                          key: Key('search_trending_${ti}_chip'),
+                          label: _trending[ti],
                           variant: HhChipVariant.outline,
                           height: 30,
                           leadingIcon: Icons.local_fire_department_rounded,
@@ -167,24 +171,28 @@ class SearchScreen extends StatelessWidget {
                     childAspectRatio: 0.78,
                     children: [
                       HhCategoryChip(
+                        key: const Key('search_category_0_chip'),
                         label: 'School',
                         icon: Icons.book_outlined,
                         tint: AppColors.tintCream,
                         size: 60,
                       ),
                       HhCategoryChip(
+                        key: const Key('search_category_1_chip'),
                         label: 'Office',
                         icon: Icons.description_outlined,
                         tint: AppColors.tintSky,
                         size: 60,
                       ),
                       HhCategoryChip(
+                        key: const Key('search_category_2_chip'),
                         label: 'Art',
                         icon: Icons.palette_outlined,
                         tint: AppColors.tintRose,
                         size: 60,
                       ),
                       HhCategoryChip(
+                        key: const Key('search_category_3_chip'),
                         label: 'Writing',
                         icon: Icons.edit_outlined,
                         tint: AppColors.tintMint,

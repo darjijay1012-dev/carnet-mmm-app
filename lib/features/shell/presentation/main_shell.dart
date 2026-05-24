@@ -126,6 +126,7 @@ class _BottomNav extends StatelessWidget {
               final tab = _tabs[i];
               return Expanded(
                 child: InkWell(
+                  key: Key('shell_nav_${tab.label.toLowerCase()}_tab'),
                   onTap: () => onTap(i),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -241,6 +242,7 @@ class _SideNav extends StatelessWidget {
             child: ListView.builder(
               itemCount: _tabs.length,
               itemBuilder: (_, i) => _SideNavItem(
+                key: Key('shell_side_${_tabs[i].label.toLowerCase()}_item'),
                 tab: _tabs[i],
                 selected: i == currentIndex,
                 showLabel: wide,
@@ -260,6 +262,7 @@ class _SideNavItem extends StatelessWidget {
   final bool showLabel;
   final VoidCallback onTap;
   const _SideNavItem({
+    super.key,
     required this.tab,
     required this.selected,
     required this.showLabel,

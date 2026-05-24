@@ -27,7 +27,15 @@
       "Read(//c/Users/Dell G15/Downloads/**)",
       "Bash(find \"C:/Users/Dell G15/\" -name \"*.svg\" 2>/dev/null | head -20)",
       "Read(//c/Users/Dell G15/**)",
-      "Bash(python3 -c ' *)"
+      "Bash(python3 -c ' *)",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\\\\test_driver\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\\\\screenshots\")",
+      "Bash(flutter devices *)",
+      "Bash(flutter test *)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\" -Recurse -Name)",
+      "Bash(Select-Object -First 100)",
+      "Bash(Get-ChildItem *)"
     ],
     "additionalDirectories": [
       "C:\\Users\\Dell G15\\Downloads"

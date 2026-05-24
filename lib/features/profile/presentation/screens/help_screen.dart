@@ -46,9 +46,10 @@ class HelpScreen extends StatelessWidget {
               style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
           const SizedBox(height: AppSpacing.md),
           Row(
-            children: const [
+            children: [
               Expanded(
                 child: _ContactCard(
+                  key: const Key('help_contact_whatsapp_card'),
                   icon: Icons.chat_outlined,
                   label: 'WhatsApp',
                   sub: 'Chat with us',
@@ -56,9 +57,10 @@ class HelpScreen extends StatelessWidget {
                   color: AppColors.success,
                 ),
               ),
-              SizedBox(width: AppSpacing.sm + 2),
+              const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
                 child: _ContactCard(
+                  key: const Key('help_contact_call_card'),
                   icon: Icons.phone_outlined,
                   label: 'Call',
                   sub: '10am – 9pm',
@@ -66,9 +68,10 @@ class HelpScreen extends StatelessWidget {
                   color: AppColors.accent,
                 ),
               ),
-              SizedBox(width: AppSpacing.sm + 2),
+              const SizedBox(width: AppSpacing.sm + 2),
               Expanded(
                 child: _ContactCard(
+                  key: const Key('help_contact_email_card'),
                   icon: Icons.mail_outline_rounded,
                   label: 'Email',
                   sub: 'Within 24h',
@@ -89,6 +92,7 @@ class HelpScreen extends StatelessWidget {
               children: [
                 for (var i = 0; i < _faqs.length; i++) ...[
                   Padding(
+                    key: Key('help_faq_${i}_row'),
                     padding: const EdgeInsets.all(AppSpacing.md + 2),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,17 +144,18 @@ class HelpScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                AppTextField(label: 'Subject', hint: "What's your concern?"),
+                AppTextField(key: const Key('help_subject_field'), label: 'Subject', hint: "What's your concern?"),
                 const SizedBox(height: AppSpacing.md),
-                AppTextField(label: 'Order ID (Optional)', hint: 'HH-XXXXXX'),
+                AppTextField(key: const Key('help_order_id_field'), label: 'Order ID (Optional)', hint: 'HH-XXXXXX'),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
+                  key: const Key('help_description_field'),
                   label: 'Describe Your Issue',
                   hint: 'Tell us more...',
                   maxLines: 4,
                 ),
                 const SizedBox(height: AppSpacing.md + 2),
-                AppButton(label: 'Raise a Ticket', onTap: () {}),
+                AppButton(key: const Key('help_raise_ticket_btn'), label: 'Raise a Ticket', onTap: () {}),
               ],
             ),
           ),
@@ -167,6 +172,7 @@ class _ContactCard extends StatelessWidget {
   final Color tint;
   final Color color;
   const _ContactCard({
+    super.key,
     required this.icon,
     required this.label,
     required this.sub,

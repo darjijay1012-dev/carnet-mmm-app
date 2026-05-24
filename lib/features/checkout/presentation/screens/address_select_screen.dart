@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
@@ -6,57 +7,46 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
+import '../../../orders/data/orders_repository.dart';
+import '../../../profile/domain/address_models.dart';
+import '../../../profile/presentation/providers/address_provider.dart';
+import '../providers/checkout_provider.dart';
 
-class _Addr {
-  final String type;
-  final String name;
-  final String phone;
-  final String addr;
-  final String est;
-  final bool selected;
-  const _Addr({
-    required this.type,
-    required this.name,
-    required this.phone,
-    required this.addr,
-    required this.est,
-    this.selected = false,
-  });
-}
-
-class AddressSelectScreen extends StatefulWidget {
+class AddressSelectScreen extends ConsumerWidget {
   const AddressSelectScreen({super.key});
 
-  @override
-  State<AddressSelectScreen> createState() => _AddressSelectScreenState();
-}
-
-class _AddressSelectScreenState extends State<AddressSelectScreen> {
-  int _selected = 0;
-
-  static const _addrs = [
-    _Addr(
-      type: 'Home',
-      name: 'Salim Husain',
-      phone: '+91 98765 43210',
-      addr: '12, Limdi Falia, Near M.A. Art, Godhra – 389001, Gujarat',
-      est: 'Delivers Tomorrow',
-    ),
-    _Addr(
-      type: 'Office',
-      name: 'Salim Husain',
-      phone: '+91 98765 43210',
-      addr:
-          'Shop 4, Pinjarwad M.G. Road, Nichawas Bazar, Godhra – 389001, Gujarat',
-      est: 'Delivers in 2 days',
-    ),
-  ];
+  Future<void> _continue(BuildContext context, WidgetRef ref) async {
+    final addr = ref.read(checkoutProvider).address;
+    if (addr == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please select an address')),
+      );
+      return;
+    }
+    // Fetch a fresh quote against the selected address.
+    final quoteRes = await ref
+        .read(ordersRepositoryProvider)
+        .quote(addressId: addr.id, couponCode: ref.read(checkoutProvider).couponCode);
+    quoteRes.fold(
+      (f) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(f.message)),
+      ),
+      (q) {
+        ref.read(checkoutProvider.notifier).applyQuote(q);
+        context.push(AppRoutes.payment);
+      },
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final addresses = ref.watch(addressesProvider);
+    final selected = ref.watch(checkoutProvider).address?.id;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -69,8 +59,9 @@ class _AddressSelectScreenState extends State<AddressSelectScreen> {
           color: AppColors.surface,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: AppButton(
+            key: const Key('address_select_deliver_btn'),
             label: 'Deliver to Selected Address',
-            onTap: () => context.push(AppRoutes.payment),
+            onTap: selected == null ? null : () => _continue(context, ref),
           ),
         ),
       ),
@@ -78,52 +69,86 @@ class _AddressSelectScreenState extends State<AddressSelectScreen> {
         children: [
           const HhCheckoutStepper(activeIndex: 0),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                for (var i = 0; i < _addrs.length; i++) ...[
-                  _AddressTile(
-                    a: _addrs[i],
-                    selected: i == _selected,
-                    onTap: () => setState(() => _selected = i),
-                  ),
-                  const SizedBox(height: AppSpacing.sm + 2),
-                ],
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.lg),
-                    onTap: () => context.push(AppRoutes.addAddress),
-                    child: Container(
-                      padding: const EdgeInsets.all(AppSpacing.md + 2),
-                      decoration: BoxDecoration(
-                        border: Border.all(
-                            color: AppColors.primary,
-                            width: 1.5,
-                            style: BorderStyle.solid),
-                        borderRadius:
-                            BorderRadius.circular(AppRadius.lg),
+            child: AsyncStateView<List<Address>>(
+              value: addresses,
+              onRetry: () => ref.read(addressesProvider.notifier).refresh(),
+              isEmpty: (l) => l.isEmpty,
+              emptyIcon: Icons.location_off_outlined,
+              emptyTitle: 'No saved addresses',
+              emptyMessage: 'Add an address to continue checkout.',
+              emptyAction: AppButton(
+                label: 'Add Address',
+                fullWidth: false,
+                onTap: () => context.push(AppRoutes.addAddress),
+              ),
+              loading: (_) => ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                itemCount: 2,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.sm),
+                itemBuilder: (_, __) => const HhShimmerBox(height: 130),
+              ),
+              data: (list) {
+                // Auto-pick default if nothing chosen yet.
+                if (selected == null) {
+                  final def = list.firstWhere(
+                    (a) => a.isDefault,
+                    orElse: () => list.first,
+                  );
+                  WidgetsBinding.instance.addPostFrameCallback((_) =>
+                      ref.read(checkoutProvider.notifier).selectAddress(def));
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  children: [
+                    for (var i = 0; i < list.length; i++) ...[
+                      _AddressTile(
+                        key: Key('address_select_item_${i}_tile'),
+                        a: list[i],
+                        selected: list[i].id == selected,
+                        onTap: () => ref
+                            .read(checkoutProvider.notifier)
+                            .selectAddress(list[i]),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.add_rounded,
-                              size: 20, color: AppColors.accent),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Add New Address',
-                            style: AppTextStyles.labelLg.copyWith(
-                              fontSize: 14,
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                      const SizedBox(height: AppSpacing.sm + 2),
+                    ],
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const Key('address_select_add_new_btn'),
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        onTap: () => context.push(AppRoutes.addAddress),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.md + 2),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                                color: AppColors.primary,
+                                width: 1.5),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg),
                           ),
-                        ],
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.add_rounded,
+                                  size: 20, color: AppColors.accent),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Add New Address',
+                                style: AppTextStyles.labelLg.copyWith(
+                                  fontSize: 14,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         ],
@@ -133,14 +158,22 @@ class _AddressSelectScreenState extends State<AddressSelectScreen> {
 }
 
 class _AddressTile extends StatelessWidget {
-  final _Addr a;
+  final Address a;
   final bool selected;
   final VoidCallback onTap;
   const _AddressTile({
+    super.key,
     required this.a,
     required this.selected,
     required this.onTap,
   });
+
+  String get _fullAddress {
+    final parts = [a.line1, if (a.line2 != null) a.line2, '${a.city} – ${a.pincode}', a.state]
+        .where((e) => (e ?? '').isNotEmpty)
+        .join(', ');
+    return parts;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,8 +223,9 @@ class _AddressTile extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.sm + 2, vertical: 3),
                       decoration: BoxDecoration(
-                        color:
-                            selected ? AppColors.primary : AppColors.surfaceVariant,
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.surfaceVariant,
                         borderRadius:
                             BorderRadius.circular(AppRadius.full),
                       ),
@@ -207,31 +241,32 @@ class _AddressTile extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + 2, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.successSurface,
-                        borderRadius:
-                            BorderRadius.circular(AppRadius.full),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.local_shipping_outlined,
-                              size: 10, color: AppColors.success),
-                          const SizedBox(width: 4),
-                          Text(
-                            a.est,
-                            style: AppTextStyles.labelMd.copyWith(
-                              fontSize: 10,
-                              color: AppColors.success,
-                              fontWeight: FontWeight.w600,
+                    if (a.estimatedDelivery != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.sm + 2, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: AppColors.successSurface,
+                          borderRadius:
+                              BorderRadius.circular(AppRadius.full),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.local_shipping_outlined,
+                                size: 10, color: AppColors.success),
+                            const SizedBox(width: 4),
+                            Text(
+                              a.estimatedDelivery!,
+                              style: AppTextStyles.labelMd.copyWith(
+                                fontSize: 10,
+                                color: AppColors.success,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -240,39 +275,21 @@ class _AddressTile extends StatelessWidget {
                     children: [
                       TextSpan(
                           text: a.name,
-                          style: AppTextStyles.labelMd
-                              .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+                          style: AppTextStyles.labelMd.copyWith(
+                              fontSize: 14, fontWeight: FontWeight.w600)),
                       TextSpan(
                           text: '   •  ${a.phone}',
-                          style: AppTextStyles.bodyMd
-                              .copyWith(fontSize: 13)),
+                          style:
+                              AppTextStyles.bodyMd.copyWith(fontSize: 13)),
                     ],
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(a.addr,
+                Text(_fullAddress,
                     style: AppTextStyles.bodyMd.copyWith(
                       fontSize: 13,
                       height: 1.5,
                     )),
-                const SizedBox(height: AppSpacing.sm + 2),
-                Row(
-                  children: [
-                    Text('Edit',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 12,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        )),
-                    const SizedBox(width: AppSpacing.lg),
-                    Text('Delete',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 12,
-                          color: AppColors.error,
-                          fontWeight: FontWeight.w600,
-                        )),
-                  ],
-                ),
               ],
             ),
           ),

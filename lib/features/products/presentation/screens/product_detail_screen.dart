@@ -147,13 +147,14 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             spacing: AppSpacing.sm,
                             runSpacing: AppSpacing.sm,
                             children: [
-                              for (final v in p.variants)
+                              for (var vi = 0; vi < p.variants.length; vi++)
                                 HhChip(
-                                  label: v,
-                                  variant: _variant == v
+                                  key: Key('product_detail_variant_${vi}_chip'),
+                                  label: p.variants[vi],
+                                  variant: _variant == p.variants[vi]
                                       ? HhChipVariant.active
                                       : HhChipVariant.outline,
-                                  onTap: () => setState(() => _variant = v),
+                                  onTap: () => setState(() => _variant = p.variants[vi]),
                                 ),
                             ],
                           ),
@@ -166,6 +167,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                 style: AppTextStyles.titleMd.copyWith(
                                     fontSize: 14, fontWeight: FontWeight.w600)),
                             HhStepper(
+                              key: const Key('product_detail_qty_stepper'),
                               value: _qty,
                               onIncrement: () => setState(() => _qty++),
                               onDecrement: () =>
@@ -207,6 +209,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             children: [
                               for (final tab in ['Description', 'Specifications'])
                                 GestureDetector(
+                                  key: Key('product_detail_${tab.toLowerCase()}_tab'),
                                   onTap: () =>
                                       setState(() => _activeTab = tab),
                                   child: Container(
@@ -341,6 +344,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   children: [
                     Expanded(
                       child: AppButton(
+                        key: const Key('product_detail_add_to_cart_btn'),
                         label: 'Add to Cart',
                         variant: AppButtonVariant.secondary,
                         onTap: () => showModalBottomSheet(
@@ -354,6 +358,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     const SizedBox(width: AppSpacing.sm),
                     Expanded(
                       child: AppButton(
+                        key: const Key('product_detail_buy_now_btn'),
                         label: 'Buy Now',
                         onTap: () => context.push(AppRoutes.addressSelect),
                       ),
@@ -778,6 +783,7 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                   children: List.generate(5, (i) {
                     final active = i == _index;
                     return GestureDetector(
+                      key: Key('product_detail_thumb_${i}'),
                       onTap: () => setState(() => _index = i),
                       child: Container(
                         width: 56,

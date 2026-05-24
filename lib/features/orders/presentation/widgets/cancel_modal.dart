@@ -3,12 +3,50 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../domain/order_models.dart';
 
-class CancelOrderModal extends StatelessWidget {
-  const CancelOrderModal({super.key});
+class CancelOrderModal extends StatefulWidget {
+  final OrderDetail order;
+  final Future<void> Function(String reason, String? notes) onConfirm;
+
+  const CancelOrderModal({
+    super.key,
+    required this.order,
+    required this.onConfirm,
+  });
+
+  @override
+  State<CancelOrderModal> createState() => _CancelOrderModalState();
+}
+
+class _CancelOrderModalState extends State<CancelOrderModal> {
+  static const _reasons = [
+    'Ordered by mistake',
+    'Found a better price elsewhere',
+    'Delivery time too long',
+    'No longer need it',
+    'Other',
+  ];
+
+  String _reason = _reasons.first;
+  bool _busy = false;
+  final TextEditingController _notes = TextEditingController();
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _busy = true);
+    await widget.onConfirm(_reason, _notes.text.trim().isEmpty ? null : _notes.text.trim());
+    if (mounted) setState(() => _busy = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -55,17 +93,34 @@ class CancelOrderModal extends StatelessWidget {
             shadow: const [],
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Row(
-              children: const [
+              children: [
                 HhProductPlaceholder(
-                  label: 'NB A5',
-                  variant: HhPlaceholderVariant.cream,
+                  label: widget.order.items.isNotEmpty
+                      ? (widget.order.items.first.brand ?? 'ITEM')
+                      : 'ORDER',
+                  imageUrl: widget.order.items.isNotEmpty
+                      ? widget.order.items.first.thumbnail
+                      : null,
                   width: 48,
                   height: 48,
                   labelFontSize: 7,
                 ),
-                SizedBox(width: AppSpacing.md),
+                const SizedBox(width: AppSpacing.md),
                 Expanded(
-                  child: _OrderSummary(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Order #${widget.order.orderNumber}',
+                          style:
+                              AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${widget.order.items.length} items · ${CurrencyFormatter.format(widget.order.total)}',
+                        style:
+                            AppTextStyles.labelMd.copyWith(fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -78,33 +133,49 @@ class CancelOrderModal extends StatelessWidget {
                     fontSize: 13, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: AppSpacing.sm),
-          Container(
-            padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md + 2, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              border: Border.all(color: AppColors.divider, width: 1.5),
-              borderRadius: BorderRadius.circular(AppRadius.md),
+          DropdownButtonFormField<String>(
+            value: _reason,
+            items: [
+              for (final r in _reasons)
+                DropdownMenuItem(value: r, child: Text(r)),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _reason = v);
+            },
+            decoration: InputDecoration(
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide:
+                    const BorderSide(color: AppColors.divider, width: 1.5),
+              ),
+              filled: true,
+              fillColor: AppColors.surface,
             ),
-            child: Row(
-              children: [
-                Text('Ordered by mistake',
-                    style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
-                const Spacer(),
-                const Icon(Icons.expand_more_rounded,
-                    size: 16, color: AppColors.textTertiary),
-              ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            decoration: InputDecoration(
+              hintText: 'Additional notes (optional)',
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderSide:
+                    const BorderSide(color: AppColors.divider, width: 1.5),
+              ),
+              filled: true,
+              fillColor: AppColors.surface,
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
           AppButton(
-            label: 'Confirm Cancellation',
+            label: _busy ? 'Cancelling…' : 'Confirm Cancellation',
             variant: AppButtonVariant.destructive,
-            onTap: () => Navigator.of(context).pop(),
+            onTap: _busy ? null : _submit,
           ),
           const SizedBox(height: 4),
           TextButton(
-            onPressed: () => Navigator.of(context).pop(),
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
             child: Text(
               'Keep Order',
               style: AppTextStyles.labelLg.copyWith(
@@ -115,24 +186,6 @@ class CancelOrderModal extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _OrderSummary extends StatelessWidget {
-  const _OrderSummary();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Order #HH-028491',
-            style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-        const SizedBox(height: 2),
-        Text('4 items · ₹615',
-            style: AppTextStyles.labelMd.copyWith(fontSize: 13)),
-      ],
     );
   }
 }

@@ -1,55 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
-import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../data/orders_repository.dart';
+import '../../domain/order_models.dart';
+import '../providers/orders_provider.dart';
 
-class _Order {
-  final String id;
-  final int items;
-  final num total;
-  final String date;
-  final String status;
-  final Color statusBg;
-  final Color statusColor;
-  final bool active;
-  final String pay;
-  const _Order(this.id, this.items, this.total, this.date, this.status,
-      this.statusBg, this.statusColor, this.active, this.pay);
-}
-
-class OrdersScreen extends StatefulWidget {
+class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
   @override
-  State<OrdersScreen> createState() => _OrdersScreenState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ordersAsync = ref.watch(ordersListProvider);
+    final selectedTab = ref.watch(ordersFilterProvider);
 
-class _OrdersScreenState extends State<OrdersScreen> {
-  String _tab = 'All';
-  static const _tabs = ['All', 'Active', 'Delivered', 'Cancelled', 'Returns'];
-
-  static const _orders = [
-    _Order('HH-028491', 4, 615, '15 May 2026', 'Out for Delivery',
-        AppColors.accentSurface, AppColors.accent, true, 'Online'),
-    _Order('HH-028412', 2, 240, '12 May 2026', 'Dispatched',
-        AppColors.primarySurface, AppColors.primary, true, 'UPI'),
-    _Order('HH-028201', 6, 890, '5 May 2026', 'Delivered',
-        AppColors.successSurface, AppColors.success, false, 'COD'),
-    _Order('HH-028012', 3, 420, '28 Apr 2026', 'Delivered',
-        AppColors.successSurface, AppColors.success, false, 'Online'),
-    _Order('HH-027892', 1, 85, '20 Apr 2026', 'Cancelled',
-        AppColors.errorSurface, AppColors.error, false, 'UPI'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -66,16 +40,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Row(
                 children: [
-                  for (final t in _tabs)
+                  for (final t in OrdersFilter.values)
                     GestureDetector(
-                      onTap: () => setState(() => _tab = t),
+                      key: Key('orders_filter_${t.name}_tab'),
+                      onTap: () =>
+                          ref.read(ordersFilterProvider.notifier).state = t,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.lg, vertical: 14),
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
-                              color: _tab == t
+                              color: selectedTab == t
                                   ? AppColors.accent
                                   : Colors.transparent,
                               width: 3,
@@ -83,13 +59,13 @@ class _OrdersScreenState extends State<OrdersScreen> {
                           ),
                         ),
                         child: Text(
-                          t,
+                          _label(t),
                           style: AppTextStyles.labelMd.copyWith(
                             fontSize: 13,
-                            color: _tab == t
+                            color: selectedTab == t
                                 ? AppColors.textPrimary
                                 : AppColors.textTertiary,
-                            fontWeight: _tab == t
+                            fontWeight: selectedTab == t
                                 ? FontWeight.w600
                                 : FontWeight.w400,
                           ),
@@ -101,26 +77,117 @@ class _OrdersScreenState extends State<OrdersScreen> {
             ),
           ),
           Expanded(
-            child: ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              itemCount: _orders.length,
-              separatorBuilder: (_, __) =>
-                  const SizedBox(height: AppSpacing.sm + 2),
-              itemBuilder: (_, i) => _OrderCard(o: _orders[i]),
+            child: AsyncStateView<OrderPage>(
+              value: ordersAsync,
+              onRetry: () => ref.read(ordersListProvider.notifier).refresh(),
+              isEmpty: (page) => page.items.isEmpty,
+              emptyIcon: Icons.receipt_long_outlined,
+              emptyTitle: 'No orders yet',
+              emptyMessage:
+                  'Orders you place will appear here. Start shopping to fill this section.',
+              emptyAction: AppButton(
+                label: 'Browse Products',
+                fullWidth: false,
+                onTap: () => context.go(AppRoutes.home),
+              ),
+              loading: (_) => ListView.separated(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                itemCount: 4,
+                separatorBuilder: (_, __) =>
+                    const SizedBox(height: AppSpacing.sm),
+                itemBuilder: (_, __) => const HhShimmerBox(height: 140),
+              ),
+              data: (page) => RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () =>
+                    ref.read(ordersListProvider.notifier).refresh(),
+                child: ListView.separated(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  itemCount: page.items.length + (page.hasMore ? 1 : 0),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpacing.sm + 2),
+                  itemBuilder: (_, i) {
+                    if (i >= page.items.length) {
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) =>
+                            ref.read(ordersListProvider.notifier).loadMore(),
+                      );
+                      return const Padding(
+                        padding: EdgeInsets.all(AppSpacing.md),
+                        child: Center(
+                          child: CircularProgressIndicator(
+                              color: AppColors.primary),
+                        ),
+                      );
+                    }
+                    return _OrderCard(
+                      key: Key('orders_item_${i}_card'),
+                      o: page.items[i],
+                    );
+                  },
+                ),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  String _label(OrdersFilter f) {
+    switch (f) {
+      case OrdersFilter.all:
+        return 'All';
+      case OrdersFilter.active:
+        return 'Active';
+      case OrdersFilter.delivered:
+        return 'Delivered';
+      case OrdersFilter.cancelled:
+        return 'Cancelled';
+      case OrdersFilter.returns:
+        return 'Returns';
+    }
+  }
 }
 
-class _OrderCard extends StatelessWidget {
-  final _Order o;
-  const _OrderCard({required this.o});
+class _OrderCard extends ConsumerWidget {
+  final OrderListItem o;
+  const _OrderCard({super.key, required this.o});
+
+  Color _statusBg() {
+    if (o.active) return AppColors.accentSurface;
+    if (o.status == 'delivered') return AppColors.successSurface;
+    if (o.status == 'cancelled') return AppColors.errorSurface;
+    return AppColors.surfaceVariant;
+  }
+
+  Color _statusColor() {
+    if (o.active) return AppColors.accent;
+    if (o.status == 'delivered') return AppColors.success;
+    if (o.status == 'cancelled') return AppColors.error;
+    return AppColors.textSecondary;
+  }
+
+  Future<void> _reorder(BuildContext context, WidgetRef ref) async {
+    final res = await ref.read(ordersRepositoryProvider).reorder(o.id);
+    if (!context.mounted) return;
+    res.fold(
+      (f) => ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(f.message))),
+      (_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Items added back to cart')),
+        );
+        context.go(AppRoutes.cart);
+      },
+    );
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final dateLabel =
+        o.placedAt != null ? DateFormat('d MMM yyyy').format(o.placedAt!) : '';
+
     return HhCard(
       padding: const EdgeInsets.all(AppSpacing.md + 2),
       onTap: () => context.push('${AppRoutes.orderDetail}/${o.id}'),
@@ -130,97 +197,44 @@ class _OrderCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SizedBox(
-                width: 110,
-                height: 40,
-                child: Stack(
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var i = 0; i < o.items.clamp(1, 4); i++)
-                      Positioned(
-                        left: i * 30.0,
-                        child: Container(
-                          width: 40,
-                          height: 40,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                                color: AppColors.surface, width: 2),
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.sm),
-                          ),
-                          child: i == 3 && o.items > 3
-                              ? Container(
-                                  decoration: BoxDecoration(
-                                    color: AppColors.surfaceVariant,
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.sm - 2),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    '+${o.items - 3}',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                )
-                              : HhProductPlaceholder(
-                                  label: ['NB', 'PEN', 'GEO'][i % 3],
-                                  variant: i == 1
-                                      ? HhPlaceholderVariant.cream
-                                      : i == 2
-                                          ? HhPlaceholderVariant.navy
-                                          : HhPlaceholderVariant.defaultPattern,
-                                  labelFontSize: 6,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.sm - 2),
-                                ),
-                        ),
-                      ),
+                    Text('Order #${o.orderNumber}',
+                        style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${o.itemCount} items · ${CurrencyFormatter.format(o.total)} · ${o.paymentMethod.toUpperCase()}',
+                      style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                    ),
                   ],
                 ),
               ),
-              const Spacer(),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: o.statusBg,
+                  color: _statusBg(),
                   borderRadius: BorderRadius.circular(AppRadius.full),
                 ),
                 child: Text(
-                  o.status,
+                  o.statusLabel,
                   style: AppTextStyles.labelMd.copyWith(
                     fontSize: 11,
-                    color: o.statusColor,
+                    color: _statusColor(),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Order #${o.id}',
-                        style: AppTextStyles.labelMd
-                            .copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${o.items} items · ₹${o.total} · ${o.pay}',
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                    ),
-                  ],
-                ),
-              ),
-              Text(o.date,
-                  style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-            ],
-          ),
+          if (dateLabel.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(dateLabel,
+                style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+          ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: Divider(height: 1),
@@ -229,22 +243,26 @@ class _OrderCard extends StatelessWidget {
             children: [
               Expanded(
                 child: AppButton(
+                  key: Key(o.active
+                      ? 'orders_track_btn_${o.id}'
+                      : 'orders_details_btn_${o.id}'),
                   label: o.active ? 'Track Order' : 'View Details',
                   variant: AppButtonVariant.secondary,
                   size: AppButtonSize.small,
                   onTap: () => context.push(o.active
-                      ? AppRoutes.orderTracking
+                      ? '${AppRoutes.orderTracking}?orderId=${o.id}'
                       : '${AppRoutes.orderDetail}/${o.id}'),
                 ),
               ),
-              if (o.status == 'Delivered') ...[
+              if (o.status == 'delivered') ...[
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: AppButton(
+                    key: Key('orders_reorder_btn_${o.id}'),
                     label: 'Reorder',
                     size: AppButtonSize.small,
                     variant: AppButtonVariant.secondary,
-                    onTap: () {},
+                    onTap: () => _reorder(context, ref),
                   ),
                 ),
               ],

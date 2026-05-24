@@ -1,4 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -7,17 +12,148 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
+import '../../../app_config/data/app_config_repository.dart';
+import '../../../profile/domain/address_models.dart';
+import '../../../profile/presentation/providers/address_provider.dart';
 
-class AddAddressScreen extends StatefulWidget {
+class AddAddressScreen extends ConsumerStatefulWidget {
   const AddAddressScreen({super.key});
 
   @override
-  State<AddAddressScreen> createState() => _AddAddressScreenState();
+  ConsumerState<AddAddressScreen> createState() => _AddAddressScreenState();
 }
 
-class _AddAddressScreenState extends State<AddAddressScreen> {
+class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  final _pincode = TextEditingController();
+  final _city = TextEditingController();
+  final _state = TextEditingController();
+  final _line1 = TextEditingController();
+  final _line2 = TextEditingController();
+  final _landmark = TextEditingController();
+
   String _type = 'Home';
   bool _default = true;
+  bool _saving = false;
+  bool _pincodeLookupBusy = false;
+  String? _pincodeError;
+
+  Timer? _pincodeDebounce;
+
+  @override
+  void initState() {
+    super.initState();
+    _pincode.addListener(_onPincodeChanged);
+  }
+
+  @override
+  void dispose() {
+    _pincodeDebounce?.cancel();
+    _pincode.removeListener(_onPincodeChanged);
+    for (final c in [
+      _name,
+      _phone,
+      _pincode,
+      _city,
+      _state,
+      _line1,
+      _line2,
+      _landmark,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onPincodeChanged() {
+    final pc = _pincode.text.trim();
+    _pincodeDebounce?.cancel();
+    if (pc.length != 6 || !RegExp(r'^\d{6}$').hasMatch(pc)) {
+      setState(() => _pincodeError = null);
+      return;
+    }
+    _pincodeDebounce = Timer(const Duration(milliseconds: 350), () {
+      _lookupPincode(pc);
+    });
+  }
+
+  Future<void> _lookupPincode(String pincode) async {
+    setState(() {
+      _pincodeLookupBusy = true;
+      _pincodeError = null;
+    });
+    final res =
+        await ref.read(appConfigRepositoryProvider).lookupPincode(pincode);
+    if (!mounted) return;
+    res.fold(
+      (f) => setState(() {
+        _pincodeLookupBusy = false;
+        _pincodeError = f.message;
+      }),
+      (lookup) => setState(() {
+        _pincodeLookupBusy = false;
+        if (!lookup.serviceable) {
+          _pincodeError = 'Not serviceable in this pincode';
+        } else {
+          if (lookup.city != null) _city.text = lookup.city!;
+          if (lookup.state != null) _state.text = lookup.state!;
+        }
+      }),
+    );
+  }
+
+  Future<void> _save() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    final draft = AddressDraft(
+      name: _name.text.trim(),
+      phone: _phone.text.trim(),
+      line1: _line1.text.trim(),
+      line2: _line2.text.trim().isEmpty ? null : _line2.text.trim(),
+      landmark: _landmark.text.trim().isEmpty ? null : _landmark.text.trim(),
+      city: _city.text.trim(),
+      state: _state.text.trim(),
+      pincode: _pincode.text.trim(),
+      type: _type,
+      isDefault: _default,
+    );
+    final res = await ref.read(addressesProvider.notifier).add(draft);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    res.fold(
+      (f) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(f.message)),
+      ),
+      (_) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Address saved')),
+        );
+        context.pop();
+      },
+    );
+  }
+
+  String? _required(String? v, String label) {
+    if (v == null || v.trim().isEmpty) return '$label is required';
+    return null;
+  }
+
+  String? _phoneValidator(String? v) {
+    final t = v?.trim() ?? '';
+    if (!RegExp(r'^\+?\d{7,15}$').hasMatch(t.replaceAll(' ', ''))) {
+      return 'Enter a valid phone number (e.g. +919876543210)';
+    }
+    return null;
+  }
+
+  String? _pincodeValidator(String? v) {
+    if (!RegExp(r'^\d{6}$').hasMatch((v ?? '').trim())) {
+      return '6-digit pincode required';
+    }
+    return null;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,207 +169,181 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
           color: AppColors.surface,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: AppButton(
-              label: 'Save Address',
-              onTap: () => Navigator.of(context).pop()),
+            key: const Key('add_address_save_btn'),
+            label: _saving ? 'Saving…' : 'Save Address',
+            onTap: _saving ? null : _save,
+          ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Container(
-            height: 140,
-            decoration: BoxDecoration(
-              color: const Color(0xFFDBE2EA),
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
+            AppTextField(
+              key: const Key('add_address_name_field'),
+              label: 'Full Name',
+              controller: _name,
+              validator: (v) => _required(v, 'Full name'),
             ),
-            child: Stack(
+            const SizedBox(height: AppSpacing.md + 2),
+            AppTextField(
+              key: const Key('add_address_phone_field'),
+              label: 'Mobile Number',
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              validator: _phoneValidator,
+            ),
+            const SizedBox(height: AppSpacing.md + 2),
+            Row(
               children: [
-                Positioned.fill(
-                  child: CustomPaint(painter: _MiniMapPainter()),
-                ),
-                const Align(
-                  alignment: Alignment.center,
-                  child: Icon(Icons.location_on,
-                      size: 32, color: AppColors.error),
-                ),
-                Positioned(
-                  bottom: AppSpacing.md - 2,
-                  right: AppSpacing.md - 2,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius:
-                          BorderRadius.circular(AppRadius.full),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.gps_fixed_rounded,
-                            size: 14, color: AppColors.accent),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Use Current Location',
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 12,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppTextField(
+                        key: const Key('add_address_pincode_field'),
+                        label: 'Pincode',
+                        controller: _pincode,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(6),
+                        ],
+                        suffix: _pincodeLookupBusy
+                            ? const Padding(
+                                padding: EdgeInsets.all(12),
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              )
+                            : null,
+                        validator: _pincodeValidator,
+                      ),
+                      if (_pincodeError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4, left: 6),
+                          child: Text(
+                            _pincodeError!,
+                            style: AppTextStyles.bodySm
+                                .copyWith(color: AppColors.error, fontSize: 11),
                           ),
                         ),
-                      ],
-                    ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: AppTextField(
+                    key: const Key('add_address_city_field'),
+                    label: 'City',
+                    controller: _city,
+                    validator: (v) => _required(v, 'City'),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppTextField(
-            label: 'Full Name',
-            controller: TextEditingController(text: 'Salim Husain'),
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          AppTextField(
-            label: 'Mobile Number',
-            controller: TextEditingController(text: '+91 98765 43210'),
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          Row(
-            children: [
-              Expanded(
-                child: AppTextField(
-                  label: 'Pincode',
-                  controller: TextEditingController(text: '389001'),
+            const SizedBox(height: AppSpacing.md + 2),
+            AppTextField(
+              key: const Key('add_address_state_field'),
+              label: 'State',
+              controller: _state,
+              validator: (v) => _required(v, 'State'),
+            ),
+            const SizedBox(height: AppSpacing.md + 2),
+            AppTextField(
+              key: const Key('add_address_line1_field'),
+              label: 'Address Line 1',
+              controller: _line1,
+              validator: (v) => _required(v, 'Address line 1'),
+            ),
+            const SizedBox(height: AppSpacing.md + 2),
+            AppTextField(
+              key: const Key('add_address_line2_field'),
+              label: 'Address Line 2 (Optional)',
+              hint: 'Apartment, suite, etc.',
+              controller: _line2,
+            ),
+            const SizedBox(height: AppSpacing.md + 2),
+            AppTextField(
+              key: const Key('add_address_landmark_field'),
+              label: 'Landmark (Optional)',
+              controller: _landmark,
+            ),
+            const SizedBox(height: AppSpacing.md + 2),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6, left: 2),
+              child: Text(
+                'Address Type',
+                style: AppTextStyles.labelMd.copyWith(
+                  fontSize: 12,
+                  color: AppColors.textSecondary,
                 ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: AppTextField(
-                  label: 'City',
-                  controller: TextEditingController(text: 'Godhra'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          AppTextField(
-            label: 'Address Line 1',
-            controller: TextEditingController(text: '12, Limdi Falia'),
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          AppTextField(
-            label: 'Address Line 2 (Optional)',
-            hint: 'Apartment, suite, etc.',
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          AppTextField(
-            label: 'Landmark (Optional)',
-            controller: TextEditingController(text: 'Near M.A. Art'),
-          ),
-          const SizedBox(height: AppSpacing.md + 2),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6, left: 2),
-            child: Text(
-              'Address Type',
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 12,
-                color: AppColors.textSecondary,
               ),
             ),
-          ),
-          Row(
-            children: [
-              for (final t in ['Home', 'Office', 'Other'])
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.sm),
-                  child: HhChip(
-                    label: t,
-                    variant: _type == t
-                        ? HhChipVariant.active
-                        : HhChipVariant.outline,
-                    onTap: () => setState(() => _type = t),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-            child: Row(
+            Row(
               children: [
-                GestureDetector(
-                  onTap: () => setState(() => _default = !_default),
-                  child: Container(
-                    width: 18,
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: _default ? AppColors.accent : AppColors.surface,
-                      border: Border.all(
-                        color: _default ? AppColors.accent : AppColors.stroke,
-                        width: 1.5,
-                      ),
-                      borderRadius: BorderRadius.circular(4),
+                for (final t in ['Home', 'Office', 'Other'])
+                  Padding(
+                    padding: const EdgeInsets.only(right: AppSpacing.sm),
+                    child: HhChip(
+                      key: Key('add_address_type_${t.toLowerCase()}_chip'),
+                      label: t,
+                      variant: _type == t
+                          ? HhChipVariant.active
+                          : HhChipVariant.outline,
+                      onTap: () => setState(() => _type = t),
                     ),
-                    child: _default
-                        ? const Icon(Icons.check_rounded,
-                            size: 12, color: AppColors.textPrimary)
-                        : null,
                   ),
-                ),
-                const SizedBox(width: AppSpacing.sm + 2),
-                Text(
-                  'Make this my default address',
-                  style: AppTextStyles.labelMd.copyWith(fontSize: 13),
-                ),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Row(
+                children: [
+                  GestureDetector(
+                    key: const Key('add_address_default_checkbox'),
+                    onTap: () => setState(() => _default = !_default),
+                    child: Container(
+                      width: 18,
+                      height: 18,
+                      decoration: BoxDecoration(
+                        color:
+                            _default ? AppColors.accent : AppColors.surface,
+                        border: Border.all(
+                          color:
+                              _default ? AppColors.accent : AppColors.stroke,
+                          width: 1.5,
+                        ),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: _default
+                          ? const Icon(Icons.check_rounded,
+                              size: 12, color: AppColors.textPrimary)
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm + 2),
+                  Text(
+                    'Make this my default address',
+                    style: AppTextStyles.labelMd.copyWith(fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
-}
-
-class _MiniMapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = AppColors.primary.withOpacity(0.08)
-      ..strokeWidth = 1;
-    const cell = 32.0;
-    for (double x = 0; x < size.width; x += cell) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (double y = 0; y < size.height; y += cell) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
-    final road = Paint()
-      ..color = AppColors.primary.withOpacity(0.18)
-      ..strokeWidth = 20
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(0, size.height * 0.5)
-      ..quadraticBezierTo(
-        size.width * 0.3,
-        size.height * 0.4,
-        size.width * 0.55,
-        size.height * 0.55,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.8,
-        size.height * 0.7,
-        size.width,
-        size.height * 0.5,
-      );
-    canvas.drawPath(path, road);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
 }

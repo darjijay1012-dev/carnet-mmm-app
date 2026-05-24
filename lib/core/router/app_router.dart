@@ -164,7 +164,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.writeReview,
-        pageBuilder: (_, s) => _fadeSlide(const WriteReviewScreen(), s),
+        pageBuilder: (_, s) => _fadeSlide(
+          WriteReviewScreen(
+            productId: s.uri.queryParameters['productId'] ?? '',
+          ),
+          s,
+        ),
       ),
 
       // Cart sub
@@ -188,32 +193,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.processing,
-        pageBuilder: (_, s) => _fade(const ProcessingScreen(), s),
+        pageBuilder: (_, __) => const NoTransitionPage(child: ProcessingScreen()),
       ),
       GoRoute(
         path: AppRoutes.confirmation,
-        pageBuilder: (_, s) => _fade(const ConfirmationScreen(), s),
+        pageBuilder: (_, s) => _fade(
+          ConfirmationScreen(
+            orderId: s.uri.queryParameters['orderId'] ?? '',
+          ),
+          s,
+        ),
       ),
       GoRoute(
         path: AppRoutes.codConfirm,
-        pageBuilder: (_, s) => _fadeSlide(const CodConfirmScreen(), s),
+        pageBuilder: (_, s) => _fadeSlide(
+          CodConfirmScreen(
+            orderId: s.uri.queryParameters['orderId'] ?? '',
+          ),
+          s,
+        ),
       ),
 
       // Orders sub
       GoRoute(
         path: '${AppRoutes.orderDetail}/:id',
         pageBuilder: (_, s) => _fadeSlide(
-          OrderDetailScreen(orderId: s.pathParameters['id'] ?? 'HH-028491'),
+          OrderDetailScreen(orderId: s.pathParameters['id'] ?? ''),
           s,
         ),
       ),
       GoRoute(
         path: AppRoutes.orderTracking,
-        pageBuilder: (_, s) => _fadeSlide(const OrderTrackingScreen(), s),
+        pageBuilder: (_, s) => _fadeSlide(
+          OrderTrackingScreen(
+            orderId: s.uri.queryParameters['orderId'] ?? '',
+          ),
+          s,
+        ),
       ),
       GoRoute(
         path: AppRoutes.returnRequest,
-        pageBuilder: (_, s) => _fadeSlide(const ReturnScreen(), s),
+        pageBuilder: (_, s) => _fadeSlide(
+          ReturnScreen(
+            orderId: s.uri.queryParameters['orderId'] ?? '',
+          ),
+          s,
+        ),
       ),
 
       // Profile sub
@@ -253,7 +278,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.error,
-        pageBuilder: (_, s) => _fade(const ErrorScreen(), s),
+        pageBuilder: (_, s) => _fade(
+          ErrorScreen(message: s.uri.queryParameters['message']),
+          s,
+        ),
       ),
     ],
   );

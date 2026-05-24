@@ -43,10 +43,12 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
         ),
         actions: [
           HhIconButton(
+            key: const Key('sub_category_search_btn'),
             icon: Icons.search_rounded,
             onTap: () => context.push(AppRoutes.search),
           ),
           HhIconButton(
+            key: const Key('sub_category_filter_btn'),
             icon: Icons.tune_rounded,
             onTap: () => _showFilter(context),
           ),
@@ -67,6 +69,7 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
                 separatorBuilder: (_, __) =>
                     const SizedBox(width: AppSpacing.sm),
                 itemBuilder: (_, i) => HhChip(
+                  key: Key('sub_category_tab_${i}_chip'),
                   label: _tabs[i],
                   variant: _tabs[i] == _active
                       ? HhChipVariant.gold
@@ -102,6 +105,7 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
                 ),
                 const Spacer(),
                 Row(
+                  key: const Key('sub_category_sort_btn'),
                   children: [
                     Text(
                       'Sort',
@@ -281,6 +285,7 @@ class _FilterSheetState extends State<FilterSheet> {
                         ),
                       ),
                       child: RangeSlider(
+                        key: const Key('filter_price_range_slider'),
                         min: 0,
                         max: 5000,
                         divisions: 100,
@@ -347,6 +352,7 @@ class _FilterSheetState extends State<FilterSheet> {
                   width: double.infinity,
                   height: 52,
                   child: FilledButton(
+                    key: const Key('filter_show_results_btn'),
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.accent,
                       foregroundColor: AppColors.textPrimary,
