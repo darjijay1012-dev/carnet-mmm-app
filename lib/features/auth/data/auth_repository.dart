@@ -6,6 +6,7 @@ import '../../../core/network/api_endpoints.dart';
 import '../../../core/network/api_failure.dart';
 import '../../../core/network/network_providers.dart';
 import '../../../core/storage/token_storage.dart';
+import '../../cart/data/guest_cart_service.dart';
 import '../domain/auth_models.dart';
 
 /// All `/v1/auth/*` and profile-bootstrap calls. Tokens issued by the backend
@@ -89,7 +90,9 @@ class AuthRepository {
     }
   }
 
-  /// `POST /v1/auth/logout` → best-effort revoke, then always clears local tokens.
+  /// `POST /v1/auth/logout` → best-effort revoke, then always clears local
+  /// tokens. Also wipes the on-device guest cart so the next sign-in starts
+  /// clean (Rule 9 of the guest-first spec).
   Future<void> logout() async {
     try {
       final refreshToken = await _tokenStorage.readRefreshToken();
@@ -103,6 +106,7 @@ class AuthRepository {
       // logout is idempotent — ignore network/credential errors
     } finally {
       await _tokenStorage.clear();
+      await GuestCartService().clear();
     }
   }
 

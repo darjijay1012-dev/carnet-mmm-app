@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Product Screens (S15-S19)
+// Carnet — Product Screens (S15-S19)
 
 // ===== S15 Product Listing =====
 const S15_ProductListing = () => (

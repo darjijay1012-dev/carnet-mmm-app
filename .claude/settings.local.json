@@ -1,8 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(awk 'END {print NR}' \"c:/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo/huseni_hub/huseni_hub_designs/Huseni Hub - Standalone Prototype.html\")",
-      "Bash(Get-Content \"c:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\huseni_hub_designs\\\\Huseni Hub - Standalone Prototype.html\" -TotalCount 182)",
+      "Bash(awk 'END {print NR}' \"c:/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo/carnet/carnet_designs/Carnet - Standalone Prototype.html\")",
+      "Bash(Get-Content \"c:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\carnet\\\\carnet_designs\\\\Carnet - Standalone Prototype.html\" -TotalCount 182)",
       "Bash(Select-String -Pattern \"\\(__bundler|script type|data-\\)\")",
       "Bash(Select-Object -First 20)",
       "Bash(find \"c:/Users/Dell G15/Desktop/Projects/Clinet Project/mobile-app-repo\" -maxdepth 3 -type f \\\\\\( -name \"*.fig\" -o -name \"*.json\" -o -name \"*design*\" -o -name \"*screen*\" \\\\\\) 2>/dev/null | head -20)",
@@ -28,12 +28,12 @@
       "Bash(find \"C:/Users/Dell G15/\" -name \"*.svg\" 2>/dev/null | head -20)",
       "Read(//c/Users/Dell G15/**)",
       "Bash(python3 -c ' *)",
-      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\")",
-      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\\\\test_driver\")",
-      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\\\\integration_test\\\\screenshots\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\carnet\\\\integration_test\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\carnet\\\\integration_test\\\\test_driver\")",
+      "Bash(New-Item -ItemType Directory -Force -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\carnet\\\\integration_test\\\\screenshots\")",
       "Bash(flutter devices *)",
       "Bash(flutter test *)",
-      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\huseni_hub\" -Recurse -Name)",
+      "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Dell G15\\\\Desktop\\\\Projects\\\\Clinet Project\\\\mobile-app-repo\\\\carnet\" -Recurse -Name)",
       "Bash(Select-Object -First 100)",
       "Bash(Get-ChildItem *)"
     ],

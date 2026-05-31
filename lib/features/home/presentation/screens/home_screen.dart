@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
-import '../../../../core/constants/app_strings.dart';
 import '../../../../core/models/product.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -13,8 +12,12 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_category_tile.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../../core/widgets/carnet_wordmark.dart';
 import '../../../../core/widgets/hh_section_header.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -25,6 +28,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final Set<String> _wishlist = <String>{};
+  bool _authIntentHandled = false;
 
   static const List<_CategoryData> _categories = [
     _CategoryData('School', Icons.book_outlined, AppColors.tintCream),
@@ -57,8 +61,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ));
   }
 
+  /// Inspects `?authRequired=<route>` on the current location; if present and
+  /// the user is a guest, pops the [AuthInterceptSheet] and on success pushes
+  /// the original intent.
+  void _maybeHandleAuthIntent() {
+    if (_authIntentHandled) return;
+    final state = GoRouterState.of(context);
+    final intent = state.uri.queryParameters['authRequired'];
+    if (intent == null || intent.isEmpty) return;
+    _authIntentHandled = true;
+    // Strip the query so a manual back-nav doesn't re-trigger the sheet.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      context.go(AppRoutes.home);
+      final ok = await AuthInterceptSheet.show(
+        context,
+        heading: 'Sign in to continue',
+      );
+      if (!ok || !mounted) return;
+      context.push(Uri.decodeQueryComponent(intent));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    _maybeHandleAuthIntent();
+    final cartCount = ref.watch(cartItemCountProvider);
+    final isAuthed = ref.watch(authProvider).isAuthenticated;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -67,7 +96,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           slivers: [
             SliverPersistentHeader(
               pinned: true,
-              delegate: _TopBarDelegate(cartCount: 3),
+              delegate: _TopBarDelegate(
+                cartCount: cartCount,
+                isAuthed: isAuthed,
+              ),
             ),
             SliverToBoxAdapter(child: _HeroBanner()),
             SliverToBoxAdapter(
@@ -190,7 +222,8 @@ class _CategoryData {
 
 class _TopBarDelegate extends SliverPersistentHeaderDelegate {
   final int cartCount;
-  _TopBarDelegate({required this.cartCount});
+  final bool isAuthed;
+  _TopBarDelegate({required this.cartCount, required this.isAuthed});
 
   @override
   double get minExtent => 64;
@@ -206,33 +239,9 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Row(
           children: [
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              alignment: Alignment.center,
-              child: Text(
-                'H',
-                style: AppTextStyles.titleMd.copyWith(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 17,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm + 2),
-            Text(
-              AppStrings.appName,
-              style: AppTextStyles.titleMd.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-                fontSize: 16,
-                letterSpacing: -0.3,
-              ),
-            ),
+            // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
+            // navy on the light app bar. 28sp / 14sp per brand spec.
+            const CarnetWordmark(size: 28, color: AppColors.primary),
             const Spacer(),
             Container(
               padding: const EdgeInsets.symmetric(
@@ -260,6 +269,20 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
               ),
             ),
             const SizedBox(width: AppSpacing.xs),
+            HhIconButton(
+              key: const Key('home_profile_icon_btn'),
+              icon: isAuthed ? Icons.person : Icons.person_outline,
+              onTap: () async {
+                if (isAuthed) {
+                  context.go(AppRoutes.profile);
+                  return;
+                }
+                await AuthInterceptSheet.show(
+                  context,
+                  heading: 'Sign in to view your profile',
+                );
+              },
+            ),
             HhIconButton(
               key: const Key('home_notifications_btn'),
               icon: Icons.notifications_none_rounded,
@@ -306,7 +329,8 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
   }
 
   @override
-  bool shouldRebuild(_TopBarDelegate old) => old.cartCount != cartCount;
+  bool shouldRebuild(_TopBarDelegate old) =>
+      old.cartCount != cartCount || old.isAuthed != isAuthed;
 }
 
 class _HeroBanner extends StatelessWidget {

@@ -12,6 +12,7 @@ import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_stepper.dart';
+import '../../../../core/widgets/network_image_widget.dart';
 import '../../../../core/widgets/product_card.dart';
 import '../widgets/add_to_cart_sheet.dart';
 
@@ -27,7 +28,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   String _variant = 'Single Line';
   int _qty = 1;
   String _activeTab = 'Description';
-  int _gallery = 2;
 
   Product get _product =>
       DemoProducts.all.firstWhere((p) => p.id == widget.productId,
@@ -42,7 +42,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         children: [
           CustomScrollView(
             slivers: [
-              SliverToBoxAdapter(child: _Gallery(product: p, index: _gallery, onChange: (i) => setState(() => _gallery = i))),
+              SliverToBoxAdapter(child: _Gallery(product: p)),
               SliverToBoxAdapter(
                 child: Transform.translate(
                   offset: const Offset(0, -16),
@@ -374,77 +374,105 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 }
 
-class _Gallery extends StatelessWidget {
+class _Gallery extends StatefulWidget {
   final Product product;
-  final int index;
-  final ValueChanged<int> onChange;
-  const _Gallery({
-    required this.product,
-    required this.index,
-    required this.onChange,
-  });
+  const _Gallery({required this.product});
+
+  @override
+  State<_Gallery> createState() => _GalleryState();
+}
+
+class _GalleryState extends State<_Gallery> {
+  final PageController _controller = PageController();
+  int _current = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _openViewer() => Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) =>
+            _GalleryViewer(product: widget.product, initialIndex: _current),
+      ));
 
   @override
   Widget build(BuildContext context) {
+    final images = widget.product.images;
+
     return AspectRatio(
       aspectRatio: 1,
       child: GestureDetector(
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => _GalleryViewer(product: product),
-        )),
+        onTap: _openViewer,
         child: Stack(
           children: [
-            HhProductPlaceholder(
-              label: '${product.imageLabel} — HERO',
-              variant: product.imageVariant,
-              assetPath: product.assetPath,
-              borderRadius: BorderRadius.zero,
-              labelFontSize: 12,
-            ),
-            Positioned(
-              top: 70,
-              right: AppSpacing.lg,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.55),
-                  borderRadius: BorderRadius.circular(AppRadius.full),
+            // No S3 images (e.g. demo products) → styled placeholder.
+            if (images.isEmpty)
+              HhProductPlaceholder(
+                label: '${widget.product.imageLabel} — HERO',
+                variant: widget.product.imageVariant,
+                assetPath: widget.product.assetPath,
+                borderRadius: BorderRadius.zero,
+                labelFontSize: 12,
+              )
+            else
+              PageView.builder(
+                controller: _controller,
+                itemCount: images.length,
+                onPageChanged: (i) => setState(() => _current = i),
+                itemBuilder: (_, i) => AppNetworkImage(
+                  url: images[i],
+                  fit: BoxFit.cover,
                 ),
-                child: Text(
-                  '${index + 1}/5',
-                  style: AppTextStyles.labelMd.copyWith(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+              ),
+            if (images.length > 1) ...[
+              Positioned(
+                top: 70,
+                right: AppSpacing.lg,
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.55),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                  ),
+                  child: Text(
+                    '${_current + 1}/${images.length}',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.textOnPrimary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
-            ),
-            Positioned(
-              bottom: AppSpacing.xl,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(5, (i) {
-                    final active = i == index;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      margin: const EdgeInsets.symmetric(horizontal: 2.5),
-                      height: 6,
-                      width: active ? 18 : 6,
-                      decoration: BoxDecoration(
-                        color: active
-                            ? AppColors.primary
-                            : AppColors.primary.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                    );
-                  }),
+              Positioned(
+                bottom: AppSpacing.xl,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(images.length, (i) {
+                      final active = i == _current;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        height: 6,
+                        width: active ? 18 : 6,
+                        decoration: BoxDecoration(
+                          color: active
+                              ? AppColors.primary
+                              : AppColors.primary.withOpacity(0.3),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                        ),
+                      );
+                    }),
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -700,17 +728,34 @@ class _ReviewItem extends StatelessWidget {
 
 class _GalleryViewer extends StatefulWidget {
   final Product product;
-  const _GalleryViewer({required this.product});
+  final int initialIndex;
+  const _GalleryViewer({required this.product, this.initialIndex = 0});
 
   @override
   State<_GalleryViewer> createState() => _GalleryViewerState();
 }
 
 class _GalleryViewerState extends State<_GalleryViewer> {
-  int _index = 1;
+  late final PageController _controller;
+  late int _index;
+
+  @override
+  void initState() {
+    super.initState();
+    _index = widget.initialIndex;
+    _controller = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final images = widget.product.images;
+
     return Scaffold(
       backgroundColor: const Color(0xFF0A0E1C),
       body: SafeArea(
@@ -721,12 +766,24 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                 padding: const EdgeInsets.all(AppSpacing.xxl),
                 child: AspectRatio(
                   aspectRatio: 1,
-                  child: HhProductPlaceholder(
-                    label: 'PRODUCT IMAGE — DETAIL VIEW',
-                    variant: widget.product.imageVariant,
-                    assetPath: widget.product.assetPath,
-                    labelFontSize: 11,
-                  ),
+                  child: images.isEmpty
+                      ? HhProductPlaceholder(
+                          label: 'PRODUCT IMAGE — DETAIL VIEW',
+                          variant: widget.product.imageVariant,
+                          assetPath: widget.product.assetPath,
+                          labelFontSize: 11,
+                        )
+                      : PageView.builder(
+                          controller: _controller,
+                          itemCount: images.length,
+                          onPageChanged: (i) => setState(() => _index = i),
+                          itemBuilder: (_, i) => AppNetworkImage(
+                            url: images[i],
+                            fit: BoxFit.contain,
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.lg),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -745,22 +802,23 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: AppColors.textOnPrimary.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                    child: Text(
-                      '${_index + 1} / 5',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 12,
-                        color: AppColors.textOnPrimary,
-                        fontWeight: FontWeight.w600,
+                  if (images.length > 1)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: AppColors.textOnPrimary.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(AppRadius.full),
+                      ),
+                      child: Text(
+                        '${_index + 1} / ${images.length}',
+                        style: AppTextStyles.labelMd.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textOnPrimary,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
                   const SizedBox(width: 8),
                   HhIconButton(
                     icon: Icons.share_outlined,
@@ -773,44 +831,48 @@ class _GalleryViewerState extends State<_GalleryViewer> {
                 ],
               ),
             ),
-            Positioned(
-              bottom: AppSpacing.huge,
-              left: 0,
-              right: 0,
-              child: Center(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: List.generate(5, (i) {
-                    final active = i == _index;
-                    return GestureDetector(
-                      key: Key('product_detail_thumb_${i}'),
-                      onTap: () => setState(() => _index = i),
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          border: Border.all(
-                            color: active ? AppColors.accent : Colors.transparent,
-                            width: 2,
+            if (images.length > 1)
+              Positioned(
+                bottom: AppSpacing.huge,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(images.length, (i) {
+                      final active = i == _index;
+                      return GestureDetector(
+                        key: Key('product_detail_thumb_$i'),
+                        onTap: () => _controller.animateToPage(
+                          i,
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOut,
+                        ),
+                        child: Container(
+                          width: 56,
+                          height: 56,
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            border: Border.all(
+                              color: active
+                                  ? AppColors.accent
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: AppNetworkImage(
+                            url: images[i],
+                            fit: BoxFit.cover,
                           ),
                         ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '${i + 1}',
-                          style: AppTextStyles.labelMd.copyWith(
-                            color: AppColors.textOnPrimary.withOpacity(0.4),
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    );
-                  }),
+                      );
+                    }),
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),

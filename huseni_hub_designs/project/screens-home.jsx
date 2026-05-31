@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Home & Discovery (S08-S14)
+// Carnet — Home & Discovery (S08-S14)
 
 // ===== S08 Home =====
 const S08_Home = () => {
@@ -24,7 +24,7 @@ const S08_Home = () => {
       {/* Top bar */}
       <div style={{height: 64, padding: '0 16px', background: '#fff', borderBottom: '1px solid #E8E9ED', display: 'flex', alignItems: 'center', gap: 10}}>
         <div style={{width: 32, height: 32, borderRadius: 8, background: '#1C2951', color: '#E8A020', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 17}}>H</div>
-        <div style={{fontWeight: 600, fontSize: 16, color: '#1C2951', letterSpacing: -0.3}}>Huseni Hub</div>
+        <div style={{fontWeight: 600, fontSize: 16, color: '#1C2951', letterSpacing: -0.3}}>Carnet</div>
         <div style={{flex: 1}} />
         <div style={{display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', background: '#EBF0FF', borderRadius: 100, fontSize: 11.5, fontWeight: 500, color: '#1C2951'}}>
           <HHIcon name="pin" size={13} color="#1C2951" /> Godhra <HHIcon name="chevronDown" size={12} color="#1C2951" />
@@ -328,12 +328,12 @@ const S13_SubCategory = () => (
 // ===== S14 Notifications =====
 const S14_Notifications = () => {
   const notifs = [
-    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order #HH-028491 dispatched', body: 'Your order has been picked up by our delivery partner.', time: '2h ago', unread: true},
+    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order #CN-028491 dispatched', body: 'Your order has been picked up by our delivery partner.', time: '2h ago', unread: true},
     {icon: 'tag', tint: '#F5EBD8', iconColor: '#E8A020', title: 'Flash Sale on Art Supplies', body: 'Up to 40% off on watercolours, sketch pens & drawing books today only.', time: '6h ago', unread: true},
-    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order Delivered', body: 'Order #HH-028201 was delivered. Rate your experience.', time: 'Yesterday', unread: false},
+    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order Delivered', body: 'Order #CN-028201 was delivered. Rate your experience.', time: 'Yesterday', unread: false},
     {icon: 'bell', tint: '#EAE6F2', iconColor: '#1C2951', title: 'New address added', body: 'Office address saved successfully to your profile.', time: '2 days ago', unread: false},
     {icon: 'tag', tint: '#F5EBD8', iconColor: '#E8A020', title: 'Coupon BACK20 Expires Soon', body: '20% off coupon expires in 2 days. Use it before checkout.', time: '3 days ago', unread: false},
-    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order Confirmed', body: 'Order #HH-028201 was confirmed and will be packed soon.', time: '4 days ago', unread: false},
+    {icon: 'box', tint: '#E4F2EB', iconColor: '#2D9B4E', title: 'Order Confirmed', body: 'Order #CN-028201 was confirmed and will be packed soon.', time: '4 days ago', unread: false},
   ];
   return (
     <div className="hh-screen" data-screen-label="14 Notifications" style={{background: '#F5F3EF', display: 'flex', flexDirection: 'column'}}>

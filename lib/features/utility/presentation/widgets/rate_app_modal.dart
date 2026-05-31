@@ -55,7 +55,7 @@ class _RateAppDialogState extends State<RateAppDialog> {
                     )),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text('Enjoying Huseni Hub?',
+              Text('Enjoying Carnet?',
                   style: AppTextStyles.displayMd
                       .copyWith(fontSize: 20, letterSpacing: -0.3)),
               const SizedBox(height: 6),

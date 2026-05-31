@@ -232,7 +232,7 @@ class _SideNav extends StatelessWidget {
                 ),
                 if (wide) ...[
                   const SizedBox(width: AppSpacing.md),
-                  Text('Huseni Hub', style: AppTextStyles.titleMd),
+                  Text('Carnet', style: AppTextStyles.titleMd),
                 ],
               ],
             ),

@@ -80,7 +80,7 @@ class ProfileScreen extends ConsumerWidget {
           route: AppRoutes.help),
       const _MenuItem(
           icon: Icons.info_outline_rounded,
-          label: 'About Huseni Hub',
+          label: 'About Carnet',
           route: AppRoutes.about),
     ];
 
@@ -279,7 +279,7 @@ class ProfileScreen extends ConsumerWidget {
                           builder: (ctx) => AlertDialog(
                             title: const Text('Log out?'),
                             content: const Text(
-                                "You'll be signed out of Huseni Hub on this device."),
+                                "You'll be signed out of Carnet on this device."),
                             actions: [
                               TextButton(
                                   onPressed: () =>
@@ -298,7 +298,9 @@ class ProfileScreen extends ConsumerWidget {
                         if (ok != true) return;
                         await ref.read(authProvider.notifier).signOut();
                         if (!context.mounted) return;
-                        context.go(AppRoutes.phoneEntry);
+                        // Guest-first: drop the user back on home, not the
+                        // legacy phone-entry screen.
+                        context.go(AppRoutes.home);
                       },
                       child: Text(
                         'Log Out',
@@ -311,7 +313,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text(
-                      'Huseni Hub v1.0.0',
+                      'Carnet v1.0.0',
                       style: AppTextStyles.bodySm.copyWith(fontSize: 11),
                     ),
                   ],

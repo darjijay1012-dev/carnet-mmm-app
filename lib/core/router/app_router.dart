@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/auth/presentation/screens/phone_entry_screen.dart';
@@ -76,9 +77,80 @@ CustomTransitionPage<T> _fade<T>(Widget child, GoRouterState state) {
   );
 }
 
+/// Routes that require an authenticated user. Guests hitting any of these are
+/// bounced to home with `?authRequired=<intended>` so the HomeScreen can pop
+/// the [AuthInterceptSheet] and resume the original intent after sign-in.
+const Set<String> _protectedPathPrefixes = {
+  AppRoutes.orders,
+  AppRoutes.orderDetail,
+  AppRoutes.orderTracking,
+  AppRoutes.returnRequest,
+  AppRoutes.profile,
+  AppRoutes.editProfile,
+  AppRoutes.addresses,
+  AppRoutes.bulkOrder,
+  AppRoutes.addressSelect,
+  AppRoutes.addAddress,
+  AppRoutes.payment,
+  AppRoutes.processing,
+  AppRoutes.confirmation,
+  AppRoutes.codConfirm,
+  AppRoutes.notifications,
+  AppRoutes.wishlist,
+};
+
+bool _isProtected(String location) {
+  // Strip the query string before matching prefixes.
+  final path = Uri.parse(location).path;
+  return _protectedPathPrefixes.any(
+    (p) => path == p || path.startsWith('$p/') || path.startsWith('$p?'),
+  );
+}
+
+/// Tiny [Listenable] adapter so GoRouter re-evaluates `redirect` whenever the
+/// auth state flips. Without this the router would still consider a freshly
+/// logged-in user a guest until the next navigation.
+class _AuthListenable extends ChangeNotifier {
+  _AuthListenable(this._ref) {
+    _sub = _ref.listen<AuthState>(
+      authProvider,
+      (_, __) => notifyListeners(),
+      fireImmediately: false,
+    );
+  }
+  final Ref _ref;
+  late final ProviderSubscription<AuthState> _sub;
+
+  @override
+  void dispose() {
+    _sub.close();
+    super.dispose();
+  }
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
+  final authRefresh = _AuthListenable(ref);
+  ref.onDispose(authRefresh.dispose);
+
   return GoRouter(
     initialLocation: AppRoutes.splash,
+    refreshListenable: authRefresh,
+    redirect: (context, state) {
+      final auth = ref.read(authProvider);
+      final loc = state.uri.toString();
+
+      // Auth flow + splash + home are always reachable.
+      if (auth.isLoading) return null;
+      if (!_isProtected(loc)) return null;
+
+      // Guest hitting a protected route → bounce to home with the intent
+      // queued. Home pops the auth sheet and resumes after success.
+      if (auth.isGuest) {
+        final intent = Uri.encodeQueryComponent(loc);
+        return '${AppRoutes.home}?authRequired=$intent';
+      }
+      return null;
+    },
     routes: [
       // Auth
       GoRoute(

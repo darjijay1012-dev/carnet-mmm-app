@@ -67,7 +67,7 @@ class _Placeholder extends StatelessWidget {
       color: AppColors.surfaceVariant,
       alignment: Alignment.center,
       child: const Icon(
-        Icons.image_not_supported_outlined,
+        Icons.photo_camera_outlined,
         color: AppColors.textTertiary,
         size: 32,
       ),

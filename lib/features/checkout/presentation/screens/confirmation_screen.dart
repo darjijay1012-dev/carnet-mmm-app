@@ -181,7 +181,7 @@ class _Body extends StatelessWidget {
                         curve: Curves.easeOutCubic),
                 const SizedBox(height: 4),
                 Text(
-                  'Thank you for shopping with Huseni Hub.',
+                  'Thank you for shopping with Carnet.',
                   style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
                 )
                     .animate()

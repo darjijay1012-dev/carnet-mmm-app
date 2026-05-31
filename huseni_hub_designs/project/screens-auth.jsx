@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Auth Screens (S01-S07)
+// Carnet — Auth Screens (S01-S07)
 
 // ===== S01 Splash =====
 const S01_Splash = () => (
@@ -8,7 +8,7 @@ const S01_Splash = () => (
     <div style={{flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20, paddingBottom: 80}}>
       <div style={{width: 72, height: 72, borderRadius: 20, background: '#E8A020', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 38, color: '#1C2951', letterSpacing: -1.5, boxShadow: '0 8px 24px rgba(232,160,32,0.3)'}}>H</div>
       <div style={{textAlign: 'center'}}>
-        <div style={{fontWeight: 600, fontSize: 28, color: '#fff', letterSpacing: -0.5}}>Huseni Hub</div>
+        <div style={{fontWeight: 600, fontSize: 28, color: '#fff', letterSpacing: -0.5}}>Carnet</div>
         <div style={{fontSize: 13, color: 'rgba(255,255,255,0.65)', letterSpacing: 0.3, marginTop: 4}}>Your Stationery, Delivered Smart.</div>
       </div>
     </div>
@@ -16,7 +16,7 @@ const S01_Splash = () => (
       <div style={{width: 120, height: 3, background: 'rgba(255,255,255,0.15)', borderRadius: 100, overflow: 'hidden'}}>
         <div style={{width: '65%', height: '100%', background: '#E8A020', borderRadius: 100}} />
       </div>
-      <div style={{fontSize: 11, color: 'rgba(255,255,255,0.4)'}}>by Huseni Stationery &amp; Paper Mart</div>
+      <div style={{fontSize: 11, color: 'rgba(255,255,255,0.4)'}}>by Carnet MMM</div>
     </div>
     <div className="hh-home-indicator light" />
   </div>
@@ -101,7 +101,7 @@ const IlloDelivery = (
     </svg>
     {/* Delivery box */}
     <div style={{position: 'absolute', top: '34%', left: '50%', transform: 'translate(-50%, -50%)', width: 140, height: 110, background: '#A56D32', borderRadius: 8, boxShadow: '0 12px 32px rgba(0,0,0,0.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column'}}>
-      <div style={{width: '88%', height: 28, background: '#E8A020', borderRadius: 3, display: 'grid', placeItems: 'center', fontFamily: 'JetBrains Mono', fontSize: 9, fontWeight: 600, color: '#1C2951'}}>HUSENI HUB</div>
+      <div style={{width: '88%', height: 28, background: '#E8A020', borderRadius: 3, display: 'grid', placeItems: 'center', fontFamily: 'JetBrains Mono', fontSize: 9, fontWeight: 600, color: '#1C2951'}}>CARNET</div>
       <div style={{width: '88%', height: 4, background: 'rgba(0,0,0,0.15)', marginTop: 4, borderRadius: 2}} />
       <div style={{width: '70%', height: 4, background: 'rgba(0,0,0,0.15)', marginTop: 3, borderRadius: 2}} />
     </div>
@@ -141,7 +141,7 @@ const IlloPayment = (
   </div>
 );
 
-const S02_Onboard = () => <OnboardingShell step={0} total={3} title="Premium Stationery for Every Need" body="From school supplies to office essentials — discover hundreds of quality products from Huseni's trusted collection." ctaLabel="Next →" illoVariant={IlloFlatlay} />;
+const S02_Onboard = () => <OnboardingShell step={0} total={3} title="Premium Stationery for Every Need" body="From school supplies to office essentials — discover hundreds of quality products from Carnet's trusted collection." ctaLabel="Next →" illoVariant={IlloFlatlay} />;
 const S03_Onboard = () => <OnboardingShell step={1} total={3} title="Fast Delivery Across Godhra & Panchmahal" body="Order by evening and get your stationery at your door — same-day delivery available within Godhra city." ctaLabel="Next →" illoVariant={IlloDelivery} showBack />;
 const S04_Onboard = () => <OnboardingShell step={2} total={3} title="Pay Your Way — UPI, Cards, or COD" body="Choose from UPI, credit/debit cards, net banking, or simply pay cash on delivery — safe, fast, and flexible." ctaLabel="Get Started" illoVariant={IlloPayment} fullCta />;
 
@@ -155,7 +155,7 @@ const S05_Phone = () => (
     <div style={{padding: '32px 24px', flex: 1, display: 'flex', flexDirection: 'column'}}>
       <div style={{display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 48}}>
         <div style={{width: 36, height: 36, borderRadius: 10, background: '#1C2951', color: '#E8A020', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 20}}>H</div>
-        <div style={{fontSize: 17, fontWeight: 600}}>Huseni Hub</div>
+        <div style={{fontSize: 17, fontWeight: 600}}>Carnet</div>
       </div>
       <h1 style={{fontSize: 24, fontWeight: 600, color: '#1A1A2E', margin: 0, lineHeight: 1.25, letterSpacing: -0.4}}>Enter Your Mobile Number</h1>
       <p style={{fontSize: 14, color: '#4F5369', margin: '8px 0 32px', lineHeight: 1.5}}>We'll send a 6-digit OTP to verify your identity.</p>

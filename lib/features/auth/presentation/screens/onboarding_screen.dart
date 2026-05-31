@@ -33,7 +33,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   late final List<_OnboardPage> _pages = const [
     _OnboardPage(
       'Premium Stationery for Every Need',
-      "From school supplies to office essentials — discover hundreds of quality products from Huseni's trusted collection.",
+      "From school supplies to office essentials — discover hundreds of quality products from Carnet's trusted collection.",
       _FlatlayIllustration(),
     ),
     _OnboardPage(
@@ -76,9 +76,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  void _finish() {
-    ref.read(onboardingProvider.notifier).complete();
-    context.go(AppRoutes.phoneEntry);
+  Future<void> _finish() async {
+    await ref.read(onboardingProvider.notifier).complete();
+    if (!mounted) return;
+    context.go(AppRoutes.home);
   }
 
   @override
@@ -424,7 +425,7 @@ class _DeliveryIllustration extends StatelessWidget {
                     borderRadius: BorderRadius.circular(3),
                   ),
                   child: Text(
-                    'HUSENI HUB',
+                    'CARNET',
                     style: AppTextStyles.mono.copyWith(
                       fontSize: 9,
                       fontWeight: FontWeight.w600,

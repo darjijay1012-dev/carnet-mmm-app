@@ -2,10 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/network/api_failure.dart';
+import '../../../../core/storage/app_prefs.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/auth_models.dart';
 
-enum AuthStatus { unknown, unauthenticated, authenticated }
+/// Auth lifecycle the rest of the app reads via [AuthState].
+///
+/// * [unknown]   – cold-start, bootstrap still running. Treat as loading.
+/// * [guest]     – no valid session. The app remains usable for browsing,
+///                 wishlist and local cart; protected screens trigger the
+///                 auth-intercept bottom sheet.
+/// * [authenticated] – JWT in secure storage and a server-validated profile.
+enum AuthStatus { unknown, guest, authenticated }
 
 class AuthState {
   final AuthStatus status;
@@ -29,6 +37,8 @@ class AuthState {
   });
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
+  bool get isGuest => status == AuthStatus.guest;
+  bool get isLoading => status == AuthStatus.unknown;
   bool get isProfileComplete => user?.isProfileComplete ?? false;
 
   AuthState copyWith({
@@ -57,12 +67,12 @@ class AuthNotifier extends Notifier<AuthState> {
   /// failure (incl. an expired/cleared session) lands on unauthenticated.
   Future<void> bootstrap() async {
     if (!await _repo.hasSession()) {
-      state = state.copyWith(status: AuthStatus.unauthenticated);
+      state = state.copyWith(status: AuthStatus.guest);
       return;
     }
     final res = await _repo.getMe();
     res.fold(
-      (_) => state = state.copyWith(status: AuthStatus.unauthenticated),
+      (_) => state = state.copyWith(status: AuthStatus.guest),
       (user) => state = state.copyWith(
         status: AuthStatus.authenticated,
         user: user,
@@ -119,12 +129,12 @@ class AuthNotifier extends Notifier<AuthState> {
 
   Future<void> signOut() async {
     await _repo.logout();
-    state = const AuthState(status: AuthStatus.unauthenticated);
+    state = const AuthState(status: AuthStatus.guest);
   }
 
   /// Called by the Dio client when a refresh fails irrecoverably.
   void onSessionExpired() =>
-      state = const AuthState(status: AuthStatus.unauthenticated);
+      state = const AuthState(status: AuthStatus.guest);
 }
 
 final authProvider =
@@ -135,11 +145,17 @@ class OnboardingState {
   const OnboardingState({this.isCompleted = false});
 }
 
+/// Onboarding completion is persisted in Hive (`AppPrefs.hasSeenOnboarding`) so
+/// that subsequent launches skip the carousel and go straight to home.
 class OnboardingNotifier extends Notifier<OnboardingState> {
   @override
-  OnboardingState build() => const OnboardingState();
+  OnboardingState build() =>
+      OnboardingState(isCompleted: AppPrefs.hasSeenOnboarding);
 
-  void complete() => state = const OnboardingState(isCompleted: true);
+  Future<void> complete() async {
+    await AppPrefs.markOnboardingSeen();
+    state = const OnboardingState(isCompleted: true);
+  }
 }
 
 final onboardingProvider =

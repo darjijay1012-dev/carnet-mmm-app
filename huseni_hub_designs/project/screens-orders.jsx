@@ -1,14 +1,14 @@
 /* eslint-disable */
-// Huseni Hub — Order Management (S28-S32)
+// Carnet — Order Management (S28-S32)
 
 // ===== S28 My Orders =====
 const S28_MyOrders = () => {
   const orders = [
-    {id: 'HH-028491', items: 4, total: 615, date: '15 May 2026', status: 'Out for Delivery', statusBg: '#FFF7E5', statusColor: '#E8A020', active: true, pay: 'Online'},
-    {id: 'HH-028412', items: 2, total: 240, date: '12 May 2026', status: 'Dispatched', statusBg: '#EBF0FF', statusColor: '#1C2951', active: true, pay: 'UPI'},
-    {id: 'HH-028201', items: 6, total: 890, date: '5 May 2026', status: 'Delivered', statusBg: '#E8F5EE', statusColor: '#2D9B4E', pay: 'COD'},
-    {id: 'HH-028012', items: 3, total: 420, date: '28 Apr 2026', status: 'Delivered', statusBg: '#E8F5EE', statusColor: '#2D9B4E', pay: 'Online'},
-    {id: 'HH-027892', items: 1, total: 85, date: '20 Apr 2026', status: 'Cancelled', statusBg: '#FFE5E7', statusColor: '#E63946', pay: 'UPI'},
+    {id: 'CN-028491', items: 4, total: 615, date: '15 May 2026', status: 'Out for Delivery', statusBg: '#FFF7E5', statusColor: '#E8A020', active: true, pay: 'Online'},
+    {id: 'CN-028412', items: 2, total: 240, date: '12 May 2026', status: 'Dispatched', statusBg: '#EBF0FF', statusColor: '#1C2951', active: true, pay: 'UPI'},
+    {id: 'CN-028201', items: 6, total: 890, date: '5 May 2026', status: 'Delivered', statusBg: '#E8F5EE', statusColor: '#2D9B4E', pay: 'COD'},
+    {id: 'CN-028012', items: 3, total: 420, date: '28 Apr 2026', status: 'Delivered', statusBg: '#E8F5EE', statusColor: '#2D9B4E', pay: 'Online'},
+    {id: 'CN-027892', items: 1, total: 85, date: '20 Apr 2026', status: 'Cancelled', statusBg: '#FFE5E7', statusColor: '#E63946', pay: 'UPI'},
   ];
   return (
     <div className="hh-screen" data-screen-label="28 My Orders" style={{background: '#F5F3EF', display: 'flex', flexDirection: 'column'}}>
@@ -81,7 +81,7 @@ const S29_OrderDetail = () => {
       <div className="hh-appbar">
         <div className="hh-iconbtn"><HHIcon name="back" /></div>
         <div style={{flex: 1}}>
-          <div style={{fontSize: 16, fontWeight: 600}}>Order #HH-028491</div>
+          <div style={{fontSize: 16, fontWeight: 600}}>Order #CN-028491</div>
           <div style={{fontSize: 11, color: '#9298A8'}}>Placed on 14 May 2026</div>
         </div>
         <div className="hh-iconbtn"><HHIcon name="share" size={20} /></div>
@@ -188,7 +188,7 @@ const S30_Tracking = () => {
         <div style={{flex: 1}}>
           <div style={{fontSize: 16, fontWeight: 600}}>Track Shipment</div>
         </div>
-        <div style={{fontSize: 11, color: '#9298A8', fontFamily: 'JetBrains Mono'}}>#HH-028491</div>
+        <div style={{fontSize: 11, color: '#9298A8', fontFamily: 'JetBrains Mono'}}>#CN-028491</div>
       </div>
       <div style={{flex: 1, overflowY: 'auto'}}>
         {/* ETA header */}
@@ -343,7 +343,7 @@ const S32_CancelModal = () => (
           <div className="hh-prod-label" style={{fontSize: 7}}>NB A5</div>
         </div>
         <div style={{flex: 1}}>
-          <div style={{fontSize: 11, color: '#9298A8'}}>Order #HH-028491</div>
+          <div style={{fontSize: 11, color: '#9298A8'}}>Order #CN-028491</div>
           <div style={{fontSize: 13, fontWeight: 500, marginTop: 2}}>4 items · ₹615</div>
         </div>
       </div>

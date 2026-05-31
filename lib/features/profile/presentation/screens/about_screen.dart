@@ -17,7 +17,7 @@ class AboutScreen extends StatelessWidget {
       appBar: AppBar(
         leading: const Padding(
             padding: EdgeInsets.all(10), child: HhBackButton()),
-        title: Text('About Huseni Hub', style: AppTextStyles.titleLg),
+        title: Text('About Carnet', style: AppTextStyles.titleLg),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -51,7 +51,7 @@ class AboutScreen extends StatelessWidget {
                       )),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text('Huseni Hub',
+                Text('Carnet',
                     style: AppTextStyles.titleLg.copyWith(
                       color: AppColors.textOnPrimary,
                       fontSize: 20,
@@ -93,7 +93,7 @@ class AboutScreen extends StatelessWidget {
                       letterSpacing: 0.5,
                     )),
                 const SizedBox(height: 6),
-                Text('Huseni Stationery & Paper Mart',
+                Text('Carnet MMM',
                     style: AppTextStyles.titleMd.copyWith(
                         fontSize: 16, fontWeight: FontWeight.w600)),
                 const SizedBox(height: AppSpacing.md),
@@ -151,7 +151,7 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           Center(
-            child: Text('Made with care in Godhra · © 2026 Huseni Hub',
+            child: Text('Made with care in Godhra · © 2026 Carnet',
                 style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
           ),
           const SizedBox(height: AppSpacing.sm),

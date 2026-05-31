@@ -48,6 +48,17 @@ class CartRepository {
   Future<Either<Failure, CartData>> removeCoupon() =>
       _wrap(() => _dio.delete<dynamic>(ApiEndpoints.cartCoupon));
 
+  /// `POST /v1/cart/merge` — merges guest-cart items into the user's server
+  /// cart on first sign-in. Server takes the higher qty on duplicates and
+  /// clamps to stock; out-of-stock lines are silently dropped.
+  Future<Either<Failure, CartData>> merge(List<Map<String, dynamic>> items) =>
+      _wrap(
+        () => _dio.post<dynamic>(
+          ApiEndpoints.cartMerge,
+          data: {'items': items},
+        ),
+      );
+
   Future<Either<Failure, CartData>> _wrap(
       Future<Response<dynamic>> Function() call) async {
     try {

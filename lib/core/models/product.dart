@@ -13,6 +13,10 @@ class Product {
   final String imageLabel;
   final HhPlaceholderVariant imageVariant;
   final String? imageUrl;
+
+  /// Full list of S3 image URLs (the first is the primary/thumbnail). Empty for
+  /// demo products that rely on [assetPath].
+  final List<String> images;
   final String? assetPath;
   final bool isNew;
   final List<String> variants;
@@ -29,6 +33,7 @@ class Product {
     required this.imageLabel,
     this.imageVariant = HhPlaceholderVariant.defaultPattern,
     this.imageUrl,
+    this.images = const [],
     this.assetPath,
     this.isNew = false,
     this.variants = const [],
@@ -41,9 +46,13 @@ class Product {
   /// into the shared [Product] used by [ProductCard]. Network products carry a
   /// real [imageUrl]; the placeholder label falls back to the brand.
   factory Product.fromJson(Map<String, dynamic> json) {
-    final images = (json['images'] as List?) ?? const [];
+    final images = (json['images'] as List?)
+            ?.map((e) => e.toString())
+            .where((e) => e.isNotEmpty)
+            .toList() ??
+        const <String>[];
     final thumb = json['thumbnail']?.toString() ??
-        (images.isNotEmpty ? images.first.toString() : null);
+        (images.isNotEmpty ? images.first : null);
     return Product(
       id: json['id'].toString(),
       name: json['name']?.toString() ?? '',
@@ -55,6 +64,7 @@ class Product {
       reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
       imageLabel: (json['brand']?.toString() ?? 'PRODUCT').toUpperCase(),
       imageUrl: thumb,
+      images: images,
       isNew: json['isNew'] as bool? ?? false,
       variants: (json['variants'] as List?)
               ?.map((v) => (v is Map ? v['name'] : v).toString())

@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Utility (S40-S42) + Rate App Modal (M02)
+// Carnet — Utility (S40-S42) + Rate App Modal (M02)
 
 // ===== S40 Offers & Deals =====
 const S40_Offers = () => {
@@ -63,8 +63,8 @@ const S40_Offers = () => {
         {/* Combo deals */}
         <div className="hh-section-h"><h3>Combo Deals 🎁</h3><a>See All →</a></div>
         <div style={{padding: '0 16px 16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12}}>
-          <HHProductCard imgLabel="SCHOOL KIT" imgVariant="cream" brand="Huseni Combo" name="Class 8 Complete School Kit" price="₹890" mrp="₹1,200" off="26%" rating="4.7" badge={{el: <span style={{padding: '3px 8px', borderRadius: 100, background: '#E8A020', fontSize: 9, fontWeight: 700, color: '#1A1A2E'}}>COMBO</span>}} />
-          <HHProductCard imgLabel="ART KIT" imgVariant="cream" brand="Huseni Combo" name="Premium Art Combo 24-piece" price="₹620" mrp="₹850" off="27%" rating="4.6" badge={{el: <span style={{padding: '3px 8px', borderRadius: 100, background: '#E8A020', fontSize: 9, fontWeight: 700, color: '#1A1A2E'}}>COMBO</span>}} />
+          <HHProductCard imgLabel="SCHOOL KIT" imgVariant="cream" brand="Carnet Combo" name="Class 8 Complete School Kit" price="₹890" mrp="₹1,200" off="26%" rating="4.7" badge={{el: <span style={{padding: '3px 8px', borderRadius: 100, background: '#E8A020', fontSize: 9, fontWeight: 700, color: '#1A1A2E'}}>COMBO</span>}} />
+          <HHProductCard imgLabel="ART KIT" imgVariant="cream" brand="Carnet Combo" name="Premium Art Combo 24-piece" price="₹620" mrp="₹850" off="27%" rating="4.6" badge={{el: <span style={{padding: '3px 8px', borderRadius: 100, background: '#E8A020', fontSize: 9, fontWeight: 700, color: '#1A1A2E'}}>COMBO</span>}} />
         </div>
       </div>
       <div className="hh-home-indicator" />
@@ -101,7 +101,7 @@ const S42_Error = () => (
       </div>
       <h1 style={{fontSize: 22, fontWeight: 600, margin: '24px 0 8px', letterSpacing: -0.3}}>Something Went Wrong</h1>
       <p style={{fontSize: 14, color: '#4F5369', margin: 0, maxWidth: 280, lineHeight: 1.5}}>We're on it. Please try again in a moment. If the problem persists, contact our support team.</p>
-      <div style={{marginTop: 16, padding: '4px 12px', background: '#fff', borderRadius: 6, fontFamily: 'JetBrains Mono', fontSize: 11, color: '#9298A8'}}>Error code: HH-ERR-503</div>
+      <div style={{marginTop: 16, padding: '4px 12px', background: '#fff', borderRadius: 6, fontFamily: 'JetBrains Mono', fontSize: 11, color: '#9298A8'}}>Error code: CN-ERR-503</div>
       <div style={{display: 'flex', gap: 8, marginTop: 28, width: '100%'}}>
         <button className="hh-btn hh-btn-secondary" style={{flex: 1}}>Go to Home</button>
         <button className="hh-btn hh-btn-primary" style={{flex: 1}}>Retry</button>
@@ -118,7 +118,7 @@ const M02_RateApp = () => (
     <div style={{position: 'absolute', inset: 0, background: 'rgba(10,14,28,0.55)'}} />
     <div style={{position: 'relative', background: '#fff', borderRadius: 20, padding: 24, width: '100%', maxWidth: 320, textAlign: 'center'}}>
       <div style={{width: 56, height: 56, borderRadius: 14, background: '#1C2951', color: '#E8A020', display: 'grid', placeItems: 'center', fontSize: 30, fontWeight: 700, margin: '0 auto'}}>H</div>
-      <h2 style={{fontSize: 20, fontWeight: 600, margin: '16px 0 6px', letterSpacing: -0.3}}>Enjoying Huseni Hub?</h2>
+      <h2 style={{fontSize: 20, fontWeight: 600, margin: '16px 0 6px', letterSpacing: -0.3}}>Enjoying Carnet?</h2>
       <p style={{fontSize: 13, color: '#4F5369', margin: '0 0 20px'}}>Rate us and help others discover us!</p>
       <div style={{display: 'flex', justifyContent: 'center', gap: 6}}>
         {[1,2,3,4,5].map(i => (

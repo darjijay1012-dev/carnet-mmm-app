@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Cart & Checkout (S20-S27)
+// Carnet — Cart & Checkout (S20-S27)
 
 // ===== S20 Cart =====
 const S20_Cart = () => {
@@ -415,9 +415,9 @@ const S26_Confirmation = () => (
           <HHIcon name="check" size={56} color="#1A1A2E" strokeWidth={3} />
         </div>
         <h1 style={{fontSize: 28, fontWeight: 600, margin: '24px 0 4px', letterSpacing: -0.6}}>Order Placed!</h1>
-        <p style={{fontSize: 13, color: '#4F5369', margin: 0}}>Thank you for shopping with Huseni Hub.</p>
+        <p style={{fontSize: 13, color: '#4F5369', margin: 0}}>Thank you for shopping with Carnet.</p>
         <div style={{display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 16, padding: '8px 14px', background: '#fff', borderRadius: 100, boxShadow: 'var(--hh-sh-1)'}}>
-          <div style={{fontSize: 13, fontWeight: 600, color: '#1C2951'}}>Order ID: HH-028491</div>
+          <div style={{fontSize: 13, fontWeight: 600, color: '#1C2951'}}>Order ID: CN-028491</div>
           <HHIcon name="copy" size={14} color="#9298A8" />
         </div>
       </div>

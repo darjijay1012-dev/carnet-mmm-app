@@ -127,7 +127,7 @@ class ErrorScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Text(
-                    'Error code: HH-ERR-503',
+                    'Error code: CN-ERR-503',
                     style: AppTextStyles.mono.copyWith(fontSize: 11),
                   ),
                 ),

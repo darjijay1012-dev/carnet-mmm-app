@@ -1,4 +1,4 @@
-package com.example.huseni_hub
+package com.example.carnet
 
 import io.flutter.embedding.android.FlutterActivity
 

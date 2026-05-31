@@ -1,7 +1,7 @@
-# Huseni Hub — Software Requirements Specification (SRS)
+# Carnet — Software Requirements Specification (SRS)
 **Version:** 1.0.0 | **Date:** May 2026  
-**Business:** Huseni Stationery & Paper Mart, Pinjarwad M.G. Road, Limdi Falia Nichawas Bazar, Godhra – 389001  
-**App Name:** Huseni Hub  
+**Business:** Carnet MMM, Pinjarwad M.G. Road, Limdi Falia Nichawas Bazar, Godhra – 389001  
+**App Name:** Carnet  
 **Platform:** Flutter (iOS + Android) + Web Admin Panel  
 **Tagline:** *"Your Stationery, Delivered Smart."*
 
@@ -32,13 +32,13 @@
 
 ### 1.1 Business Description
 
-Huseni Stationery & Paper Mart is an established stationery and paper products retail store located in Godhra, Gujarat (Panchmahal district). Rated 3.9/5 on JustDial with 13 verified ratings, the store is operated by Murtuza Valikarimwala and carries a comprehensive range of school stationery, office supplies, paper products, art materials, printing accessories, stickers, and bulk stationery items.
+Carnet MMM is an established stationery and paper products retail store located in Godhra, Gujarat (Panchmahal district). Rated 3.9/5 on JustDial with 13 verified ratings, the store is operated by Murtuza Valikarimwala and carries a comprehensive range of school stationery, office supplies, paper products, art materials, printing accessories, stickers, and bulk stationery items.
 
 Address: Pinjarwad M.G. Road, Near M.A. Art, Limdi Falia Nichawas Bazar, Godhra – 389001
 
 ### 1.2 Product Vision
 
-**Huseni Hub** is a production-grade Flutter e-commerce application that digitalises Huseni Stationery's retail operations. Customers can browse a full product catalogue, place orders, pay via multiple methods, and receive doorstep delivery. The platform targets students, offices, schools, and bulk buyers across Godhra and Panchmahal.
+**Carnet** is a production-grade Flutter e-commerce application that digitalises Carnet MMM's retail operations. Customers can browse a full product catalogue, place orders, pay via multiple methods, and receive doorstep delivery. The platform targets students, offices, schools, and bulk buyers across Godhra and Panchmahal.
 
 ### 1.3 Business Goals
 
@@ -66,7 +66,7 @@ Address: Pinjarwad M.G. Road, Near M.A. Art, Limdi Falia Nichawas Bazar, Godhra 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
-│                         HUSENI HUB PLATFORM                          │
+│                         CARNET PLATFORM                          │
 ├─────────────────────┬──────────────────────┬─────────────────────────┤
 │  Flutter Mobile App │  React/Next.js Admin │  Node.js REST API       │
 │  (Customer — iOS    │  Web Panel           │  (Backend)              │
@@ -197,13 +197,13 @@ Home Screen — Bottom Navigation:                    │
 ### AUTHENTICATION (Screens S01–S07)
 
 **S01 — Splash Screen**
-Huseni Hub wordmark centred on deep navy (#1C2951) background. Animated gold stationery icon loads. Progress bar or pulsing dot animation. Auto-navigates after 2.5s based on auth state check.
+Carnet wordmark centred on deep navy (#1C2951) background. Animated gold stationery icon loads. Progress bar or pulsing dot animation. Auto-navigates after 2.5s based on auth state check.
 
 **S02 — Onboarding Screen 1**
 Headline: "Premium Stationery for Every Need". High-quality product flat-lay illustration (pens, notebooks, rulers on clean desk). Page dots, Skip (top right), Next button (gold CTA).
 
 **S03 — Onboarding Screen 2**
-Headline: "Fast Delivery Across Godhra & Panchmahal". Illustration: delivery scooter with Huseni Hub branded box on Gujarat map backdrop. Back/Next navigation.
+Headline: "Fast Delivery Across Godhra & Panchmahal". Illustration: delivery scooter with Carnet branded box on Gujarat map backdrop. Back/Next navigation.
 
 **S04 — Onboarding Screen 3**
 Headline: "Pay Your Way — UPI, Cards, or COD". Illustration: phone with payment icons. "Get Started" gold button full-width at bottom.
@@ -222,7 +222,7 @@ Header: "Let's Set Up Your Profile". Avatar placeholder with camera icon. Full n
 ### HOME & DISCOVERY (Screens S08–S14)
 
 **S08 — Home Screen**
-Top bar: Huseni Hub logo (left), location pin chip with city name (centre-left), notification bell (right), cart icon with badge (right). Hero banner carousel (auto-scrolling, 3–5 banners, aspect 16:7, rounded 16dp corners, dot indicators). "Shop by Category" horizontal scroll of 8 icon-label category chips. "Best Sellers" section: horizontal scroll of ProductCards. "New Arrivals" section: horizontal ProductCard scroll. "Bulk Order Zone" banner card with CTA. "Special Offers" grid (2-column). Bottom nav bar: Home (selected) | Categories | Cart | Orders | Profile.
+Top bar: Carnet logo (left), location pin chip with city name (centre-left), notification bell (right), cart icon with badge (right). Hero banner carousel (auto-scrolling, 3–5 banners, aspect 16:7, rounded 16dp corners, dot indicators). "Shop by Category" horizontal scroll of 8 icon-label category chips. "Best Sellers" section: horizontal scroll of ProductCards. "New Arrivals" section: horizontal ProductCard scroll. "Bulk Order Zone" banner card with CTA. "Special Offers" grid (2-column). Bottom nav bar: Home (selected) | Categories | Cart | Orders | Profile.
 
 **S09 — Search Screen**
 Full-screen modal. Back arrow top-left. Search input auto-focused with magnifier icon and clear X. "Recent Searches" chip list with delete-all option. "Trending Now" horizontal chip scroll. "Browse Categories" 4-col icon grid. Keyboard always visible on entry.
@@ -284,7 +284,7 @@ App bar: "Payment". Address summary card at top (editable via pencil icon). Orde
 Razorpay native SDK overlay handles this. App shows subtle loading screen behind SDK with "Completing your payment securely..." and lock icon while awaiting callback. Never navigates away manually.
 
 **S26 — Order Confirmation Screen**
-Full-screen. Lottie success animation (checkmark burst). "Order Placed!" headline. Order ID chip: HH-XXXXXX. Estimated delivery date row. Delivery address summary. CTA row: "Track Order" (primary gold) + "Continue Shopping" (outlined). Share order text button.
+Full-screen. Lottie success animation (checkmark burst). "Order Placed!" headline. Order ID chip: CN-XXXXXX. Estimated delivery date row. Delivery address summary. CTA row: "Track Order" (primary gold) + "Continue Shopping" (outlined). Share order text button.
 
 **S27 — COD Confirmation Screen**
 Headline: "Confirm Cash on Delivery Order". Order summary card. COD checklist: "Keep ₹XXX ready at delivery", "Our agent will collect cash on arrival". Checkbox: "I agree to pay ₹XXX on delivery". "Confirm Order" gold CTA. Cancel text button.
@@ -297,7 +297,7 @@ Headline: "Confirm Cash on Delivery Order". Order summary card. COD checklist: "
 App bar: "My Orders". Tabs: All | Active | Delivered | Cancelled | Returns. Order card: product image collage (up to 3 images), order ID, date, status chip (colour-coded), item count, total. "Track" or "View" CTA per card. Empty state per tab.
 
 **S29 — Order Detail Screen**
-App bar: "Order #HH-XXXXXX". Status timeline stepper (Placed > Confirmed > Packed > Dispatched > Out for Delivery > Delivered). Items list with images, names, quantities, prices. Delivery address card. Payment method + amount breakdown card. Shiprocket tracking row with AWB + "Track Shipment" link. Action buttons: "Cancel Order" (if eligible, pre-dispatch), "Return / Exchange" (if delivered, within 7 days), "Download Invoice" (PDF).
+App bar: "Order #CN-XXXXXX". Status timeline stepper (Placed > Confirmed > Packed > Dispatched > Out for Delivery > Delivered). Items list with images, names, quantities, prices. Delivery address card. Payment method + amount breakdown card. Shiprocket tracking row with AWB + "Track Shipment" link. Action buttons: "Cancel Order" (if eligible, pre-dispatch), "Return / Exchange" (if delivered, within 7 days), "Download Invoice" (PDF).
 
 **S30 — Order Tracking Screen**
 App bar: "Track Shipment". Visual animated progress stepper showing current status highlighted in gold. Each stage: icon, label, timestamp. Delivery agent row (name, contact icon) when out for delivery. Estimated delivery date chip at top. "Call Store" floating button.
@@ -313,7 +313,7 @@ Bottom sheet. "Cancel Order?" title. Order summary row. Cancellation reason drop
 ### PROFILE & ACCOUNT (Screens S33–S39)
 
 **S33 — Profile Screen**
-Avatar (initials circle or uploaded photo) + name + phone number. Edit profile link. Menu list: My Orders (with active count badge), Wishlist (item count badge), Saved Addresses, My Coupons, Bulk Order Inquiry, Help & Support, About Huseni Hub, Rate the App, Share App. Version number at footer. Logout button (text link, destructive red).
+Avatar (initials circle or uploaded photo) + name + phone number. Edit profile link. Menu list: My Orders (with active count badge), Wishlist (item count badge), Saved Addresses, My Coupons, Bulk Order Inquiry, Help & Support, About Carnet, Rate the App, Share App. Version number at footer. Logout button (text link, destructive red).
 
 **S34 — Edit Profile Screen**
 App bar: "Edit Profile". Avatar with edit overlay (tap to change: camera / gallery). Name input, email input, date of birth (optional). "Save Changes" gold CTA.
@@ -327,8 +327,8 @@ App bar: "Wishlist". Product grid. Each card: image, name, price, "Add to Cart" 
 **S37 — Help & Support Screen**
 App bar: "Help & Support". Quick actions row: WhatsApp Chat icon, Call icon, Email icon. FAQ accordion: 8–10 common questions with expandable answers. "Raise a Ticket" form: subject, description, order ID (optional), submit.
 
-**S38 — About Huseni Hub Screen**
-App bar: "About". Store info card: Huseni Stationery & Paper Mart, address, phone, opening hours (Mon–Sat 10am–9pm). "Get Directions" button (Google Maps link). App version, terms of service link, privacy policy link, licenses link.
+**S38 — About Carnet Screen**
+App bar: "About". Store info card: Carnet MMM, address, phone, opening hours (Mon–Sat 10am–9pm). "Get Directions" button (Google Maps link). App version, terms of service link, privacy policy link, licenses link.
 
 **S39 — Bulk Order Inquiry Screen**
 App bar: "Bulk / Institutional Order". Header: "Schools, Offices & Businesses — Order in Bulk". Form: Your Name, Company/School Name, Products Needed (textarea), Estimated Quantity, Required by Date, Contact Number. "Submit Inquiry" gold CTA. Confirmation state shows "We'll contact you within 24 hours."
@@ -440,7 +440,7 @@ Store info, GST number, Razorpay live/test keys, Twilio credentials, Shiprocket 
 
 ### FR-05: Orders & Delivery
 
-- Order ID format: HH-XXXXXX (sequential, padded)
+- Order ID format: CN-XXXXXX (sequential, padded)
 - Status flow: Placed → Confirmed → Packed → Dispatched → Out for Delivery → Delivered
 - Customer notified by push + SMS at each status transition
 - Shiprocket order created by admin on confirmation; AWB stored in order document
@@ -489,8 +489,8 @@ Store info, GST number, Razorpay live/test keys, Twilio credentials, Shiprocket 
 
 - Endpoint: `/v2/Services/{serviceSid}/Verifications` (start) and `/v2/Services/{serviceSid}/VerificationCheck` (check)
 - Called exclusively from backend Node.js — never from Flutter directly
-- SMS template: "Your Huseni Hub OTP is {code}. Valid 10 minutes. Do not share."
-- DLT Sender ID: HUSENI (registered with TRAI)
+- SMS template: "Your Carnet OTP is {code}. Valid 10 minutes. Do not share."
+- DLT Sender ID: CARNET (registered with TRAI)
 
 ### 10.2 Razorpay
 
@@ -857,5 +857,5 @@ Component gap: 8–12dp
 
 ---
 
-*Huseni Hub SRS v1.0.0 — Confidential Business Document*  
-*Huseni Stationery & Paper Mart, Godhra, Gujarat*
+*Carnet SRS v1.0.0 — Confidential Business Document*  
+*Carnet MMM, Godhra, Gujarat*

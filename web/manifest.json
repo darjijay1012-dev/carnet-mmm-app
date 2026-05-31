@@ -1,6 +1,6 @@
 {
-    "name": "huseni_hub",
-    "short_name": "huseni_hub",
+    "name": "Carnet",
+    "short_name": "Carnet",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

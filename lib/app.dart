@@ -5,8 +5,8 @@ import 'core/constants/app_strings.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 
-class HuseniHubApp extends ConsumerWidget {
-  const HuseniHubApp({super.key});
+class CarnetApp extends ConsumerWidget {
+  const CarnetApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

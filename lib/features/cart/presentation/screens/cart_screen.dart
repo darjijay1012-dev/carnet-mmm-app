@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/network/api_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -14,6 +13,8 @@ import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_stepper.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
 import '../../../checkout/presentation/providers/checkout_provider.dart';
 import '../../domain/cart_models.dart';
 import '../providers/cart_provider.dart';
@@ -195,8 +196,18 @@ class _CartBody extends ConsumerWidget {
         ),
         _BottomBar(
           total: data.summary.total,
-          onCheckout: () {
+          onCheckout: () async {
+            // Auth-gate the checkout (Rule 11). Guests get the intercept sheet;
+            // after sign-in the merged cart loads automatically and we proceed.
+            if (ref.read(authProvider).isGuest) {
+              final ok = await AuthInterceptSheet.show(
+                context,
+                heading: 'Sign in to checkout',
+              );
+              if (!ok || !context.mounted) return;
+            }
             ref.read(checkoutProvider.notifier).reset();
+            if (!context.mounted) return;
             context.push(AppRoutes.addressSelect);
           },
         ),

@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Shared UI Components
+// Carnet — Shared UI Components
 // All components are exported to window for cross-script use.
 
 // ===== Icons (stroke-based, 24x24) =====

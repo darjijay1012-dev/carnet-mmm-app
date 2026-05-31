@@ -1,8 +1,8 @@
 /// Central place for the API base URL and endpoint paths.
 ///
 /// The backend runs on port 4000 behind the `/v1` prefix (see
-/// `huseni_hub_backend/.env` → PORT=4000, API_PREFIX=/v1). Override the host at
-/// build time with `--dart-define=BASE_URL=https://api.husenih.com`.
+/// `carnet_backend/.env` → PORT=4000, API_PREFIX=/v1). Override the host at
+/// build time with `--dart-define=BASE_URL=https://api.carnet.app`.
 class ApiEndpoints {
   ApiEndpoints._();
 
@@ -53,6 +53,7 @@ class ApiEndpoints {
   static const String cartItems = 'cart/items';
   static String cartItem(String id) => 'cart/items/$id';
   static const String cartCoupon = 'cart/coupon';
+  static const String cartMerge = 'cart/merge';
 
   // ── Coupons ──
   static const String couponValidate = 'coupons/validate';

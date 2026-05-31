@@ -1,5 +1,5 @@
 /* eslint-disable */
-// Huseni Hub — Profile & Account (S33-S39)
+// Carnet — Profile & Account (S33-S39)
 
 // ===== S33 Profile =====
 const S33_Profile = () => {
@@ -11,7 +11,7 @@ const S33_Profile = () => {
     {icon: 'boxes', label: 'Bulk Order Inquiry'},
     {divider: true},
     {icon: 'help', label: 'Help & Support'},
-    {icon: 'info', label: 'About Huseni Hub'},
+    {icon: 'info', label: 'About Carnet'},
     {icon: 'star', label: 'Rate the App'},
     {icon: 'share', label: 'Share App'},
   ];
@@ -60,7 +60,7 @@ const S33_Profile = () => {
           ))}
         </div>
         <div style={{textAlign: 'center', padding: '24px 0 8px', fontSize: 14, fontWeight: 500, color: '#E63946'}}>Log Out</div>
-        <div style={{textAlign: 'center', fontSize: 11, color: '#9298A8', paddingBottom: 12}}>Huseni Hub v1.0.0</div>
+        <div style={{textAlign: 'center', fontSize: 11, color: '#9298A8', paddingBottom: 12}}>Carnet v1.0.0</div>
       </div>
       <HHBottomNav active="profile" cartCount={3} />
       <div className="hh-home-indicator light" />
@@ -274,7 +274,7 @@ const S37_Help = () => {
           </div>
           <div style={{marginTop: 12}}>
             <label className="hh-input-label">Order ID (Optional)</label>
-            <input className="hh-input" placeholder="HH-XXXXXX" />
+            <input className="hh-input" placeholder="CN-XXXXXX" />
           </div>
           <div style={{marginTop: 12}}>
             <label className="hh-input-label">Describe Your Issue</label>
@@ -294,20 +294,20 @@ const S38_About = () => (
     <HHStatusBar />
     <div className="hh-appbar">
       <div className="hh-iconbtn"><HHIcon name="back" /></div>
-      <div className="hh-appbar-title">About Huseni Hub</div>
+      <div className="hh-appbar-title">About Carnet</div>
     </div>
     <div style={{flex: 1, overflowY: 'auto', padding: 16}}>
       {/* Brand block */}
       <div style={{padding: '24px 16px', borderRadius: 16, background: 'linear-gradient(135deg, #1C2951 0%, #2D4070 100%)', color: '#fff', textAlign: 'center'}}>
         <div style={{width: 72, height: 72, borderRadius: 20, background: '#E8A020', color: '#1C2951', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 38, margin: '0 auto'}}>H</div>
-        <div style={{fontSize: 20, fontWeight: 600, marginTop: 12}}>Huseni Hub</div>
+        <div style={{fontSize: 20, fontWeight: 600, marginTop: 12}}>Carnet</div>
         <div style={{fontSize: 12, color: 'rgba(255,255,255,0.7)', marginTop: 4}}>Your Stationery, Delivered Smart.</div>
         <div style={{display: 'inline-block', marginTop: 12, padding: '4px 12px', background: 'rgba(255,255,255,0.12)', borderRadius: 100, fontSize: 11, fontWeight: 500}}>v1.0.0</div>
       </div>
       {/* Store info */}
       <div className="hh-card" style={{padding: 16, marginTop: 16}}>
         <div style={{fontSize: 11, fontWeight: 600, color: '#9298A8', textTransform: 'uppercase', letterSpacing: 0.5}}>Store</div>
-        <div style={{fontSize: 16, fontWeight: 600, marginTop: 6}}>Huseni Stationery &amp; Paper Mart</div>
+        <div style={{fontSize: 16, fontWeight: 600, marginTop: 6}}>Carnet MMM</div>
         <div style={{display: 'flex', gap: 10, marginTop: 12, fontSize: 13, color: '#4F5369', lineHeight: 1.5}}>
           <HHIcon name="pin" size={18} color="#E8A020" />
           <div>Pinjarwad M.G. Road, Near M.A. Art,<br />Limdi Falia Nichawas Bazar,<br />Godhra – 389001, Gujarat</div>
@@ -338,7 +338,7 @@ const S38_About = () => (
           </div>
         ))}
       </div>
-      <div style={{textAlign: 'center', padding: '20px 0 8px', fontSize: 11, color: '#9298A8'}}>Made with care in Godhra · © 2026 Huseni Hub</div>
+      <div style={{textAlign: 'center', padding: '20px 0 8px', fontSize: 11, color: '#9298A8'}}>Made with care in Godhra · © 2026 Carnet</div>
     </div>
     <div className="hh-home-indicator" />
   </div>

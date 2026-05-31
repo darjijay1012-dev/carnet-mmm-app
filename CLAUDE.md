@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Huseni Hub is a Flutter e-commerce mobile app for "Huseni Stationery & Paper Mart" (Godhra, Gujarat). It covers the full shopping journey: onboarding → auth → browse → cart → checkout → orders → profile. Multi-platform (Android, iOS, Web, Desktop). Currently **presentation-layer only** with in-memory demo data — no backend or Firebase integration yet.
+Carnet is a Flutter e-commerce mobile app for "Carnet MMM" (Godhra, Gujarat). It covers the full shopping journey: onboarding → auth → browse → cart → checkout → orders → profile. Multi-platform (Android, iOS, Web, Desktop). Currently **presentation-layer only** with in-memory demo data — no backend or Firebase integration yet.
 
 ## Commands
 

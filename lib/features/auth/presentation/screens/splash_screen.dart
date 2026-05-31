@@ -9,6 +9,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/carnet_wordmark.dart';
 import '../../../app_config/presentation/providers/app_config_provider.dart';
 import '../providers/auth_provider.dart';
 
@@ -44,21 +45,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   void _route() {
     if (!mounted) return;
-    final auth = ref.read(authProvider);
     final onboarded = ref.read(onboardingProvider).isCompleted;
     final cfg = ref.read(appConfigProvider).valueOrNull;
     if (cfg?.maintenance.active == true) {
-      // Maintenance: surface message via error screen.
       context.go(
           '${AppRoutes.error}?message=${Uri.encodeQueryComponent(cfg!.maintenance.message ?? 'Service is under maintenance')}');
       return;
     }
+    // Guest-first: first launch shows onboarding, every other launch goes
+    // straight to home regardless of auth state. Protected screens (orders,
+    // profile, checkout) trigger the auth-intercept bottom sheet via the
+    // GoRouter redirect — see app_router.dart.
     if (!onboarded) {
       context.go(AppRoutes.onboarding);
-    } else if (!auth.isAuthenticated) {
-      context.go(AppRoutes.phoneEntry);
-    } else if (!auth.isProfileComplete) {
-      context.go(AppRoutes.profileSetup);
     } else {
       context.go(AppRoutes.home);
     }
@@ -97,24 +96,18 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               child: Column(
                 children: [
                   const Spacer(),
-                  const _Logo(),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text(
-                    AppStrings.appName,
-                    style: AppTextStyles.displayXl.copyWith(
-                      color: AppColors.textOnPrimary,
-                      letterSpacing: -0.5,
-                    ),
-                  )
+                  // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
+                  // gold on the navy splash. 40sp / 20sp per brand spec.
+                  const CarnetWordmark(size: 40, color: AppColors.accent)
                       .animate()
-                      .fadeIn(delay: 350.ms, duration: 500.ms)
-                      .slideY(
-                        begin: 0.2,
-                        end: 0,
-                        delay: 350.ms,
-                        duration: 500.ms,
-                      ),
-                  const SizedBox(height: AppSpacing.xs),
+                      .scale(
+                        begin: const Offset(0.6, 0.6),
+                        end: const Offset(1, 1),
+                        duration: 600.ms,
+                        curve: Curves.elasticOut,
+                      )
+                      .fadeIn(duration: 400.ms),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     AppStrings.tagline,
                     style: AppTextStyles.bodyMd.copyWith(
@@ -141,47 +134,6 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         ],
       ),
     );
-  }
-}
-
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 84,
-      height: 84,
-      decoration: BoxDecoration(
-        color: AppColors.accent,
-        borderRadius: BorderRadius.circular(AppRadius.xxl),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.accent.withOpacity(0.4),
-            blurRadius: 40,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        'H',
-        style: AppTextStyles.displayXl.copyWith(
-          fontSize: 44,
-          fontWeight: FontWeight.w700,
-          color: AppColors.primary,
-          letterSpacing: -1.5,
-        ),
-      ),
-    )
-        .animate()
-        .scale(
-          begin: const Offset(0.5, 0.5),
-          end: const Offset(1, 1),
-          duration: 600.ms,
-          curve: Curves.elasticOut,
-        )
-        .fadeIn(duration: 400.ms);
   }
 }
 

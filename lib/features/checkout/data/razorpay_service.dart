@@ -33,7 +33,7 @@ class RazorpayService {
     required Function(PaymentSuccessResponse) onSuccess,
     required Function(PaymentFailureResponse) onError,
     Function(ExternalWalletResponse)? onWallet,
-    String description = 'Huseni Hub Order',
+    String description = 'Carnet Order',
   }) {
     _onSuccess = onSuccess;
     _onError = onError;
@@ -43,7 +43,7 @@ class RazorpayService {
       'amount': checkout.amount, // already in paise (from createRzpOrder)
       'currency': checkout.currency,
       'order_id': checkout.orderId,
-      'name': 'Huseni Hub',
+      'name': 'Carnet',
       'description': description,
       if (checkout.prefillName != null ||
           checkout.prefillContact != null ||

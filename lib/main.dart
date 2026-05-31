@@ -3,10 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/storage/app_prefs.dart';
+import 'features/cart/data/guest_cart_service.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setPreferredOrientations([
+  await AppPrefs.init();
+  await GuestCartService.init();
+  await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
     DeviceOrientation.landscapeLeft,
@@ -15,7 +19,7 @@ void main() {
 
   runApp(
     const ProviderScope(
-      child: HuseniHubApp(),
+      child: CarnetApp(),
     ),
   );
 }

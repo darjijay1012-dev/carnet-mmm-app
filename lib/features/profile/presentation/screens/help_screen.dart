@@ -146,7 +146,7 @@ class HelpScreen extends StatelessWidget {
               children: [
                 AppTextField(key: const Key('help_subject_field'), label: 'Subject', hint: "What's your concern?"),
                 const SizedBox(height: AppSpacing.md),
-                AppTextField(key: const Key('help_order_id_field'), label: 'Order ID (Optional)', hint: 'HH-XXXXXX'),
+                AppTextField(key: const Key('help_order_id_field'), label: 'Order ID (Optional)', hint: 'CN-XXXXXX'),
                 const SizedBox(height: AppSpacing.md),
                 AppTextField(
                   key: const Key('help_description_field'),
