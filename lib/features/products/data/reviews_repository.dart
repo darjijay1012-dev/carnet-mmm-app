@@ -150,5 +150,5 @@ class ProductReviewsNotifier
   }
 }
 
-final productReviewsProvider = AsyncNotifierProviderFamily<
+final productReviewsProvider = AutoDisposeAsyncNotifierProviderFamily<
     ProductReviewsNotifier, ReviewsPage, String>(ProductReviewsNotifier.new);

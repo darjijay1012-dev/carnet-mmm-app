@@ -125,7 +125,7 @@ class OrderDetailPollingNotifier
   }
 }
 
-final orderDetailPollingProvider = AsyncNotifierProviderFamily<
+final orderDetailPollingProvider = AutoDisposeAsyncNotifierProviderFamily<
     OrderDetailPollingNotifier,
     OrderDetail,
     String>(OrderDetailPollingNotifier.new);

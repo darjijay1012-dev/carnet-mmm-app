@@ -36,7 +36,7 @@ class PincodeLookupNotifier
   }
 }
 
-final pincodeLookupProvider = AsyncNotifierProviderFamily<
+final pincodeLookupProvider = AutoDisposeAsyncNotifierProviderFamily<
     PincodeLookupNotifier, PincodeLookup, String>(PincodeLookupNotifier.new);
 
 class UnknownPincodeFailure implements Exception {
