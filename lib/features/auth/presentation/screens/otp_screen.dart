@@ -164,7 +164,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.lg),
-                      child: HhBackButton(),
+                      child: Semantics(
+                        label: 'Back',
+                        child: HhBackButton(key: const Key('auth_otpBackButton')),
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xxl),

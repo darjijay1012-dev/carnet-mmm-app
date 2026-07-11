@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../../core/models/product.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_section_header.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../cart/data/coupon_repository.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../products/presentation/providers/products_providers.dart';
 
 class _Coupon {
   final String code;
@@ -25,44 +32,87 @@ class _Coupon {
   });
 }
 
-class OffersScreen extends StatelessWidget {
+const _couponPalette = <(Color, Color)>[
+  (AppColors.accentSurface, AppColors.accent),
+  (AppColors.tintMint, AppColors.success),
+  (AppColors.primarySurface, AppColors.primary),
+  (AppColors.tintRose, AppColors.error),
+];
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
+/// Maps a backend [AvailableCoupon] into the visual [_Coupon] card model.
+_Coupon _toDisplayCoupon(AvailableCoupon c, int index) {
+  final pal = _couponPalette[index % _couponPalette.length];
+  String off;
+  if (c.type == 'percentage' && c.value != null) {
+    off = '${c.value!.toStringAsFixed(0)}% off';
+  } else if (c.type == 'flat' && c.value != null) {
+    off = 'Flat ₹${c.value!.toStringAsFixed(0)} off';
+  } else {
+    off = 'Offer';
+  }
+  final expires = c.expiresAt != null
+      ? 'Expires ${c.expiresAt!.day} ${_months[c.expiresAt!.month - 1]}'
+      : '';
+  return _Coupon(
+    code: c.code,
+    off: off,
+    desc: (c.description?.isNotEmpty ?? false) ? c.description! : c.title,
+    expires: expires,
+    tint: pal.$1,
+    accent: pal.$2,
+  );
+}
+
+class OffersScreen extends ConsumerWidget {
   const OffersScreen({super.key});
-  static const _coupons = [
-    _Coupon(
-      code: 'BACK20',
-      off: '20% off',
-      desc: 'School Stationery',
-      expires: 'Expires 31 May',
-      tint: AppColors.accentSurface,
-      accent: AppColors.accent,
-    ),
-    _Coupon(
-      code: 'FIRST50',
-      off: 'Flat ₹50 off',
-      desc: 'On first order',
-      expires: 'Expires 30 Jun',
-      tint: AppColors.tintMint,
-      accent: AppColors.success,
-    ),
-    _Coupon(
-      code: 'BULK15',
-      off: '15% off',
-      desc: 'Bulk orders over ₹2,000',
-      expires: 'Expires 31 May',
-      tint: AppColors.primarySurface,
-      accent: AppColors.primary,
-    ),
-    _Coupon(
-      code: 'FREESHIP',
-      off: 'Free Delivery',
-      desc: 'On orders above ₹500',
-      expires: 'Expires 30 Jun',
-      tint: AppColors.tintRose,
-      accent: AppColors.error,
-    ),
-  ];
+
+  Future<void> _applyCoupon(
+      BuildContext context, WidgetRef ref, String code) async {
+    final res = await ref.read(cartProvider.notifier).applyCoupon(code);
+    if (!context.mounted) return;
+    res.fold(
+      (failure) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          content: Text(failure.message,
+              style: AppTextStyles.bodyMd
+                  .copyWith(color: AppColors.textOnPrimary)),
+        )),
+      (_) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+            content: Text('Coupon $code applied',
+                style: AppTextStyles.bodyMd
+                    .copyWith(color: AppColors.textOnPrimary)),
+          ));
+        context.go(AppRoutes.cart);
+      },
+    );
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final couponsAsync = ref.watch(availableCouponsProvider);
+    final collections = ref.watch(homeCollectionsProvider);
+    final loadingCombos = collections.isLoading;
+    final List<Product> combos = () {
+      final list = collections.valueOrNull;
+      if (list == null || list.isEmpty) return const <Product>[];
+      for (final c in list) {
+        if (c.key == 'back_to_school') return c.products;
+      }
+      return list.first.products;
+    }();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -130,17 +180,34 @@ class OffersScreen extends StatelessWidget {
               ),
             ),
           ),
-          HhSectionHeader(title: 'Active Coupons', actionLabel: null),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Column(
-              children: [
-                for (var ci = 0; ci < _coupons.length; ci++) ...[
-                  _CouponRow(key: Key('offers_coupon_${ci}_row'), c: _coupons[ci]),
-                  const SizedBox(height: AppSpacing.sm + 2),
-                ],
-              ],
-            ),
+          couponsAsync.maybeWhen(
+            data: (coupons) => coupons.isEmpty
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      HhSectionHeader(
+                          title: 'Active Coupons', actionLabel: null),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.lg),
+                        child: Column(
+                          children: [
+                            for (var ci = 0; ci < coupons.length; ci++) ...[
+                              _CouponRow(
+                                key: Key('offers_coupon_${ci}_row'),
+                                c: _toDisplayCoupon(coupons[ci], ci),
+                                onApply: () => _applyCoupon(
+                                    context, ref, coupons[ci].code),
+                              ),
+                              const SizedBox(height: AppSpacing.sm + 2),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+            orElse: () => const SizedBox.shrink(),
           ),
           HhSectionHeader(title: 'Combo Deals 🎁'),
           Padding(
@@ -159,29 +226,40 @@ class OffersScreen extends StatelessWidget {
                 mainAxisSpacing: AppSpacing.md,
                 childAspectRatio: 0.62,
               ),
-              itemCount: 2,
-              itemBuilder: (_, i) => ProductCard(
-                key: Key('offers_combo_${i}_card'),
-                product: DemoProducts.all[i + 6],
-                customBadge: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                  ),
-                  child: Text(
-                    'COMBO',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 9,
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w700,
+              itemCount: loadingCombos && combos.isEmpty ? 2 : combos.length,
+              itemBuilder: (_, i) {
+                if (loadingCombos && combos.isEmpty) {
+                  return const HhShimmerBox(
+                    height: double.infinity,
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(AppRadius.lg)),
+                  );
+                }
+                final p = combos[i];
+                return ProductCard(
+                  key: Key('offers_combo_${i}_card'),
+                  product: p,
+                  onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                  customBadge: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    child: Text(
+                      'COMBO',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 9,
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],
@@ -229,7 +307,8 @@ class _Countdown extends StatelessWidget {
 
 class _CouponRow extends StatelessWidget {
   final _Coupon c;
-  const _CouponRow({super.key, required this.c});
+  final VoidCallback? onApply;
+  const _CouponRow({super.key, required this.c, this.onApply});
   @override
   Widget build(BuildContext context) {
     return HhCard(
@@ -295,7 +374,7 @@ class _CouponRow extends StatelessWidget {
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: InkWell(
                               key: Key('offers_${c.code.toLowerCase()}_apply_btn'),
-                              onTap: () {},
+                              onTap: onApply,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               child: Container(
                                 height: 26,

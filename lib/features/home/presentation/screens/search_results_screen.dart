@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/models/product.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/product_card.dart';
 import '../../../categories/presentation/screens/sub_category_screen.dart';
+import '../../../products/presentation/providers/products_providers.dart';
 
-class SearchResultsScreen extends StatelessWidget {
+class SearchResultsScreen extends ConsumerWidget {
   const SearchResultsScreen({super.key});
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final query =
+        GoRouterState.of(context).uri.queryParameters['q']?.trim() ?? '';
+    final provider = productListControllerProvider(
+      search: query.isEmpty ? null : query,
+    );
+    final state = ref.watch(provider);
+    final count = state.valueOrNull?.items.length ?? 0;
+    final hasMore = state.valueOrNull?.hasMore ?? false;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -29,7 +39,10 @@ class SearchResultsScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const HhBackButton(),
+                  Semantics(
+                    label: 'Back',
+                    child: HhBackButton(key: const Key('searchResults_backButton')),
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Container(
@@ -50,26 +63,32 @@ class SearchResultsScreen extends StatelessWidget {
                             color: AppColors.textTertiary,
                           ),
                           const SizedBox(width: AppSpacing.sm),
-                          Text(
-                            'geometry box',
-                            style: AppTextStyles.bodyMd.copyWith(
-                              fontSize: 14,
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w500,
+                          Expanded(
+                            child: Text(
+                              query.isEmpty ? 'All products' : query,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextStyles.bodyMd.copyWith(
+                                fontSize: 14,
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
-                  HhIconButton(
-                    key: const Key('search_results_filter_btn'),
-                    icon: Icons.tune_rounded,
-                    onTap: () => showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (_) => const FilterSheet(),
+                  Semantics(
+                    label: 'Filter',
+                    child: HhIconButton(
+                      key: const Key('search_results_filter_btn'),
+                      icon: Icons.tune_rounded,
+                      onTap: () => showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        backgroundColor: Colors.transparent,
+                        builder: (_) => const FilterSheet(),
+                      ),
                     ),
                   ),
                 ],
@@ -88,11 +107,13 @@ class SearchResultsScreen extends StatelessWidget {
                     TextSpan(
                       children: [
                         TextSpan(
-                          text: '24',
+                          text: '$count${hasMore ? '+' : ''}',
                           style: AppTextStyles.labelLg.copyWith(fontSize: 13),
                         ),
                         TextSpan(
-                          text: " results for 'geometry box'",
+                          text: query.isEmpty
+                              ? ' results'
+                              : " results for '$query'",
                           style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
                         ),
                       ],
@@ -150,27 +171,58 @@ class SearchResultsScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Expanded(
-              child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  AppSpacing.sm,
-                  AppSpacing.lg,
-                  AppSpacing.lg,
+              child: AsyncStateView<ProductListState>(
+                value: state,
+                onRetry: () => ref.invalidate(provider),
+                isEmpty: (s) => s.items.isEmpty,
+                emptyIcon: Icons.search_off_rounded,
+                emptyTitle: 'No results found',
+                emptyMessage: query.isEmpty
+                    ? 'Start typing to search the catalogue.'
+                    : 'No products match "$query". Try a different search.',
+                loading: (_) => GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: AppSpacing.md,
+                    mainAxisSpacing: AppSpacing.md,
+                    childAspectRatio: 0.62,
+                  ),
+                  itemCount: 6,
+                  itemBuilder: (_, __) => const HhShimmerBox(
+                    height: double.infinity,
+                    borderRadius:
+                        BorderRadius.all(Radius.circular(AppRadius.lg)),
+                  ),
                 ),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: AppSpacing.md,
-                  mainAxisSpacing: AppSpacing.md,
-                  childAspectRatio: 0.62,
+                data: (s) => GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.sm,
+                    AppSpacing.lg,
+                    AppSpacing.lg,
+                  ),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: AppSpacing.md,
+                    mainAxisSpacing: AppSpacing.md,
+                    childAspectRatio: 0.62,
+                  ),
+                  itemCount: s.items.length,
+                  itemBuilder: (_, i) {
+                    final p = s.items[i];
+                    return ProductCard(
+                      key: ValueKey('searchResults_productCard_${p.id}'),
+                      product: p,
+                      onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                    );
+                  },
                 ),
-                itemCount: 6,
-                itemBuilder: (_, i) {
-                  final p = DemoProducts.all[i];
-                  return ProductCard(
-                    product: p,
-                    onTap: () => context.push('${AppRoutes.product}/${p.id}'),
-                  );
-                },
               ),
             ),
           ],

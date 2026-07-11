@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
+import '../../../../core/models/product.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/cart_repository.dart';
@@ -53,6 +54,40 @@ class CartNotifier extends AsyncNotifier<CartData> {
     final data = _guest.asCartData();
     state = AsyncData(data);
     return Right(data);
+  }
+
+  /// Adds [product] to the cart, routing to the server cart when the user is
+  /// authenticated or the local Hive guest cart otherwise. This is the single
+  /// entry point every "Add to Cart" / quick-add button should call.
+  ///
+  /// [variantId]/[variantLabel] describe a chosen variant (optional).
+  /// [unitPrice] overrides the product sale price for the guest-cart estimate
+  /// (e.g. a variant's own price); the server recomputes the authoritative
+  /// price for authenticated carts.
+  Future<Either<Failure, CartData>> addProduct(
+    Product product, {
+    String? variantId,
+    String? variantLabel,
+    num? unitPrice,
+    int qty = 1,
+  }) async {
+    if (ref.read(authProvider).isAuthenticated) {
+      return addItem(productId: product.id, variantId: variantId, qty: qty);
+    }
+    return addGuestItem(
+      GuestCartItem(
+        productId: product.id,
+        variantId: variantId,
+        name: product.name,
+        brand: product.brand,
+        variantLabel: variantLabel,
+        thumbnail: product.imageUrl ??
+            (product.images.isNotEmpty ? product.images.first : null),
+        unitPrice: unitPrice ?? product.salePrice,
+        mrp: product.mrp,
+        qty: qty,
+      ),
+    );
   }
 
   Future<Either<Failure, CartData>> addItem({

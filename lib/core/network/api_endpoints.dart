@@ -7,10 +7,21 @@ class ApiEndpoints {
   ApiEndpoints._();
 
   /// Host origin only (no trailing slash, no version prefix).
-  /// Defaults to the Android emulator alias for the host machine's localhost.
+  ///
+  /// Default is the dev machine's **LAN IP** so a physical device on the same
+  /// Wi-Fi can reach the backend. `10.0.2.2` (the old default) only works on the
+  /// Android emulator — a real phone routes it nowhere and every call times out.
+  ///
+  /// Override per environment with, e.g.:
+  ///   flutter run --dart-define=BASE_URL=http://192.168.1.50:4000   (other LAN)
+  ///   flutter run --dart-define=BASE_URL=http://10.0.2.2:4000       (emulator)
+  ///   flutter run --dart-define=BASE_URL=https://carnet-mmm-backend-production.up.railway.app
+  ///
+  /// Default is the hosted Railway production backend so builds reach the live
+  /// API out of the box. Override with --dart-define=BASE_URL=... for local dev.
   static const String host = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'http://10.0.2.2:4000',
+    defaultValue: 'https://carnet-mmm-backend-production.up.railway.app',
   );
 
   static const String apiPrefix = '/v1';
@@ -28,6 +39,8 @@ class ApiEndpoints {
 
   // ── User profile (Module 2) ──
   static const String usersMe = 'users/me';
+  static const String pushTokens = 'users/me/push-tokens';
+  static String pushToken(String token) => 'users/me/push-tokens/$token';
 
   // ── Catalogue (Module 3) ──
   static const String products = 'products';

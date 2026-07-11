@@ -75,21 +75,12 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
                 const SizedBox(height: AppSpacing.sm),
                 _DragHandle(),
                 const SizedBox(height: AppSpacing.md),
-                if (widget.heading != null && _step == _Step.phone)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                    child: Text(
-                      widget.heading!,
-                      style: AppTextStyles.titleMd
-                          .copyWith(fontSize: 14, color: AppColors.textSecondary),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 240),
                   child: switch (_step) {
                     _Step.phone => _PhoneStep(
                         key: const ValueKey('phone'),
+                        heading: widget.heading,
                         onSent: () => setState(() => _step = _Step.otp),
                       ),
                     _Step.otp => _OtpStep(
@@ -138,7 +129,11 @@ class _DragHandle extends StatelessWidget {
 
 class _PhoneStep extends ConsumerStatefulWidget {
   final VoidCallback onSent;
-  const _PhoneStep({super.key, required this.onSent});
+
+  /// Contextual title (e.g. "Sign in to checkout"). Falls back to a generic
+  /// title so we never render two "Sign in…" lines stacked on each other.
+  final String? heading;
+  const _PhoneStep({super.key, required this.onSent, this.heading});
 
   @override
   ConsumerState<_PhoneStep> createState() => _PhoneStepState();
@@ -184,7 +179,7 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          'Sign in to continue',
+          widget.heading ?? 'Sign in to continue',
           style: AppTextStyles.displayMd.copyWith(fontSize: 22),
           textAlign: TextAlign.center,
         ),
@@ -222,7 +217,9 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
                   key: const Key('auth_sheet_phone_field'),
                   controller: _controller,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.done,
                   autofocus: true,
+                  autofillHints: const [AutofillHints.telephoneNumberNational],
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
                     LengthLimitingTextInputFormatter(11),
@@ -351,11 +348,14 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
       children: [
         Row(
           children: [
-            IconButton(
-              key: const Key('auth_sheet_otp_back_btn'),
-              onPressed: widget.onBack,
-              icon: const Icon(Icons.arrow_back_rounded, size: 22),
-              color: AppColors.primary,
+            Semantics(
+              label: 'Back',
+              child: IconButton(
+                key: const Key('auth_sheet_otp_back_btn'),
+                onPressed: widget.onBack,
+                icon: const Icon(Icons.arrow_back_rounded, size: 22),
+                color: AppColors.primary,
+              ),
             ),
             Expanded(
               child: Column(

@@ -74,7 +74,10 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.lg),
-                      child: HhBackButton(),
+                      child: Semantics(
+                        label: 'Back',
+                        child: HhBackButton(key: const Key('auth_phoneEntryBackButton')),
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xl),

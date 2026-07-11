@@ -8,7 +8,9 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/models/product.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../providers/products_providers.dart';
 
 const _sortOptions = <String, String>{
@@ -56,6 +58,33 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
   void dispose() {
     _scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _quickAdd(Product p) async {
+    final res = await ref.read(cartProvider.notifier).addProduct(p);
+    if (!mounted) return;
+    res.fold(
+      (failure) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            failure.message,
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+          ),
+        )),
+      (_) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.primary,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            '${p.name} added to cart',
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+          ),
+        )),
+    );
   }
 
   void _onScroll() {
@@ -204,6 +233,7 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
                   return ProductCard(
                     product: p,
                     onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                    onAddToCart: () => _quickAdd(p),
                   );
                 },
               ),

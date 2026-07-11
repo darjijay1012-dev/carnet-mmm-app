@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/models/product.dart';
@@ -8,38 +9,136 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_stepper.dart';
 import '../../../../core/widgets/network_image_widget.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../data/reviews_repository.dart';
+import '../../domain/product_models.dart';
+import '../providers/products_providers.dart';
 import '../widgets/add_to_cart_sheet.dart';
 
-class ProductDetailScreen extends StatefulWidget {
+class ProductDetailScreen extends ConsumerStatefulWidget {
   final String productId;
   const ProductDetailScreen({super.key, required this.productId});
 
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  String _variant = 'Single Line';
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
+  String _variant = '';
   int _qty = 1;
   String _activeTab = 'Description';
+  bool _isBuying = false;
 
-  Product get _product =>
-      DemoProducts.all.firstWhere((p) => p.id == widget.productId,
-          orElse: () => DemoProducts.all.first);
+  /// Resolves the currently-selected variant name to its full option (with id
+  /// and price) from the loaded detail, so the cart gets a real variantId.
+  ProductVariantOption? _selectedVariant(ProductDetail detail) {
+    if (_variant.isEmpty) return null;
+    for (final v in detail.variants) {
+      if (v.name == _variant) return v;
+    }
+    return null;
+  }
+
+  /// "Buy Now": add the selected product/variant to the cart, then jump
+  /// straight to the cart so the user can check out.
+  Future<void> _buyNow(ProductDetail detail) async {
+    if (_isBuying) return;
+    setState(() => _isBuying = true);
+    final sel = _selectedVariant(detail);
+    final res = await ref.read(cartProvider.notifier).addProduct(
+          detail.card,
+          variantId: sel?.id,
+          variantLabel: sel?.name ?? (_variant.isNotEmpty ? _variant : null),
+          unitPrice: sel?.salePrice,
+          qty: _qty,
+        );
+    if (!mounted) return;
+    setState(() => _isBuying = false);
+    res.fold(
+      (failure) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            failure.message,
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+          ),
+        )),
+      (_) => context.go(AppRoutes.cart),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = _product;
+    final provider = productDetailProvider(widget.productId);
+    final detailAsync = ref.watch(provider);
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: Stack(
         children: [
+          AsyncStateView<ProductDetail>(
+            value: detailAsync,
+            onRetry: () => ref.invalidate(provider),
+            loading: (_) =>
+                const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+            data: (detail) => _content(context, detail),
+          ),
+          _floatingControls(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _floatingControls(BuildContext context) {
+    return Positioned(
+      top: MediaQuery.paddingOf(context).top + 8,
+      left: AppSpacing.lg,
+      right: AppSpacing.lg,
+      child: Row(
+        children: [
+          HhBackButton(
+            circle: true,
+            background: AppColors.surface.withOpacity(0.95),
+          ),
+          const Spacer(),
+          HhIconButton(
+            icon: Icons.share_outlined,
+            circle: true,
+            shadow: true,
+            background: AppColors.surface.withOpacity(0.95),
+            iconSize: 16,
+          ),
+          const SizedBox(width: 8),
+          HhIconButton(
+            icon: Icons.favorite,
+            color: AppColors.error,
+            circle: true,
+            shadow: true,
+            background: AppColors.surface.withOpacity(0.95),
+            iconSize: 16,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, ProductDetail detail) {
+    final p = detail.card;
+    // Default the selected variant to the first available option once loaded.
+    if (_variant.isEmpty && p.variants.isNotEmpty) {
+      _variant = p.variants.first;
+    }
+    return Stack(
+      children: [
           CustomScrollView(
             slivers: [
               SliverToBoxAdapter(child: _Gallery(product: p)),
@@ -240,91 +339,47 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.md),
-                        Text(
-                          'Premium quality A5 spiral notebook with 200 pages of 70 GSM smooth, ink-friendly paper. Single-line ruling, perforated tear-off edges, and a sturdy spiral binding that lies flat for comfortable writing.',
-                          style: AppTextStyles.bodyMd.copyWith(
-                            fontSize: 14,
-                            height: 1.6,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.lg),
-                        GridView.count(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          crossAxisCount: 2,
-                          crossAxisSpacing: AppSpacing.sm + 2,
-                          mainAxisSpacing: AppSpacing.sm + 2,
-                          childAspectRatio: 3.4,
-                          children: const [
-                            _FeatureChip(label: '200 Pages', icon: Icons.article_outlined),
-                            _FeatureChip(label: '70 GSM Paper', icon: Icons.check_rounded),
-                            _FeatureChip(label: 'A5 Size', icon: Icons.book_outlined),
-                            _FeatureChip(label: 'Spiral Bound', icon: Icons.autorenew_rounded),
-                          ],
-                        ),
+                        _tabContent(detail),
                         const SizedBox(height: AppSpacing.xxl),
-                        Text(
-                          'You May Also Like',
-                          style: AppTextStyles.titleMd.copyWith(
-                              fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
+                        if (detail.relatedProducts.isNotEmpty)
+                          Text(
+                            'You May Also Like',
+                            style: AppTextStyles.titleMd.copyWith(
+                                fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
                       ],
                     ),
                   ),
                 ),
               ),
-              SliverToBoxAdapter(
-                child: SizedBox(
-                  height: 280,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-                    itemCount: 3,
-                    separatorBuilder: (_, __) =>
-                        const SizedBox(width: AppSpacing.md),
-                    itemBuilder: (_, i) => SizedBox(
-                      width: 150,
-                      child: ProductCard(
-                        product: DemoProducts.all[(i + 1) % DemoProducts.all.length],
-                      ),
+              if (detail.relatedProducts.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 280,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+                      itemCount: detail.relatedProducts.length,
+                      separatorBuilder: (_, __) =>
+                          const SizedBox(width: AppSpacing.md),
+                      itemBuilder: (_, i) {
+                        final rp = detail.relatedProducts[i];
+                        return SizedBox(
+                          width: 150,
+                          child: ProductCard(
+                            product: rp,
+                            onTap: () =>
+                                context.push('${AppRoutes.product}/${rp.id}'),
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
-              ),
-              SliverToBoxAdapter(child: const _Reviews()),
+              SliverToBoxAdapter(child: _Reviews(productId: widget.productId)),
               const SliverToBoxAdapter(child: SizedBox(height: 96)),
             ],
-          ),
-          Positioned(
-            top: MediaQuery.paddingOf(context).top + 8,
-            left: AppSpacing.lg,
-            right: AppSpacing.lg,
-            child: Row(
-              children: [
-                HhBackButton(
-                  circle: true,
-                  background: AppColors.surface.withOpacity(0.95),
-                ),
-                const Spacer(),
-                HhIconButton(
-                  icon: Icons.share_outlined,
-                  circle: true,
-                  shadow: true,
-                  background: AppColors.surface.withOpacity(0.95),
-                  iconSize: 16,
-                ),
-                const SizedBox(width: 8),
-                HhIconButton(
-                  icon: Icons.favorite,
-                  color: AppColors.error,
-                  circle: true,
-                  shadow: true,
-                  background: AppColors.surface.withOpacity(0.95),
-                  iconSize: 16,
-                ),
-              ],
-            ),
           ),
           Positioned(
             left: 0,
@@ -347,12 +402,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                         key: const Key('product_detail_add_to_cart_btn'),
                         label: 'Add to Cart',
                         variant: AppButtonVariant.secondary,
-                        onTap: () => showModalBottomSheet(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => AddToCartSheet(product: p),
-                        ),
+                        onTap: () {
+                          final sel = _selectedVariant(detail);
+                          showModalBottomSheet<bool>(
+                            context: context,
+                            isScrollControlled: true,
+                            backgroundColor: Colors.transparent,
+                            builder: (_) => AddToCartSheet(
+                              product: p,
+                              variantId: sel?.id,
+                              variantLabel: sel?.name ??
+                                  (_variant.isNotEmpty ? _variant : null),
+                              unitPrice: sel?.salePrice,
+                              initialQty: _qty,
+                            ),
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
@@ -360,7 +425,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       child: AppButton(
                         key: const Key('product_detail_buy_now_btn'),
                         label: 'Buy Now',
-                        onTap: () => context.push(AppRoutes.addressSelect),
+                        isLoading: _isBuying,
+                        onTap: () => _buyNow(detail),
                       ),
                     ),
                   ],
@@ -369,7 +435,89 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           ),
         ],
-      ),
+      );
+  }
+
+  /// Description / Specifications tab body, driven by [ProductDetail].
+  Widget _tabContent(ProductDetail detail) {
+    if (_activeTab == 'Specifications') {
+      if (detail.specifications.isEmpty) {
+        return Text(
+          'No specifications available for this product.',
+          style: AppTextStyles.bodyMd.copyWith(fontSize: 14, height: 1.6),
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final spec in detail.specifications)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 120,
+                    child: Text(
+                      spec.key,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontSize: 13,
+                        color: AppColors.textTertiary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Text(
+                      spec.value,
+                      style: AppTextStyles.bodyMd.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      );
+    }
+
+    // Description tab: description text + feature chips (if any).
+    final featureIcons = <IconData>[
+      Icons.check_rounded,
+      Icons.article_outlined,
+      Icons.book_outlined,
+      Icons.autorenew_rounded,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          detail.description?.trim().isNotEmpty == true
+              ? detail.description!
+              : 'No description available for this product.',
+          style: AppTextStyles.bodyMd.copyWith(fontSize: 14, height: 1.6),
+        ),
+        if (detail.features.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: AppSpacing.sm + 2,
+            mainAxisSpacing: AppSpacing.sm + 2,
+            childAspectRatio: 3.4,
+            children: [
+              for (var i = 0; i < detail.features.length; i++)
+                _FeatureChip(
+                  label: detail.features[i],
+                  icon: featureIcons[i % featureIcons.length],
+                ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 }
@@ -540,18 +688,22 @@ class _FeatureChip extends StatelessWidget {
   }
 }
 
-class _Reviews extends StatelessWidget {
-  const _Reviews();
+class _Reviews extends ConsumerWidget {
+  final String productId;
+  const _Reviews({required this.productId});
 
-  static const _reviews = [
-    ('Riya M.', 5, '12 May 2026',
-        "Excellent quality! Paper is smooth and pens don't bleed through. Will buy again."),
-    ('Aman S.', 4, '8 May 2026',
-        'Good notebook for the price. Spiral binding is sturdy.'),
-  ];
+  String _fmtDate(DateTime? d) {
+    if (d == null) return '';
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+    return '${d.day} ${months[d.month - 1]} ${d.year}';
+  }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reviewsAsync = ref.watch(productReviewsProvider(productId));
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, AppSpacing.md),
@@ -562,81 +714,125 @@ class _Reviews extends StatelessWidget {
               style: AppTextStyles.titleMd
                   .copyWith(fontSize: 16, fontWeight: FontWeight.w600)),
           const SizedBox(height: AppSpacing.md),
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md + 2),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
+          reviewsAsync.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.all(AppSpacing.lg),
+              child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary)),
             ),
-            child: Row(
-              children: [
-                Column(
-                  children: [
-                    Text('4.2',
-                        style: AppTextStyles.displayMd
-                            .copyWith(fontSize: 28, letterSpacing: -0.5)),
-                    const _Stars(rating: 4),
-                    const SizedBox(height: 2),
-                    Text('124 reviews',
-                        style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
+            error: (_, __) => Text(
+              'Could not load reviews right now.',
+              style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+            ),
+            data: (page) {
+              if (page.total == 0 && page.items.isEmpty) {
+                return Text(
+                  'No reviews yet. Be the first to review this product.',
+                  style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _summary(page),
+                  const SizedBox(height: AppSpacing.md),
+                  for (final r in page.items) ...[
+                    _ReviewItem(
+                      name: r.authorName,
+                      rating: r.rating,
+                      date: _fmtDate(r.createdAt),
+                      text: r.body ?? r.title ?? '',
+                      verified: r.verifiedBuyer,
+                    ),
+                    const Divider(color: Color(0xFFEFEEEA), height: 1),
                   ],
-                ),
-                const SizedBox(width: AppSpacing.lg),
-                Expanded(
-                  child: Column(
-                    children: [
-                      for (var s = 5; s >= 1; s--)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            children: [
-                              SizedBox(width: 10, child: Text('$s', style: AppTextStyles.bodySm.copyWith(fontSize: 11))),
-                              const Icon(Icons.star_rounded, size: 12, color: AppColors.accent),
-                              const SizedBox(width: 6),
-                              Expanded(
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _summary(ReviewsPage page) {
+    final total = page.total;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          Column(
+            children: [
+              Text(page.averageRating.toStringAsFixed(1),
+                  style: AppTextStyles.displayMd
+                      .copyWith(fontSize: 28, letterSpacing: -0.5)),
+              _Stars(rating: page.averageRating.roundToDouble()),
+              const SizedBox(height: 2),
+              Text('$total reviews',
+                  style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.lg),
+          Expanded(
+            child: Column(
+              children: [
+                for (var s = 5; s >= 1; s--)
+                  Builder(builder: (_) {
+                    final count = page.ratingBreakdown[s] ?? 0;
+                    final frac = total > 0 ? count / total : 0.0;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                              width: 10,
+                              child: Text('$s',
+                                  style: AppTextStyles.bodySm
+                                      .copyWith(fontSize: 11))),
+                          const Icon(Icons.star_rounded,
+                              size: 12, color: AppColors.accent),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Container(
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: AppColors.divider,
+                                borderRadius:
+                                    BorderRadius.circular(AppRadius.full),
+                              ),
+                              child: FractionallySizedBox(
+                                alignment: Alignment.centerLeft,
+                                widthFactor: frac.clamp(0.0, 1.0),
                                 child: Container(
-                                  height: 5,
                                   decoration: BoxDecoration(
-                                    color: AppColors.divider,
-                                    borderRadius: BorderRadius.circular(AppRadius.full),
-                                  ),
-                                  child: FractionallySizedBox(
-                                    alignment: Alignment.centerLeft,
-                                    widthFactor:
-                                        [0.68, 0.22, 0.06, 0.02, 0.02][5 - s],
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: AppColors.accent,
-                                        borderRadius:
-                                            BorderRadius.circular(AppRadius.full),
-                                      ),
-                                    ),
+                                    color: AppColors.accent,
+                                    borderRadius:
+                                        BorderRadius.circular(AppRadius.full),
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 6),
-                              SizedBox(
-                                width: 28,
-                                child: Text(
-                                  '${([68, 22, 6, 2, 2][5 - s])}%',
-                                  style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                                  textAlign: TextAlign.end,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
+                          const SizedBox(width: 6),
+                          SizedBox(
+                            width: 28,
+                            child: Text(
+                              '${(frac * 100).round()}%',
+                              style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                              textAlign: TextAlign.end,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          for (final r in _reviews) ...[
-            _ReviewItem(name: r.$1, rating: r.$2, date: r.$3, text: r.$4),
-            const Divider(color: Color(0xFFEFEEEA), height: 1),
-          ],
         ],
       ),
     );
@@ -648,11 +844,13 @@ class _ReviewItem extends StatelessWidget {
   final int rating;
   final String date;
   final String text;
+  final bool verified;
   const _ReviewItem({
     required this.name,
     required this.rating,
     required this.date,
     required this.text,
+    this.verified = false,
   });
 
   @override
@@ -673,7 +871,7 @@ class _ReviewItem extends StatelessWidget {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  name[0],
+                  name.isNotEmpty ? name[0].toUpperCase() : '?',
                   style: AppTextStyles.labelMd.copyWith(
                     color: AppColors.textOnPrimary,
                     fontWeight: FontWeight.w600,
@@ -689,18 +887,21 @@ class _ReviewItem extends StatelessWidget {
                           fontSize: 13, fontWeight: FontWeight.w600)),
                   Row(
                     children: [
-                      Text(date,
-                          style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-                      Text(' · ',
-                          style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
-                      Text(
-                        '✓ Verified Purchase',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 11,
-                          color: AppColors.success,
-                          fontWeight: FontWeight.w500,
+                      if (date.isNotEmpty)
+                        Text(date,
+                            style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                      if (date.isNotEmpty && verified)
+                        Text(' · ',
+                            style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                      if (verified)
+                        Text(
+                          '✓ Verified Purchase',
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 11,
+                            color: AppColors.success,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ],

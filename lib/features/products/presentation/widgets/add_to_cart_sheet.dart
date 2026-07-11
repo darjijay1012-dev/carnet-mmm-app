@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/models/product.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -6,25 +7,87 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_stepper.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 
-class AddToCartSheet extends StatefulWidget {
+/// Bottom sheet for adding a product to the cart. The variant (if any) is
+/// chosen on the product-detail screen and passed in here; this sheet only
+/// confirms the quantity and performs the real add (server cart when signed
+/// in, local Hive guest cart otherwise).
+class AddToCartSheet extends ConsumerStatefulWidget {
   final Product product;
-  const AddToCartSheet({super.key, required this.product});
+  final String? variantId;
+  final String? variantLabel;
+  final num? unitPrice;
+  final int initialQty;
+
+  const AddToCartSheet({
+    super.key,
+    required this.product,
+    this.variantId,
+    this.variantLabel,
+    this.unitPrice,
+    this.initialQty = 1,
+  });
 
   @override
-  State<AddToCartSheet> createState() => _AddToCartSheetState();
+  ConsumerState<AddToCartSheet> createState() => _AddToCartSheetState();
 }
 
-class _AddToCartSheetState extends State<AddToCartSheet> {
-  String _size = 'A5';
-  int _qty = 2;
+class _AddToCartSheetState extends ConsumerState<AddToCartSheet> {
+  late int _qty = widget.initialQty.clamp(1, _maxQty);
+  bool _isAdding = false;
+
+  num get _unitPrice => widget.unitPrice ?? widget.product.salePrice;
+
+  int get _maxQty => widget.product.stock > 0 ? widget.product.stock : 1;
+
+  Future<void> _add() async {
+    if (_isAdding) return;
+    setState(() => _isAdding = true);
+    final res = await ref.read(cartProvider.notifier).addProduct(
+          widget.product,
+          variantId: widget.variantId,
+          variantLabel: widget.variantLabel,
+          unitPrice: widget.unitPrice,
+          qty: _qty,
+        );
+    if (!mounted) return;
+    setState(() => _isAdding = false);
+    res.fold(
+      (failure) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              failure.message,
+              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+            ),
+          ));
+      },
+      (_) {
+        Navigator.of(context).pop(true);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              '${widget.product.name} added to cart',
+              style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+            ),
+          ));
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final outOfStock = p.stock <= 0;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -55,6 +118,7 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                   label: p.imageLabel,
                   variant: p.imageVariant,
                   assetPath: p.assetPath,
+                  imageUrl: p.imageUrl,
                   width: 72,
                   height: 72,
                   labelFontSize: 8,
@@ -76,9 +140,14 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                       Text(p.name,
                           style: AppTextStyles.labelMd.copyWith(
                               fontSize: 14, height: 1.3)),
+                      if (widget.variantLabel != null) ...[
+                        const SizedBox(height: 2),
+                        Text(widget.variantLabel!,
+                            style: AppTextStyles.bodySm.copyWith(fontSize: 12)),
+                      ],
                       const SizedBox(height: 4),
                       Text(
-                        CurrencyFormatter.format(p.salePrice),
+                        CurrencyFormatter.format(_unitPrice),
                         style: AppTextStyles.priceMd,
                       ),
                     ],
@@ -89,30 +158,6 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
             const SizedBox(height: AppSpacing.md),
             const Divider(),
             const SizedBox(height: AppSpacing.md),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Select Size',
-                  style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
-            ),
-            const SizedBox(height: AppSpacing.sm + 2),
-            Row(
-              children: [
-                for (final s in ['A4', 'A5', 'A6'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: HhChip(
-                      label: s,
-                      variant: _size == s
-                          ? HhChipVariant.active
-                          : HhChipVariant.outline,
-                      height: 36,
-                      onTap: () => setState(() => _size = s),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
             Row(
               children: [
                 Column(
@@ -122,16 +167,22 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
                         style: AppTextStyles.labelMd.copyWith(
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text('${p.stock} in stock',
-                        style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                    Text(
+                      outOfStock ? 'Out of stock' : '${p.stock} in stock',
+                      style: AppTextStyles.bodySm.copyWith(
+                        fontSize: 11,
+                        color: outOfStock ? AppColors.error : null,
+                      ),
+                    ),
                   ],
                 ),
                 const Spacer(),
                 HhStepper(
                   value: _qty,
-                  onIncrement: () => setState(() => _qty++),
+                  onIncrement: () =>
+                      setState(() => _qty = (_qty + 1).clamp(1, _maxQty)),
                   onDecrement: () =>
-                      setState(() => _qty = (_qty - 1).clamp(1, 99)),
+                      setState(() => _qty = (_qty - 1).clamp(1, _maxQty)),
                 ),
               ],
             ),
@@ -143,11 +194,10 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
               textBaseline: TextBaseline.alphabetic,
               children: [
                 Text('Total',
-                    style:
-                        AppTextStyles.bodyMd.copyWith(fontSize: 14)),
+                    style: AppTextStyles.bodyMd.copyWith(fontSize: 14)),
                 const Spacer(),
                 Text(
-                  CurrencyFormatter.format(p.salePrice * _qty),
+                  CurrencyFormatter.format(_unitPrice * _qty),
                   style: AppTextStyles.displayMd
                       .copyWith(fontSize: 22, letterSpacing: -0.5),
                 ),
@@ -155,8 +205,10 @@ class _AddToCartSheetState extends State<AddToCartSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
             AppButton(
+              key: const Key('add_to_cart_sheet_confirm_btn'),
               label: 'Add to Cart',
-              onTap: () => Navigator.of(context).pop(),
+              isLoading: _isAdding,
+              onTap: outOfStock ? null : _add,
             ),
             const SizedBox(height: AppSpacing.sm),
             AppButton(

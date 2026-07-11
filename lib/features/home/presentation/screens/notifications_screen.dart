@@ -41,9 +41,12 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
+        leading: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Semantics(
+            label: 'Back',
+            child: HhBackButton(key: const Key('notifications_backButton')),
+          ),
         ),
         title: Text('Notifications', style: AppTextStyles.titleLg),
         actions: [

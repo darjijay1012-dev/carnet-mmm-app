@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
@@ -8,29 +9,39 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_category_tile.dart';
 import '../../../../core/widgets/hh_chip.dart';
+import '../../../categories/presentation/providers/categories_providers.dart';
+import '../../../categories/presentation/screens/categories_screen.dart'
+    show categoryIcon, categoryTint, openCategory;
+import '../../data/search_repository.dart';
 
-class SearchScreen extends StatelessWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
-  static const _recent = [
-    'Classmate notebook',
-    'Geometry box',
-    'A4 paper',
-    'Stapler'
-  ];
-  static const _trending = [
-    'Classmate Notebook',
-    'Geometry Box',
-    'A4 Paper',
-    'Stapler',
-    'Sketch Pens',
-    'Registers',
-    'Ball Pen Set',
-    'Copier Paper',
-  ];
+  @override
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
+}
+
+class _SearchScreenState extends ConsumerState<SearchScreen> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _runSearch(String term) {
+    final q = term.trim();
+    if (q.isEmpty) return;
+    context.push('${AppRoutes.searchResults}?q=${Uri.encodeQueryComponent(q)}');
+  }
 
   @override
   Widget build(BuildContext context) {
+    final recent = ref.watch(recentSearchesProvider).valueOrNull ?? const [];
+    final trending = ref.watch(trendingSearchesProvider).valueOrNull ?? const [];
+    final categories =
+        ref.watch(categoriesListProvider).valueOrNull ?? const [];
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -42,24 +53,25 @@ class SearchScreen extends StatelessWidget {
               decoration: const BoxDecoration(
                 color: AppColors.surface,
                 border: Border(
-                    bottom:
-                        BorderSide(color: AppColors.divider, width: 1)),
+                    bottom: BorderSide(color: AppColors.divider, width: 1)),
               ),
               child: Row(
                 children: [
-                  const HhBackButton(),
+                  Semantics(
+                    label: 'Back',
+                    child: HhBackButton(key: const Key('search_backButton')),
+                  ),
                   const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: Container(
                       height: 44,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md),
+                      padding:
+                          const EdgeInsets.symmetric(horizontal: AppSpacing.md),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
                         border:
                             Border.all(color: AppColors.primary, width: 1.5),
-                        borderRadius:
-                            BorderRadius.circular(AppRadius.md),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
                       ),
                       child: Row(
                         children: [
@@ -69,20 +81,25 @@ class SearchScreen extends StatelessWidget {
                           Expanded(
                             child: TextField(
                               key: const Key('search_input_field'),
+                              controller: _controller,
                               autofocus: true,
-                              style: AppTextStyles.bodyLg.copyWith(fontSize: 15),
+                              textInputAction: TextInputAction.search,
+                              style:
+                                  AppTextStyles.bodyLg.copyWith(fontSize: 15),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
                                 isCollapsed: true,
                                 contentPadding: EdgeInsets.zero,
                                 hintText: 'Search notebooks, pens, paper...',
                               ),
-                              onSubmitted: (_) =>
-                                  context.push(AppRoutes.searchResults),
+                              onSubmitted: _runSearch,
                             ),
                           ),
-                          const Icon(Icons.close_rounded,
-                              size: 16, color: AppColors.textTertiary),
+                          GestureDetector(
+                            onTap: () => _controller.clear(),
+                            child: const Icon(Icons.close_rounded,
+                                size: 16, color: AppColors.textTertiary),
+                          ),
                         ],
                       ),
                     ),
@@ -92,114 +109,106 @@ class SearchScreen extends StatelessWidget {
             ),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(0, AppSpacing.xl, 0, 10),
-                    child: Row(
-                      children: [
-                        Text('Recent Searches',
-                            style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 13,
-                                color: AppColors.textSecondary,
-                                fontWeight: FontWeight.w600)),
-                        const Spacer(),
-                        Text('Clear All',
+                  if (recent.isNotEmpty) ...[
+                    Padding(
+                      padding:
+                          const EdgeInsets.fromLTRB(0, AppSpacing.xl, 0, 10),
+                      child: Row(
+                        children: [
+                          Text('Recent Searches',
+                              style: AppTextStyles.labelMd.copyWith(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w600)),
+                          const Spacer(),
+                          GestureDetector(
                             key: const Key('search_clear_all_btn'),
-                            style: AppTextStyles.labelMd.copyWith(
-                                color: AppColors.accent,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500)),
+                            onTap: () =>
+                                ref.read(recentSearchesProvider.notifier).clear(),
+                            child: Text('Clear All',
+                                style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.accent,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (var ri = 0; ri < recent.length; ri++)
+                          HhChip(
+                            key: Key('search_recent_${ri}_chip'),
+                            label: recent[ri],
+                            variant: HhChipVariant.outline,
+                            height: 30,
+                            leadingIcon: Icons.history_rounded,
+                            onTap: () => _runSearch(recent[ri]),
+                          ),
                       ],
                     ),
-                  ),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (var ri = 0; ri < _recent.length; ri++)
-                        HhChip(
-                          key: Key('search_recent_${ri}_chip'),
-                          label: _recent[ri],
-                          variant: HhChipVariant.outline,
-                          height: 30,
-                          leadingIcon: Icons.history_rounded,
-                          trailing: const Text('×',
-                              style: TextStyle(
-                                  color: AppColors.textTertiary, fontSize: 14)),
-                          onTap: () => context.push(AppRoutes.searchResults),
-                        ),
-                    ],
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.fromLTRB(0, AppSpacing.xxl, 0, 10),
-                    child: Text('Trending Now 🔥',
-                        style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                  Wrap(
-                    spacing: AppSpacing.sm,
-                    runSpacing: AppSpacing.sm,
-                    children: [
-                      for (var ti = 0; ti < _trending.length; ti++)
-                        HhChip(
-                          key: Key('search_trending_${ti}_chip'),
-                          label: _trending[ti],
-                          variant: HhChipVariant.outline,
-                          height: 30,
-                          leadingIcon: Icons.local_fire_department_rounded,
-                          onTap: () => context.push(AppRoutes.searchResults),
-                        ),
-                    ],
-                  ),
-                  Padding(
-                    padding:
-                        const EdgeInsets.fromLTRB(0, AppSpacing.xxl, 0, 10),
-                    child: Text('Popular Categories',
-                        style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13,
-                            color: AppColors.textSecondary,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                  GridView.count(
-                    crossAxisCount: 4,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 0.78,
-                    children: [
-                      HhCategoryChip(
-                        key: const Key('search_category_0_chip'),
-                        label: 'School',
-                        icon: Icons.book_outlined,
-                        tint: AppColors.tintCream,
-                        size: 60,
-                      ),
-                      HhCategoryChip(
-                        key: const Key('search_category_1_chip'),
-                        label: 'Office',
-                        icon: Icons.description_outlined,
-                        tint: AppColors.tintSky,
-                        size: 60,
-                      ),
-                      HhCategoryChip(
-                        key: const Key('search_category_2_chip'),
-                        label: 'Art',
-                        icon: Icons.palette_outlined,
-                        tint: AppColors.tintRose,
-                        size: 60,
-                      ),
-                      HhCategoryChip(
-                        key: const Key('search_category_3_chip'),
-                        label: 'Writing',
-                        icon: Icons.edit_outlined,
-                        tint: AppColors.tintMint,
-                        size: 60,
-                      ),
-                    ],
-                  ),
+                  ],
+                  if (trending.isNotEmpty) ...[
+                    Padding(
+                      padding:
+                          const EdgeInsets.fromLTRB(0, AppSpacing.xxl, 0, 10),
+                      child: Text('Trending Now 🔥',
+                          style: AppTextStyles.labelMd.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                    Wrap(
+                      spacing: AppSpacing.sm,
+                      runSpacing: AppSpacing.sm,
+                      children: [
+                        for (var ti = 0; ti < trending.length; ti++)
+                          HhChip(
+                            key: Key('search_trending_${ti}_chip'),
+                            label: trending[ti],
+                            variant: HhChipVariant.outline,
+                            height: 30,
+                            leadingIcon: Icons.local_fire_department_rounded,
+                            onTap: () => _runSearch(trending[ti]),
+                          ),
+                      ],
+                    ),
+                  ],
+                  if (categories.isNotEmpty) ...[
+                    Padding(
+                      padding:
+                          const EdgeInsets.fromLTRB(0, AppSpacing.xxl, 0, 10),
+                      child: Text('Popular Categories',
+                          style: AppTextStyles.labelMd.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w600)),
+                    ),
+                    GridView.count(
+                      crossAxisCount: 4,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      childAspectRatio: 0.78,
+                      children: [
+                        for (var ci = 0;
+                            ci < (categories.length > 8 ? 8 : categories.length);
+                            ci++)
+                          HhCategoryChip(
+                            key: Key('search_category_${ci}_chip'),
+                            label: categories[ci].name,
+                            icon: categoryIcon(categories[ci].name),
+                            tint: categoryTint(categories[ci].tint, ci),
+                            size: 60,
+                            onTap: () => openCategory(context, categories[ci]),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: AppSpacing.lg),
                 ],
               ),

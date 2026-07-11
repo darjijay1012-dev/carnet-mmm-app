@@ -71,6 +71,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
           width: 48,
           height: 56,
           child: TextField(
+            key: Key('auth_otpDigitField$i'),
             controller: _controllers[i],
             focusNode: _focusNodes[i],
             textAlign: TextAlign.center,

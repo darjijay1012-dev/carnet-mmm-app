@@ -30,6 +30,7 @@ class PhoneInputField extends StatelessWidget {
           ),
         ),
         TextFormField(
+          key: const Key('auth_phoneInput'),
           controller: controller,
           keyboardType: TextInputType.phone,
           textInputAction: TextInputAction.done,

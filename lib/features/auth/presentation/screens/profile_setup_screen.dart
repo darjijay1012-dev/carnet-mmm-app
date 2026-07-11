@@ -87,7 +87,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        HhBackButton(),
+                        Semantics(
+                          label: 'Back',
+                          child: HhBackButton(key: const Key('auth_profileSetupBackButton')),
+                        ),
                       ],
                     ),
                   ),

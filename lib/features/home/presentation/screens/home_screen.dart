@@ -14,10 +14,17 @@ import '../../../../core/widgets/hh_category_tile.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/carnet_wordmark.dart';
 import '../../../../core/widgets/hh_section_header.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/product_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../../categories/domain/category_models.dart';
+import '../../../categories/presentation/providers/categories_providers.dart';
+import '../../../categories/presentation/screens/categories_screen.dart'
+    show categoryIcon, categoryTint, openCategory;
+import '../../../products/domain/product_models.dart';
+import '../../../products/presentation/providers/products_providers.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -30,35 +37,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final Set<String> _wishlist = <String>{};
   bool _authIntentHandled = false;
 
-  static const List<_CategoryData> _categories = [
-    _CategoryData('School', Icons.book_outlined, AppColors.tintCream),
-    _CategoryData('Office', Icons.description_outlined, AppColors.tintSky),
-    _CategoryData('Pens & Pencils', Icons.edit_outlined, AppColors.tintMint),
-    _CategoryData('Art & Craft', Icons.palette_outlined, AppColors.tintRose),
-    _CategoryData('Computer', Icons.memory_rounded, AppColors.tintLilac),
-    _CategoryData('Diaries', Icons.menu_book_outlined, AppColors.tintPeach),
-    _CategoryData('Gifting', Icons.card_giftcard_rounded, AppColors.tintSand),
-    _CategoryData('Bulk', Icons.inventory_2_outlined, AppColors.tintSage),
-  ];
-
   void _toggle(String id) {
     setState(() {
       _wishlist.contains(id) ? _wishlist.remove(id) : _wishlist.add(id);
     });
   }
 
-  void _onAdd(Product p) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        backgroundColor: AppColors.primary,
-        behavior: SnackBarBehavior.floating,
-        content: Text(
-          '${p.brand} added to cart',
-          style: AppTextStyles.bodyMd
-              .copyWith(color: AppColors.textOnPrimary),
-        ),
-      ));
+  Future<void> _onAdd(Product p) async {
+    final res = await ref.read(cartProvider.notifier).addProduct(p);
+    if (!mounted) return;
+    res.fold(
+      (failure) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            failure.message,
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+          ),
+        )),
+      (_) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(
+          backgroundColor: AppColors.primary,
+          behavior: SnackBarBehavior.floating,
+          content: Text(
+            '${p.name} added to cart',
+            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+          ),
+        )),
+    );
   }
 
   /// Inspects `?authRequired=<route>` on the current location; if present and
@@ -88,6 +97,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _maybeHandleAuthIntent();
     final cartCount = ref.watch(cartItemCountProvider);
     final isAuthed = ref.watch(authProvider).isAuthenticated;
+    final collections = ref.watch(homeCollectionsProvider);
+    final loadingCollections = collections.isLoading;
+    final bestSellers = _collection(collections, 'best_sellers', 0);
+    final newArrivals = _collection(collections, 'new_arrivals', 1);
+    final specialOffers = _collection(collections, 'back_to_school', 2);
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -109,24 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             SliverToBoxAdapter(
-              child: SizedBox(
-                height: 110,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg),
-                  itemCount: _categories.length,
-                  separatorBuilder: (_, __) =>
-                      const SizedBox(width: AppSpacing.md),
-                  itemBuilder: (_, i) => HhCategoryChip(
-                    key: Key('home_category_${i}_chip'),
-                    label: _categories[i].label,
-                    icon: _categories[i].icon,
-                    tint: _categories[i].tint,
-                    onTap: () => context.push(AppRoutes.subCategory),
-                  ),
-                ),
-              ),
+              child: _CategoryRail(categories: ref.watch(categoriesListProvider)),
             ),
             SliverToBoxAdapter(
               child: HhSectionHeader(
@@ -136,7 +133,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onAction: () => context.push(AppRoutes.productListing),
               ),
             ),
-            SliverToBoxAdapter(child: _hSellerRow(0)),
+            SliverToBoxAdapter(
+              child: _productRow(bestSellers, loadingCollections),
+            ),
             SliverToBoxAdapter(
               child: HhSectionHeader(
                 key: const Key('home_new_arrivals_view_all_btn'),
@@ -145,7 +144,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onAction: () => context.push(AppRoutes.productListing),
               ),
             ),
-            SliverToBoxAdapter(child: _hSellerRow(4)),
+            SliverToBoxAdapter(
+              child: _productRow(newArrivals, loadingCollections),
+            ),
             const SliverToBoxAdapter(child: _BulkBanner()),
             SliverToBoxAdapter(
               child: HhSectionHeader(
@@ -167,8 +168,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
                 delegate: SliverChildBuilderDelegate(
                   (_, i) {
-                    final p = DemoProducts.all.skip(2).toList()[i % 4];
+                    if (loadingCollections && specialOffers.isEmpty) {
+                      return const HhShimmerBox(
+                        height: double.infinity,
+                        borderRadius:
+                            BorderRadius.all(Radius.circular(AppRadius.lg)),
+                      );
+                    }
+                    final p = specialOffers[i];
                     return ProductCard(
+                      key: ValueKey('home_productCard_${p.id}'),
                       product: p,
                       isWishlisted: _wishlist.contains(p.id),
                       onToggleWishlist: () => _toggle(p.id),
@@ -177,7 +186,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           context.push('${AppRoutes.product}/${p.id}'),
                     );
                   },
-                  childCount: 4,
+                  childCount: loadingCollections && specialOffers.isEmpty
+                      ? 4
+                      : specialOffers.length,
                 ),
               ),
             ),
@@ -187,19 +198,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _hSellerRow(int startIndex) {
+  /// Products for collection [key]; falls back to the collection at [index]
+  /// (keeps rows populated if the backend keys differ), else empty.
+  List<Product> _collection(
+    AsyncValue<List<ProductCollection>> value,
+    String key,
+    int index,
+  ) {
+    final list = value.valueOrNull;
+    if (list == null) return const [];
+    for (final c in list) {
+      if (c.key == key) return c.products;
+    }
+    return index < list.length ? list[index].products : const [];
+  }
+
+  Widget _productRow(List<Product> products, bool loading) {
+    if (loading && products.isEmpty) {
+      return SizedBox(
+        height: 286,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          itemCount: 3,
+          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+          itemBuilder: (_, __) => const SizedBox(
+            width: 160,
+            child: HhShimmerBox(
+              height: double.infinity,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+            ),
+          ),
+        ),
+      );
+    }
+    if (products.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 286,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        itemCount: 4,
+        itemCount: products.length,
         separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
         itemBuilder: (_, i) {
-          final p = DemoProducts.all[(startIndex + i) % DemoProducts.all.length];
+          final p = products[i];
           return SizedBox(
             width: 160,
             child: ProductCard(
+              key: ValueKey('home_productCard_${p.id}'),
               product: p,
               isWishlisted: _wishlist.contains(p.id),
               onToggleWishlist: () => _toggle(p.id),
@@ -213,11 +259,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 }
 
-class _CategoryData {
-  final String label;
-  final IconData icon;
-  final Color tint;
-  const _CategoryData(this.label, this.icon, this.tint);
+/// Horizontal "Shop by Category" rail, driven by the live `/categories` feed.
+/// Shows shimmer chips while loading and simply collapses on error/empty so the
+/// rest of the home feed still renders.
+class _CategoryRail extends StatelessWidget {
+  final AsyncValue<List<CategoryItem>> categories;
+  const _CategoryRail({required this.categories});
+
+  @override
+  Widget build(BuildContext context) {
+    final cats = categories.valueOrNull ?? const <CategoryItem>[];
+    if (categories.isLoading && cats.isEmpty) {
+      return SizedBox(
+        height: 110,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          itemCount: 6,
+          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+          itemBuilder: (_, __) => const SizedBox(
+            width: 72,
+            child: HhShimmerBox(
+              height: double.infinity,
+              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+            ),
+          ),
+        ),
+      );
+    }
+    if (cats.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      height: 110,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        itemCount: cats.length,
+        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+        itemBuilder: (_, i) {
+          final c = cats[i];
+          return HhCategoryChip(
+            key: Key('home_category_${i}_chip'),
+            label: c.name,
+            icon: categoryIcon(c.name),
+            tint: categoryTint(c.tint, i),
+            onTap: () => openCategory(context, c),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _TopBarDelegate extends SliverPersistentHeaderDelegate {
@@ -243,58 +333,41 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
             // navy on the light app bar. 28sp / 14sp per brand spec.
             const CarnetWordmark(size: 28, color: AppColors.primary),
             const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.primarySurface,
-                borderRadius: BorderRadius.circular(AppRadius.full),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 13, color: AppColors.primary),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Godhra',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 11.5,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const Icon(Icons.expand_more_rounded,
-                      size: 13, color: AppColors.primary),
-                ],
+            Semantics(
+              label: 'Profile',
+              child: HhIconButton(
+                key: const Key('home_profile_icon_btn'),
+                icon: isAuthed ? Icons.person : Icons.person_outline,
+                onTap: () async {
+                  if (isAuthed) {
+                    context.go(AppRoutes.profile);
+                    return;
+                  }
+                  await AuthInterceptSheet.show(
+                    context,
+                    heading: 'Sign in to view your profile',
+                  );
+                },
               ),
             ),
-            const SizedBox(width: AppSpacing.xs),
-            HhIconButton(
-              key: const Key('home_profile_icon_btn'),
-              icon: isAuthed ? Icons.person : Icons.person_outline,
-              onTap: () async {
-                if (isAuthed) {
-                  context.go(AppRoutes.profile);
-                  return;
-                }
-                await AuthInterceptSheet.show(
-                  context,
-                  heading: 'Sign in to view your profile',
-                );
-              },
-            ),
-            HhIconButton(
-              key: const Key('home_notifications_btn'),
-              icon: Icons.notifications_none_rounded,
-              onTap: () => context.push(AppRoutes.notifications),
+            Semantics(
+              label: 'Notifications',
+              child: HhIconButton(
+                key: const Key('home_notifications_btn'),
+                icon: Icons.notifications_none_rounded,
+                onTap: () => context.push(AppRoutes.notifications),
+              ),
             ),
             Stack(
               clipBehavior: Clip.none,
               children: [
-                HhIconButton(
-                  key: const Key('home_cart_icon_btn'),
-                  icon: Icons.shopping_cart_outlined,
-                  onTap: () => context.go(AppRoutes.cart),
+                Semantics(
+                  label: 'Cart',
+                  child: HhIconButton(
+                    key: const Key('home_cart_icon_btn'),
+                    icon: Icons.shopping_cart_outlined,
+                    onTap: () => context.go(AppRoutes.cart),
+                  ),
                 ),
                 if (cartCount > 0)
                   Positioned(

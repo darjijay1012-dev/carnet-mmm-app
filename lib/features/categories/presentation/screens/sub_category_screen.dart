@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/models/product.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../products/presentation/providers/products_providers.dart';
 
-class SubCategoryScreen extends StatefulWidget {
+class SubCategoryScreen extends ConsumerStatefulWidget {
   const SubCategoryScreen({super.key});
   @override
-  State<SubCategoryScreen> createState() => _SubCategoryScreenState();
+  ConsumerState<SubCategoryScreen> createState() => _SubCategoryScreenState();
 }
 
-class _SubCategoryScreenState extends State<SubCategoryScreen> {
-  String _active = 'Notebooks';
+class _SubCategoryScreenState extends ConsumerState<SubCategoryScreen> {
+  String _active = 'All';
   static const _tabs = [
     'All',
     'Notebooks',
@@ -27,6 +29,10 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
   ];
   @override
   Widget build(BuildContext context) {
+    final provider = productListControllerProvider(
+      subcategory: _active == 'All' ? null : _active,
+    );
+    final state = ref.watch(provider);
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -93,11 +99,12 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '78',
+                        text:
+                            '${state.valueOrNull?.items.length ?? 0}${(state.valueOrNull?.hasMore ?? false) ? '+' : ''}',
                         style: AppTextStyles.labelLg.copyWith(fontSize: 13),
                       ),
                       TextSpan(
-                        text: ' Notebooks',
+                        text: ' ${_active == 'All' ? 'Products' : _active}',
                         style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
                       ),
                     ],
@@ -125,33 +132,59 @@ class _SubCategoryScreenState extends State<SubCategoryScreen> {
             ),
           ),
           Expanded(
-            child: GridView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.sm,
-                AppSpacing.lg,
-                AppSpacing.lg,
+            child: AsyncStateView<ProductListState>(
+              value: state,
+              onRetry: () => ref.invalidate(provider),
+              isEmpty: (s) => s.items.isEmpty,
+              emptyIcon: Icons.inventory_2_outlined,
+              emptyTitle: 'No products found',
+              emptyMessage:
+                  'No products in ${_active == 'All' ? 'this category' : _active} yet.',
+              loading: (_) => _gridSkeleton(),
+              data: (s) => GridView.builder(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  AppSpacing.sm,
+                  AppSpacing.lg,
+                  AppSpacing.lg,
+                ),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: AppSpacing.md,
+                  mainAxisSpacing: AppSpacing.md,
+                  childAspectRatio: 0.62,
+                ),
+                itemCount: s.items.length,
+                itemBuilder: (_, i) {
+                  final p = s.items[i];
+                  return ProductCard(
+                    product: p,
+                    onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                  );
+                },
               ),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: AppSpacing.md,
-                mainAxisSpacing: AppSpacing.md,
-                childAspectRatio: 0.62,
-              ),
-              itemCount: DemoProducts.all.length,
-              itemBuilder: (_, i) {
-                final p = DemoProducts.all[i];
-                return ProductCard(
-                  product: p,
-                  onTap: () => context.push('${AppRoutes.product}/${p.id}'),
-                );
-              },
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _gridSkeleton() => GridView.builder(
+        padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.lg),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: AppSpacing.md,
+          mainAxisSpacing: AppSpacing.md,
+          childAspectRatio: 0.62,
+        ),
+        itemCount: 6,
+        itemBuilder: (_, __) => const HhShimmerBox(
+          height: double.infinity,
+          borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+        ),
+      );
 
   void _showFilter(BuildContext context) {
     showModalBottomSheet(
