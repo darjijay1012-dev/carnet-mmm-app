@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Carnet Gold. Tints the small icon and the app name in the notification
+         tray. Kept here (not in Dart) because the OS renders background and
+         terminated-state notifications without running our code. -->
+    <color name="notification_accent">#E8A020</color>
+</resources>

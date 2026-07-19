@@ -109,23 +109,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             circle: true,
             background: AppColors.surface.withOpacity(0.95),
           ),
-          const Spacer(),
-          HhIconButton(
-            icon: Icons.share_outlined,
-            circle: true,
-            shadow: true,
-            background: AppColors.surface.withOpacity(0.95),
-            iconSize: 16,
-          ),
-          const SizedBox(width: 8),
-          HhIconButton(
-            icon: Icons.favorite,
-            color: AppColors.error,
-            circle: true,
-            shadow: true,
-            background: AppColors.surface.withOpacity(0.95),
-            iconSize: 16,
-          ),
         ],
       ),
     );

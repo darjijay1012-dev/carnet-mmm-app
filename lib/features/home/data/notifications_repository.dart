@@ -8,6 +8,10 @@ import '../../../core/network/network_providers.dart';
 
 class AppNotification {
   final String id;
+  /// Backend `NOTIFICATION_TYPES` value. Kept as a raw String, not an enum, so
+  /// a type added on the backend after this build shipped still deserialises —
+  /// see `core/notifications/notification_type.dart`.
+  final String type;
   final String title;
   final String body;
   final String? imageUrl;
@@ -17,6 +21,7 @@ class AppNotification {
 
   const AppNotification({
     required this.id,
+    this.type = '',
     required this.title,
     required this.body,
     this.imageUrl,
@@ -27,6 +32,7 @@ class AppNotification {
 
   factory AppNotification.fromJson(Map<String, dynamic> j) => AppNotification(
         id: (j['id'] ?? j['_id']).toString(),
+        type: j['type']?.toString() ?? '',
         title: j['title']?.toString() ?? '',
         body: j['body']?.toString() ?? '',
         imageUrl: j['imageUrl']?.toString(),
@@ -35,6 +41,17 @@ class AppNotification {
         createdAt: j['createdAt'] != null
             ? DateTime.tryParse(j['createdAt'].toString())
             : null,
+      );
+
+  AppNotification copyWith({bool? read}) => AppNotification(
+        id: id,
+        type: type,
+        title: title,
+        body: body,
+        imageUrl: imageUrl,
+        deepLink: deepLink,
+        read: read ?? this.read,
+        createdAt: createdAt,
       );
 }
 
@@ -97,17 +114,7 @@ class NotificationsNotifier extends AsyncNotifier<List<AppNotification>> {
     final res = await _repo.markRead(id);
     if (res.isRight()) {
       state = AsyncData((state.value ?? const [])
-          .map((n) => n.id == id
-              ? AppNotification(
-                  id: n.id,
-                  title: n.title,
-                  body: n.body,
-                  imageUrl: n.imageUrl,
-                  deepLink: n.deepLink,
-                  read: true,
-                  createdAt: n.createdAt,
-                )
-              : n)
+          .map((n) => n.id == id ? n.copyWith(read: true) : n)
           .toList());
     }
   }

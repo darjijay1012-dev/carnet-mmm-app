@@ -142,7 +142,7 @@ class GuestCartService {
     if (items.isEmpty) return CartData.empty();
     final lines = items
         .map((g) => CartLine(
-              id: '${g.productId}_${g.variantId ?? ''}',
+              id: '${g.productId}|${g.variantId ?? ''}',
               productId: g.productId,
               variantId: g.variantId,
               name: g.name,

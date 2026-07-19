@@ -83,11 +83,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                               key: const Key('search_input_field'),
                               controller: _controller,
                               autofocus: true,
+                              autofillHints: const <String>[],
                               textInputAction: TextInputAction.search,
                               style:
                                   AppTextStyles.bodyLg.copyWith(fontSize: 15),
                               decoration: const InputDecoration(
                                 border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                errorBorder: InputBorder.none,
+                                focusedErrorBorder: InputBorder.none,
+                                filled: false,
                                 isCollapsed: true,
                                 contentPadding: EdgeInsets.zero,
                                 hintText: 'Search notebooks, pens, paper...',

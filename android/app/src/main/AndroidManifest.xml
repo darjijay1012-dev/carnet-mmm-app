@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Android 13+ (API 33) requires an explicit runtime grant before any
+         notification can be shown. Without this the tray stays empty on modern
+         devices even when FCM delivery succeeds. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:label="Carnet"
         android:name="${applicationName}"
@@ -32,6 +36,23 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- FCM presentation defaults.
+             Channel: pushes that arrive while the app is backgrounded/terminated
+             are rendered by the OS, not by our Dart code, so the channel they
+             land on is chosen here. Order updates are the higher-value stream,
+             so they get the default. Offers are routed to `carnet_offers` by
+             setting `android_channel_id` on the FCM payload from the backend.
+             Icon must be a white-on-transparent silhouette — Android masks it. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="carnet_orders" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

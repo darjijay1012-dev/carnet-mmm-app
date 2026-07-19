@@ -30,24 +30,77 @@ class PushService {
   bool _available = false;
   String? _registeredToken;
 
+  /// Why push is unavailable, or null when it is working. Read by debug UI so
+  /// a broken Firebase config is visible on the device instead of only in logs.
+  String? _disabledReason;
+
+  bool get isAvailable => _available;
+  String? get disabledReason => _disabledReason;
+
+  /// Records why push is off and makes it impossible to miss in a debug build.
+  ///
+  /// This used to be a single `debugPrint`, which is why a completely absent
+  /// `google-services.json` looked identical to "the backend didn't send
+  /// anything" for an entire debugging cycle. A misconfigured Firebase must
+  /// never present as a healthy app that simply has no notifications.
+  void _disable(String reason, [Object? error]) {
+    _available = false;
+    _disabledReason = reason;
+    final detail = error == null ? '' : '\n  cause: $error';
+    debugPrint(
+      '╔══════════════════════════════════════════════════════════════\n'
+      '║ PUSH NOTIFICATIONS ARE DISABLED\n'
+      '║ $reason$detail\n'
+      '║ Device push will NOT arrive. The in-app bell still works.\n'
+      '║ Fix: see carnet_mmm_app/PUSH_SETUP.md\n'
+      '╚══════════════════════════════════════════════════════════════',
+    );
+    // Surfaces in the IDE "Errors" pane and in `flutter run` output with a
+    // stack trace, unlike debugPrint which scrolls past unnoticed.
+    assert(() {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error ?? StateError(reason),
+          library: 'PushService',
+          context: ErrorDescription(reason),
+        ),
+      );
+      return true;
+    }());
+  }
+
   /// Initialise Firebase + FCM listeners. Safe to call once at startup.
   Future<void> init() async {
     if (_available) return;
     try {
       await Firebase.initializeApp();
     } catch (e) {
-      debugPrint('PushService: Firebase not configured — push disabled ($e)');
+      _disable(
+        'Firebase.initializeApp() failed — google-services.json / '
+        'GoogleService-Info.plist is missing or does not match the app id.',
+        e,
+      );
       return;
     }
     _available = true;
+    _disabledReason = null;
 
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
     final messaging = FirebaseMessaging.instance;
     try {
-      await messaging.requestPermission(alert: true, badge: true, sound: true);
-    } catch (_) {
-      // permission APIs vary by platform; ignore failures.
+      final settings =
+          await messaging.requestPermission(alert: true, badge: true, sound: true);
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        // Not a misconfiguration — the user said no. Push genuinely won't
+        // arrive, so say so plainly rather than leaving it to guesswork.
+        debugPrint(
+          'PushService: notification permission DENIED by the user. '
+          'Device push will not arrive until it is granted in system settings.',
+        );
+      }
+    } catch (e) {
+      debugPrint('PushService: requestPermission failed ($e)');
     }
 
     // Keep the backend in sync when FCM rotates the token.
@@ -64,11 +117,25 @@ class PushService {
   /// Register (or refresh) the current device token with the backend. Call this
   /// right after a successful sign-in. No-op for guests or when push is off.
   Future<void> syncToken() async {
-    if (!_available) return;
+    if (!_available) {
+      debugPrint(
+        'PushService: syncToken() skipped — push is disabled '
+        '($_disabledReason). No device token will reach the backend, so this '
+        'account will receive nothing.',
+      );
+      return;
+    }
     if (!_ref.read(authProvider).isAuthenticated) return;
     try {
       final token = await FirebaseMessaging.instance.getToken();
-      if (token != null && token.isNotEmpty) await _registerToken(token);
+      if (token == null || token.isEmpty) {
+        debugPrint(
+          'PushService: getToken() returned empty. On Android this usually '
+          'means Google Play Services is unavailable (emulator without Play).',
+        );
+        return;
+      }
+      await _registerToken(token);
     } catch (e) {
       debugPrint('PushService: getToken failed ($e)');
     }

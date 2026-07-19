@@ -12,6 +12,16 @@ class Validators {
     return null;
   }
 
+  static String? name(String? value) {
+    final v = (value ?? '').trim();
+    if (v.isEmpty) return 'Full name is required';
+    if (v.length < 2) return 'Name must be at least 2 characters';
+    if (!RegExp(r"^[A-Za-z][A-Za-z .'-]*$").hasMatch(v)) {
+      return 'Name can only contain letters, spaces, and - . \'';
+    }
+    return null;
+  }
+
   static String? required(String? value, {String field = 'This field'}) {
     if (value == null || value.trim().isEmpty) {
       return '$field is required';

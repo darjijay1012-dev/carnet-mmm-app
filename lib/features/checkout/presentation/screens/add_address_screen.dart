@@ -8,11 +8,13 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../app_config/data/app_config_repository.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../profile/domain/address_models.dart';
 import '../../../profile/presentation/providers/address_provider.dart';
 
@@ -46,6 +48,10 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
   void initState() {
     super.initState();
     _pincode.addListener(_onPincodeChanged);
+    final userPhone = ref.read(authProvider).user?.phone;
+    if (userPhone != null && userPhone.isNotEmpty) {
+      _phone.text = userPhone;
+    }
   }
 
   @override
@@ -184,7 +190,7 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
               key: const Key('add_address_name_field'),
               label: 'Full Name',
               controller: _name,
-              validator: (v) => _required(v, 'Full name'),
+              validator: Validators.name,
             ),
             const SizedBox(height: AppSpacing.md + 2),
             AppTextField(

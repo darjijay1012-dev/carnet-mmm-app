@@ -7,6 +7,48 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 
+class _LegalDoc {
+  final String title;
+  final List<String> paragraphs;
+  const _LegalDoc(this.title, this.paragraphs);
+}
+
+const _legalRowTitles = [
+  'Terms of Service',
+  'Privacy Policy',
+  'Refund & Cancellation',
+  'Open Source Licenses',
+];
+
+const _legalDocs = [
+  _LegalDoc('Terms of Service', [
+    'By creating an account or placing an order on Carnet, you agree to these terms. Carnet MMM (Godhra, Gujarat) sells stationery, art, and office supplies for personal and bulk use. Prices, offers, and product availability are subject to change without prior notice, and we reserve the right to cancel any order in case of pricing errors, stock unavailability, or suspected fraud.',
+    'You are responsible for providing accurate shipping and contact details at checkout. Orders are confirmed only after successful online payment or, for eligible pincodes, after a Cash on Delivery order is placed. Continued use of the app after any update to these terms constitutes acceptance of the revised terms.',
+  ]),
+  _LegalDoc('Privacy Policy', [
+    'We collect the information you provide directly — your name, phone number, email, and delivery addresses — to process orders, verify your identity via OTP, and communicate order updates. Payment details are handled securely by our payment partner and are never stored on our servers.',
+    'We do not sell your personal data to third parties. Your information is used only to fulfil orders, improve our catalogue and recommendations, and send you order-related or promotional notifications, which you can opt out of at any time from your profile settings.',
+  ]),
+  _LegalDoc('Refund & Cancellation', [
+    'Orders can be cancelled free of charge before they are shipped. Once an order is out for delivery, cancellation is no longer possible — you may instead request a return after delivery for eligible items.',
+    'Most products are eligible for return within 7 days of delivery if unused and in original packaging, except items marked non-returnable (e.g. customised or hygiene-sensitive products). Approved refunds are credited to the original payment method within 5–7 business days, or adjusted against your next Cash on Delivery order.',
+  ]),
+];
+
+void _openLegalRow(BuildContext context, int index) {
+  if (index == _legalRowTitles.length - 1) {
+    showLicensePage(
+      context: context,
+      applicationName: 'Carnet',
+      applicationVersion: 'v1.0.0',
+    );
+    return;
+  }
+  Navigator.of(context).push(MaterialPageRoute(
+    builder: (_) => _LegalDetailScreen(doc: _legalDocs[index]),
+  ));
+}
+
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
@@ -124,22 +166,24 @@ class AboutScreen extends StatelessWidget {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                for (var li = 0; li < const ['Terms of Service', 'Privacy Policy', 'Refund & Cancellation', 'Open Source Licenses'].length; li++) ...[
-                  Padding(
+                for (var li = 0; li < _legalRowTitles.length; li++) ...[
+                  InkWell(
                     key: Key('about_legal_${li}_row'),
-                    padding: const EdgeInsets.all(AppSpacing.md + 2),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                              const ['Terms of Service', 'Privacy Policy', 'Refund & Cancellation', 'Open Source Licenses'][li],
-                              style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w500)),
-                        ),
-                        const Icon(Icons.chevron_right_rounded,
-                            size: 16, color: AppColors.textTertiary),
-                      ],
+                    onTap: () => _openLegalRow(context, li),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.md + 2),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(_legalRowTitles[li],
+                                style: AppTextStyles.labelMd.copyWith(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500)),
+                          ),
+                          const Icon(Icons.chevron_right_rounded,
+                              size: 16, color: AppColors.textTertiary),
+                        ],
+                      ),
                     ),
                   ),
                   if (li < 3)
@@ -155,6 +199,33 @@ class AboutScreen extends StatelessWidget {
                 style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
           ),
           const SizedBox(height: AppSpacing.sm),
+        ],
+      ),
+    );
+  }
+}
+
+class _LegalDetailScreen extends StatelessWidget {
+  final _LegalDoc doc;
+  const _LegalDetailScreen({required this.doc});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        leading: const Padding(
+            padding: EdgeInsets.all(10), child: HhBackButton()),
+        title: Text(doc.title, style: AppTextStyles.titleLg),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          for (final p in doc.paragraphs) ...[
+            Text(p,
+                style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5, height: 1.6)),
+            const SizedBox(height: AppSpacing.md),
+          ],
         ],
       ),
     );

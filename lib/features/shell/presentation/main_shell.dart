@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
@@ -6,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../../cart/presentation/providers/cart_provider.dart';
 
 class _Tab {
   final String label;
@@ -53,7 +55,7 @@ const List<_Tab> _tabs = [
   ),
 ];
 
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   final Widget child;
   const MainShell({super.key, required this.child});
 
@@ -65,10 +67,11 @@ class MainShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).uri.toString();
     final currentIndex = _indexFromLocation(location);
     final useRail = !Responsive.isMobile(context);
+    final cartCount = ref.watch(cartItemCountProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -90,7 +93,7 @@ class MainShell extends StatelessWidget {
           ? null
           : _BottomNav(
               currentIndex: currentIndex,
-              cartCount: 3,
+              cartCount: cartCount,
               onTap: (i) => context.go(_tabs[i].location),
             ),
     );

@@ -172,12 +172,21 @@ class _CartBody extends ConsumerWidget {
                     index: i,
                     onInc: () =>
                         _onUpdate(ref, context, data.items[i].id, data.items[i].qty + 1),
-                    onDec: () => _onUpdate(
-                      ref,
-                      context,
-                      data.items[i].id,
-                      (data.items[i].qty - 1).clamp(1, 99),
-                    ),
+                    onDec: () {
+                      // At qty 1 the minus button removes the line entirely
+                      // (so the last item can empty the cart); otherwise it
+                      // just decrements.
+                      if (data.items[i].qty <= 1) {
+                        _onRemove(ref, context, data.items[i].id);
+                      } else {
+                        _onUpdate(
+                          ref,
+                          context,
+                          data.items[i].id,
+                          data.items[i].qty - 1,
+                        );
+                      }
+                    },
                     onRemove: () => _onRemove(ref, context, data.items[i].id),
                   ),
                   if (i < data.items.length - 1)

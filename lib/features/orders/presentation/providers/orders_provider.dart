@@ -112,11 +112,15 @@ class OrderDetailPollingNotifier
         (_) {},
         (data) {
           // Only emit if the data actually changed; cheap noop check.
+          // Timeline is normalized to a fixed length, so compare how many
+          // steps are done rather than the list length.
           final current = state.valueOrNull;
+          int doneCount(OrderDetail o) =>
+              o.timeline.where((s) => s.done).length;
           if (current == null ||
               current.status != data.status ||
               current.awb != data.awb ||
-              current.timeline.length != data.timeline.length) {
+              doneCount(current) != doneCount(data)) {
             state = AsyncData(data);
           }
         },

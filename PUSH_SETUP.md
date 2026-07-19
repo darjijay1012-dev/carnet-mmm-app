@@ -1,6 +1,6 @@
 # Push Notifications — Activation Guide
 
-_Last updated: 2026-07-04_
+_Last updated: 2026-07-20_
 
 The **in-app notification bell already works today** with zero setup: admin
 broadcasts are written to each user's feed on the backend and the app shows them
@@ -27,39 +27,61 @@ runs normally with device push disabled.
 ## Step 1 — Create/choose a Firebase project (owner's Google account)
 
 1. https://console.firebase.google.com → Add project (or reuse one).
-2. Add an **Android app** with package `com.example.carnet`
-   (see `android/app/build.gradle` → `applicationId`; change both if you rebrand).
-3. (iOS) Add an **iOS app** with your bundle id.
+2. Add an **Android app**. The package name must match `applicationId` in
+   `android/app/build.gradle.kts`, which is currently **`com.example.carnet`**
+   — the Flutter scaffold default, still carrying its `// TODO` comment.
+   See "Package id" below before registering anything.
+3. (iOS) Add an **iOS app** with the bundle id from
+   `ios/Runner.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER`).
 
-## Step 2 — Wire the app with FlutterFire
+### Package id — decide before registering
 
-Easiest path (generates config for all platforms):
+`com.example.carnet` is a placeholder. Google Play **rejects** any package under
+`com.example.*`, so it cannot ship. Changing it later means re-registering the
+Firebase Android app and re-downloading `google-services.json`, so pick the real
+one now — likely `com.carnetmmm.app` or similar.
+
+Changing it means editing **both** `namespace` and `applicationId` in
+`android/app/build.gradle.kts`, and renaming the Kotlin source directory under
+`android/app/src/main/kotlin/`.
+
+## Step 2 — Drop in the config files
+
+Place the files downloaded from the Firebase console at exactly:
+
+| Platform | Path |
+|---|---|
+| Android | `carnet_mmm_app/android/app/google-services.json` |
+| iOS | `carnet_mmm_app/ios/Runner/GoogleService-Info.plist` |
+
+The iOS plist must also be added to the Xcode project (drag into `Runner` in
+Xcode with "Copy items if needed" ticked) — dropping it on disk alone does not
+put it in the app bundle, and `Firebase.initializeApp()` will fail at runtime.
+
+`PushService.init()` calls `Firebase.initializeApp()` with no arguments, which
+reads these native config files directly. **No `lib/firebase_options.dart` is
+required.** If you prefer the generated-options route instead:
 
 ```bash
 dart pub global activate flutterfire_cli
-cd huseni_hub
+cd carnet_mmm_app
 flutterfire configure
 ```
 
-This creates `lib/firebase_options.dart` and drops
-`android/app/google-services.json` (+ iOS `GoogleService-Info.plist`).
+…then pass `options: DefaultFirebaseOptions.currentPlatform` in
+`push_service.dart`. Either form works; do not do both half-way.
 
-Then point init at the generated options:
+## Step 3 — Android Gradle
 
-```dart
-// push_service.dart → init()
-await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-```
+Already wired (2026-07-20), no action needed:
 
-(Currently it calls `Firebase.initializeApp()` with no options, which reads the
-native config; either form works once the config files exist.)
+- `android/settings.gradle.kts` → `id("com.google.gms.google-services") version "4.4.2" apply false`
+- `android/app/build.gradle.kts` → `id("com.google.gms.google-services")` in the `plugins` block
+- Core library desugaring enabled (required by `flutter_local_notifications`)
 
-## Step 3 — Android Gradle (FlutterFire usually does this for you)
-
-- `android/build.gradle` → `dependencies { classpath 'com.google.gms:google-services:4.4.2' }`
-- `android/app/build.gradle` → `apply plugin: 'com.google.gms.google-services'`
-  (or add to the `plugins { }` block).
-- Ensure `minSdkVersion >= 21`.
+Note the Gradle plugin **fails the build** if `google-services.json` is absent.
+That is intentional — a build that silently succeeds without push config is
+exactly how this bug stayed hidden.
 
 ## Step 4 — Backend service account
 
@@ -75,8 +97,11 @@ Restart the backend; logs should show `Firebase Admin initialised for FCM push.`
 ## Step 5 — Test end to end
 
 1. Run the app on a **physical device** (emulators need Play Services).
-2. Sign in → the app registers its token (`POST /users/me/push-tokens`).
-   Backend log: `device token registered` on the app side.
+2. Sign in → the app registers its token (`POST /v1/users/me/push-tokens`).
+   App log: `PushService: device token registered`.
+   If instead you see the boxed `PUSH NOTIFICATIONS ARE DISABLED` banner, stop
+   — the config files are wrong or missing, and nothing downstream will work.
+   Confirm with: `User.pushTokens[]` is non-empty for that account in Mongo.
 3. Admin site → Notifications → **Send now** → target All.
 4. Background the app → the OS notification should arrive, **and** the in-app
    bell shows it either way.

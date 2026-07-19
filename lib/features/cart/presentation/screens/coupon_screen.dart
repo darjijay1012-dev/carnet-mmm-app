@@ -94,6 +94,11 @@ class _CouponScreenState extends ConsumerState<CouponScreen> {
                       textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        focusedErrorBorder: InputBorder.none,
+                        filled: false,
                         isCollapsed: true,
                         contentPadding: EdgeInsets.zero,
                         hintText: 'Enter Coupon Code',

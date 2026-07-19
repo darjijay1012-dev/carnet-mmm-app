@@ -15,13 +15,13 @@ class ApiEndpoints {
   /// Override per environment with, e.g.:
   ///   flutter run --dart-define=BASE_URL=http://192.168.1.50:4000   (other LAN)
   ///   flutter run --dart-define=BASE_URL=http://10.0.2.2:4000       (emulator)
-  ///   flutter run --dart-define=BASE_URL=https://carnet-mmm-backend-production.up.railway.app
+  ///   flutter run --dart-define=BASE_URL=https://carnet-mmm-backend-production-1d68.up.railway.app
   ///
   /// Default is the hosted Railway production backend so builds reach the live
   /// API out of the box. Override with --dart-define=BASE_URL=... for local dev.
   static const String host = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://carnet-mmm-backend-production.up.railway.app',
+    defaultValue: 'https://carnet-mmm-backend-production-1d68.up.railway.app',
   );
 
   static const String apiPrefix = '/v1';

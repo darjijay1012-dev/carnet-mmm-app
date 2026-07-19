@@ -106,9 +106,11 @@ class CartNotifier extends AsyncNotifier<CartData> {
 
   Future<Either<Failure, CartData>> updateQty(String itemId, int qty) async {
     if (ref.read(authProvider).isGuest) {
-      // For guest carts `itemId` is `${productId}_${variantId}` (see
-      // GuestCartService.asCartData). Decode it before mutating.
-      final parts = itemId.split('_');
+      // For guest carts `itemId` is `${productId}|${variantId}` (see
+      // GuestCartService.asCartData). Decode it before mutating. `|` is used
+      // rather than `_` because product/variant ids are ULID-prefixed
+      // (e.g. `p_01H8...`) and already contain underscores.
+      final parts = itemId.split('|');
       final productId = parts.first;
       final variantId = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null;
       await _guest.updateQty(productId, variantId, qty);
@@ -123,7 +125,7 @@ class CartNotifier extends AsyncNotifier<CartData> {
 
   Future<Either<Failure, CartData>> remove(String itemId) async {
     if (ref.read(authProvider).isGuest) {
-      final parts = itemId.split('_');
+      final parts = itemId.split('|');
       final productId = parts.first;
       final variantId = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null;
       await _guest.remove(productId, variantId);

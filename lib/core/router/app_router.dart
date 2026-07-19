@@ -227,19 +227,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.productListing,
         pageBuilder: (_, s) => _fadeSlide(const ProductListingScreen(), s),
       ),
-      GoRoute(
-        path: '${AppRoutes.product}/:id',
-        pageBuilder: (_, s) => _fadeSlide(
-          ProductDetailScreen(productId: s.pathParameters['id'] ?? '1'),
-          s,
-        ),
-      ),
+      // `/product/review` must be declared before `/product/:id` for the
+      // same reason noted above the orders routes: GoRouter matches sibling
+      // routes in declaration order, so the dynamic route would otherwise
+      // swallow `/product/review` (matching it with id == "review").
       GoRoute(
         path: AppRoutes.writeReview,
         pageBuilder: (_, s) => _fadeSlide(
           WriteReviewScreen(
             productId: s.uri.queryParameters['productId'] ?? '',
           ),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: '${AppRoutes.product}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          ProductDetailScreen(productId: s.pathParameters['id'] ?? '1'),
           s,
         ),
       ),
@@ -287,13 +291,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
 
       // Orders sub
-      GoRoute(
-        path: '${AppRoutes.orderDetail}/:id',
-        pageBuilder: (_, s) => _fadeSlide(
-          OrderDetailScreen(orderId: s.pathParameters['id'] ?? ''),
-          s,
-        ),
-      ),
+      // NOTE: the static `/order/track` and `/order/return` routes must be
+      // declared before the dynamic `/order/:id` route below — GoRouter
+      // matches sibling routes in declaration order, not by specificity, so
+      // registering `/order/:id` first would swallow both static paths
+      // (matching them with id == "track" / "return").
       GoRoute(
         path: AppRoutes.orderTracking,
         pageBuilder: (_, s) => _fadeSlide(
@@ -309,6 +311,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ReturnScreen(
             orderId: s.uri.queryParameters['orderId'] ?? '',
           ),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: '${AppRoutes.orderDetail}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          OrderDetailScreen(orderId: s.pathParameters['id'] ?? ''),
           s,
         ),
       ),

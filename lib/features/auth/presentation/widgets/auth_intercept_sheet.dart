@@ -75,21 +75,34 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
                 const SizedBox(height: AppSpacing.sm),
                 _DragHandle(),
                 const SizedBox(height: AppSpacing.md),
-                AnimatedSwitcher(
+                AnimatedSize(
                   duration: const Duration(milliseconds: 240),
-                  child: switch (_step) {
-                    _Step.phone => _PhoneStep(
-                        key: const ValueKey('phone'),
-                        heading: widget.heading,
-                        onSent: () => setState(() => _step = _Step.otp),
-                      ),
-                    _Step.otp => _OtpStep(
-                        key: const ValueKey('otp'),
-                        onBack: () => setState(() => _step = _Step.phone),
-                        onVerified: _onVerified,
-                      ),
-                    _Step.success => const _SuccessStep(key: ValueKey('done')),
-                  },
+                  curve: Curves.easeOut,
+                  alignment: Alignment.topCenter,
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 240),
+                    // Default layout stacks children centred, which clips the
+                    // shorter step against the taller one mid-transition.
+                    layoutBuilder: (current, previous) => Stack(
+                      alignment: Alignment.topCenter,
+                      children: [...previous, ?current],
+                    ),
+                    child: SizedBox(
+                      key: ValueKey(_step),
+                      width: double.infinity,
+                      child: switch (_step) {
+                        _Step.phone => _PhoneStep(
+                            heading: widget.heading,
+                            onSent: () => setState(() => _step = _Step.otp),
+                          ),
+                        _Step.otp => _OtpStep(
+                            onBack: () => setState(() => _step = _Step.phone),
+                            onVerified: _onVerified,
+                          ),
+                        _Step.success => const _SuccessStep(),
+                      },
+                    ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xl),
               ],
@@ -107,7 +120,7 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
     // here don't block the user — the cart screen will recover on next load.
     await ref.read(cartProvider.notifier).mergeFromGuest();
     if (!mounted) return;
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await Future<void>.delayed(const Duration(milliseconds: 750));
     if (!mounted) return;
     Navigator.of(context).pop(true);
   }
@@ -133,7 +146,7 @@ class _PhoneStep extends ConsumerStatefulWidget {
   /// Contextual title (e.g. "Sign in to checkout"). Falls back to a generic
   /// title so we never render two "Sign in…" lines stacked on each other.
   final String? heading;
-  const _PhoneStep({super.key, required this.onSent, this.heading});
+  const _PhoneStep({required this.onSent, this.heading});
 
   @override
   ConsumerState<_PhoneStep> createState() => _PhoneStepState();
@@ -227,6 +240,11 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
                   style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.w500),
                   decoration: const InputDecoration(
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    errorBorder: InputBorder.none,
+                    focusedErrorBorder: InputBorder.none,
+                    filled: false,
                     hintText: '98765 43210',
                     isCollapsed: true,
                     contentPadding: EdgeInsets.zero,
@@ -264,7 +282,7 @@ class _OtpStep extends ConsumerStatefulWidget {
   final VoidCallback onBack;
   final Future<void> Function() onVerified;
 
-  const _OtpStep({super.key, required this.onBack, required this.onVerified});
+  const _OtpStep({required this.onBack, required this.onVerified});
 
   @override
   ConsumerState<_OtpStep> createState() => _OtpStepState();
@@ -458,40 +476,65 @@ class _ResendRow extends StatelessWidget {
   }
 }
 
+/// Full-width confirmation bar. Deliberately laid out as a horizontal banner
+/// rather than a tall centred stack — the sheet is about to pop, so the state
+/// should read as "done" at a glance without the layout jumping height.
 class _SuccessStep extends StatelessWidget {
-  const _SuccessStep({super.key});
+  const _SuccessStep();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: AppSpacing.lg),
-        Container(
-          width: 64,
-          height: 64,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.successSurface,
-          ),
-          child: const Icon(
-            Icons.check_rounded,
-            size: 36,
-            color: AppColors.success,
-          ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
         ),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          "You're in!",
-          style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+        decoration: BoxDecoration(
+          color: AppColors.successSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.success.withOpacity(0.25)),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Continuing where you left off…',
-          style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.success,
+              ),
+              child: const Icon(
+                Icons.check_rounded,
+                size: 24,
+                color: AppColors.textOnPrimary,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    "You're in!",
+                    style: AppTextStyles.titleLg.copyWith(fontSize: 16),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Continuing where you left off…',
+                    style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: AppSpacing.lg),
-      ],
+      ),
     );
   }
 }

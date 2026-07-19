@@ -107,6 +107,46 @@ class OrderTimelineStep {
         done: j['done'] as bool? ?? false,
         upcoming: j['upcoming'] as bool? ?? false,
       );
+
+  /// Canonical happy-path order used to sort and de-duplicate the timeline.
+  static const _order = [
+    'placed',
+    'confirmed',
+    'packed',
+    'dispatched',
+    'out_for_delivery',
+    'delivered',
+  ];
+
+  /// Collapses a raw timeline into one stable row per step.
+  ///
+  /// The backend historically appended a fresh `done` entry on each status
+  /// change while leaving the original `upcoming` placeholder in place, so a
+  /// step could appear twice — once as pending, once as completed, at the
+  /// bottom. Rendering that verbatim made rows jump on every poll. Here we keep
+  /// the most-advanced entry per `code` and sort by the canonical sequence so
+  /// the rendered list stays fixed-length and ordered.
+  static List<OrderTimelineStep> normalize(List<OrderTimelineStep> raw) {
+    final byCode = <String, OrderTimelineStep>{};
+    final extras = <OrderTimelineStep>[]; // codes outside the happy path (e.g. cancelled)
+    for (final step in raw) {
+      if (!_order.contains(step.code)) {
+        extras.add(step);
+        continue;
+      }
+      final existing = byCode[step.code];
+      // Prefer the entry that has progressed furthest: done > has-timestamp > pending.
+      final better = existing == null ||
+          (step.done && !existing.done) ||
+          (step.done == existing.done && step.at != null && existing.at == null);
+      if (better) byCode[step.code] = step;
+    }
+    final ordered = [
+      for (final code in _order)
+        if (byCode.containsKey(code)) byCode[code]!,
+    ];
+    return [...ordered, ...extras];
+  }
 }
 
 class OrderAddress {
@@ -232,11 +272,11 @@ class OrderDetail {
             (j['address'] as Map?)?.cast<String, dynamic>() ?? const {}),
         payment: OrderPayment.fromJson(
             (j['payment'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        timeline: (j['timeline'] as List?)
+        timeline: OrderTimelineStep.normalize((j['timeline'] as List?)
                 ?.map((e) =>
                     OrderTimelineStep.fromJson(e as Map<String, dynamic>))
                 .toList() ??
-            const [],
+            const []),
         awb: j['awb']?.toString(),
         courier: j['courier']?.toString(),
         invoiceUrl: j['invoiceUrl']?.toString(),

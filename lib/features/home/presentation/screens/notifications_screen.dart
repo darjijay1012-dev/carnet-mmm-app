@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/notifications/notification_type.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -12,17 +13,6 @@ import '../../data/notifications_repository.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
-
-  IconData _iconFor(AppNotification n) {
-    final t = n.title.toLowerCase();
-    if (t.contains('order') || t.contains('delivered')) {
-      return Icons.inventory_2_outlined;
-    }
-    if (t.contains('offer') || t.contains('sale') || t.contains('coupon')) {
-      return Icons.local_offer_outlined;
-    }
-    return Icons.notifications_none_rounded;
-  }
 
   String _timeLabel(DateTime? at) {
     if (at == null) return '';
@@ -85,6 +75,7 @@ class NotificationsScreen extends ConsumerWidget {
             itemCount: items.length,
             itemBuilder: (_, i) {
               final n = items[i];
+              final style = NotificationTypes.styleFor(n.type);
               return InkWell(
                 onTap: () {
                   ref.read(notificationsProvider.notifier).markRead(n.id);
@@ -120,12 +111,11 @@ class NotificationsScreen extends ConsumerWidget {
                         width: 40,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.tintCream,
+                          color: style.tint,
                           borderRadius:
                               BorderRadius.circular(AppRadius.md),
                         ),
-                        child: Icon(_iconFor(n),
-                            color: AppColors.accent, size: 20),
+                        child: Icon(style.icon, color: style.color, size: 20),
                       ),
                       const SizedBox(width: AppSpacing.md),
                       Expanded(
