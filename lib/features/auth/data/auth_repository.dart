@@ -9,39 +9,76 @@ import '../../../core/storage/token_storage.dart';
 import '../../cart/data/guest_cart_service.dart';
 import '../domain/auth_models.dart';
 
-/// All `/v1/auth/*` and profile-bootstrap calls. Tokens issued by the backend
-/// are persisted to [TokenStorage]; the app signs in with the backend's own JWT
-/// (no Firebase custom token — the backend does not issue one).
+/// All `/v1/auth/*` and profile-bootstrap calls.
+///
+/// Authentication is an email OTP and nothing else — no password, no SMS. The
+/// mobile number is collected on the signup form as a delivery detail and is
+/// never used to prove identity. Tokens issued by the backend are persisted to
+/// [TokenStorage]; the app signs in with the backend's own JWT.
 class AuthRepository {
   final Dio _dio;
   final TokenStorage _tokenStorage;
 
   AuthRepository(this._dio, this._tokenStorage);
 
-  /// `POST /v1/auth/send-otp` → triggers a Twilio Verify SMS.
-  Future<Either<Failure, OtpSession>> sendOtp({required String phone}) async {
+  /// `POST /v1/auth/email/request-otp` → mails a code.
+  ///
+  /// [name] and [phone] are required when [purpose] is signup and rejected
+  /// otherwise: capturing them up front means a verified code can create a
+  /// complete account without a second profile-setup step.
+  Future<Either<Failure, EmailOtpSession>> requestEmailOtp({
+    required String email,
+    required AuthPurpose purpose,
+    String? name,
+    String? phone,
+  }) async {
     try {
       final resp = await _dio.post<dynamic>(
-        ApiEndpoints.sendOtp,
-        data: {'phone': phone, 'intent': 'login'},
+        ApiEndpoints.emailRequestOtp,
+        data: {
+          'email': email.trim().toLowerCase(),
+          'purpose': purpose.wire,
+          if (purpose == AuthPurpose.signup)
+            'profile': {'name': name?.trim(), 'phone': phone?.trim()},
+        },
       );
-      return Right(OtpSession.fromJson(resp.data as Map<String, dynamic>));
+      return Right(EmailOtpSession.fromJson(resp.data as Map<String, dynamic>));
     } catch (e) {
       return Left(mapError(e));
     }
   }
 
-  /// `POST /v1/auth/verify-otp` → validates the code with Twilio, then stores
-  /// the returned access + refresh JWTs and returns the user profile.
-  Future<Either<Failure, AuthUser>> verifyOtp({
-    required String phone,
-    required String otp,
+  /// `POST /v1/auth/email/resend-otp` → issues a fresh code for the same
+  /// session. The old code is not re-sent; only its hash was ever stored.
+  Future<Either<Failure, EmailOtpSession>> resendEmailOtp({
     required String sessionId,
   }) async {
     try {
       final resp = await _dio.post<dynamic>(
-        ApiEndpoints.verifyOtp,
-        data: {'phone': phone, 'otp': otp, 'sessionId': sessionId},
+        ApiEndpoints.emailResendOtp,
+        data: {'sessionId': sessionId},
+      );
+      return Right(EmailOtpSession.fromJson(resp.data as Map<String, dynamic>));
+    } catch (e) {
+      return Left(mapError(e));
+    }
+  }
+
+  /// `POST /v1/auth/email/verify-otp` → stores the access + refresh JWTs and
+  /// returns the profile.
+  Future<Either<Failure, AuthResult>> verifyEmailOtp({
+    required String sessionId,
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final resp = await _dio.post<dynamic>(
+        ApiEndpoints.emailVerifyOtp,
+        data: {
+          'sessionId': sessionId,
+          'email': email.trim().toLowerCase(),
+          'otp': otp,
+        },
       );
       final data = resp.data as Map<String, dynamic>;
       final tokens = data['tokens'] as Map<String, dynamic>;
@@ -49,7 +86,12 @@ class AuthRepository {
         accessToken: tokens['accessToken'].toString(),
         refreshToken: tokens['refreshToken'].toString(),
       );
-      return Right(AuthUser.fromJson(data['user'] as Map<String, dynamic>));
+      return Right(
+        AuthResult(
+          user: AuthUser.fromJson(data['user'] as Map<String, dynamic>),
+          isNewUser: data['isNewUser'] as bool? ?? false,
+        ),
+      );
     } catch (e) {
       return Left(mapError(e));
     }
@@ -66,11 +108,11 @@ class AuthRepository {
     }
   }
 
-  /// `PUT /v1/users/me` → completes profile setup (name, optional email,
-  /// required pincode).
+  /// `PUT /v1/users/me` → fills in the details signup doesn't ask for.
+  /// Email is not settable here: it is the account identity.
   Future<Either<Failure, AuthUser>> completeProfile({
     required String name,
-    String? email,
+    String? phone,
     required String pincode,
   }) async {
     try {
@@ -78,7 +120,7 @@ class AuthRepository {
         ApiEndpoints.usersMe,
         data: {
           'name': name,
-          if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+          if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
           'pincode': pincode,
         },
       );

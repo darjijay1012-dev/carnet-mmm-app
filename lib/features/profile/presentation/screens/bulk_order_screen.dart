@@ -39,8 +39,8 @@ class _BulkOrderScreenState extends ConsumerState<BulkOrderScreen> {
     final user = ref.read(authProvider).user;
     if (user != null) {
       _name.text = user.name ?? '';
-      _contact.text = user.phone;
-      _email.text = user.email ?? '';
+      _contact.text = user.phone ?? '';
+      _email.text = user.email;
     }
   }
 

@@ -70,8 +70,11 @@ class DioClient {
   ) async {
     final status = error.response?.statusCode;
     final path = error.requestOptions.path;
-    final isAuthCall =
-        path.contains(ApiEndpoints.refresh) || path.contains(ApiEndpoints.verifyOtp);
+    // A 401 from the auth endpoints themselves means bad credentials, not an
+    // expired session — retrying them through the refresh path would loop.
+    final isAuthCall = path.contains(ApiEndpoints.refresh) ||
+        path.contains(ApiEndpoints.emailVerifyOtp) ||
+        path.contains(ApiEndpoints.emailRequestOtp);
     final alreadyRetried = error.requestOptions.extra['__retried'] == true;
 
     if (status == 401 && !isAuthCall && !alreadyRetried) {

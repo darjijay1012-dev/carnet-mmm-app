@@ -25,7 +25,6 @@ class ProfileSetupScreen extends ConsumerStatefulWidget {
 class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _email = TextEditingController();
   final _pincode = TextEditingController();
   bool _isSaving = false;
   String? _error;
@@ -33,7 +32,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _email.dispose();
     _pincode.dispose();
     super.dispose();
   }
@@ -45,9 +43,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       _isSaving = true;
       _error = null;
     });
+    // Email is not settable here — it is the account identity, established at
+    // signup and verified by the code the customer already entered.
     final res = await ref.read(authProvider.notifier).completeProfile(
           name: _name.text.trim(),
-          email: _email.text.trim(),
           pincode: _pincode.text.trim(),
         );
     if (!mounted) return;
@@ -124,16 +123,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                               validator: (v) =>
                                   Validators.required(v, field: 'Name'),
                               onChanged: (_) => setState(() {}),
-                              textInputAction: TextInputAction.next,
-                            ),
-                            const SizedBox(height: AppSpacing.lg),
-                            AppTextField(
-                              key: const Key('profile_setup_email_field'),
-                              label: 'Email Address (Optional)',
-                              hint: 'your@email.com',
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              validator: Validators.email,
                               textInputAction: TextInputAction.next,
                             ),
                             const SizedBox(height: AppSpacing.lg),

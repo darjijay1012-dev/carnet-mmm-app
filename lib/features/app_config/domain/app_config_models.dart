@@ -1,4 +1,9 @@
 class AppLimits {
+  /// DEPRECATED — read `AppConfigData.payments.codMaxOrder` instead.
+  ///
+  /// The server still sends this so builds older than the payment-policy
+  /// release keep working, and it now mirrors the admin setting rather than the
+  /// stale AppConfig value it used to carry. Nothing in this build gates on it.
   final int codLimit;
   final int cartMaxItems;
   final int cartMaxQtyPerItem;
@@ -20,6 +25,75 @@ class AppLimits {
         minOrderValue: (j['minOrderValue'] as num?) ?? 0,
         freeDeliveryAbove: (j['freeDeliveryAbove'] as num?) ?? 499,
       );
+}
+
+/// Which payment methods the store currently accepts, set by the admin panel
+/// and served by `GET /v1/config`.
+///
+/// Every default here is permissive on purpose. If `/config` fails or returns
+/// an old response without this block, checkout must still work — a config
+/// hiccup that silently makes the app unorderable is far worse than briefly
+/// offering a method the server will reject with a clear message anyway.
+class PaymentConfig {
+  /// `both` | `cod_only` | `prepaid_only`
+  final String mode;
+  final bool codEnabled;
+  final bool onlineEnabled;
+  final num codMinOrder;
+
+  /// 0 means no ceiling.
+  final num codMaxOrder;
+  final String? codDisabledMessage;
+  final String? onlineDisabledMessage;
+
+  const PaymentConfig({
+    this.mode = 'both',
+    this.codEnabled = true,
+    this.onlineEnabled = true,
+    this.codMinOrder = 0,
+    this.codMaxOrder = 0,
+    this.codDisabledMessage,
+    this.onlineDisabledMessage,
+  });
+
+  factory PaymentConfig.fromJson(Map<String, dynamic> j) => PaymentConfig(
+        mode: j['mode']?.toString() ?? 'both',
+        codEnabled: j['codEnabled'] as bool? ?? true,
+        onlineEnabled: j['onlineEnabled'] as bool? ?? true,
+        codMinOrder: (j['codMinOrder'] as num?) ?? 0,
+        codMaxOrder: (j['codMaxOrder'] as num?) ?? 0,
+        codDisabledMessage: j['codDisabledMessage']?.toString(),
+        onlineDisabledMessage: j['onlineDisabledMessage']?.toString(),
+      );
+
+  /// True when the admin has switched the whole store to one method. Used to
+  /// decide between hiding a card outright and showing it disabled: a mode
+  /// switch is permanent-until-changed, so a greyed-out card just looks broken,
+  /// whereas an order-value limit is something the customer can act on.
+  bool get codHidden => mode == 'prepaid_only';
+  bool get onlineHidden => mode == 'cod_only';
+
+  /// Whether COD is allowed for this particular basket.
+  bool codAllowedFor(num total) {
+    if (!codEnabled) return false;
+    if (codMinOrder > 0 && total < codMinOrder) return false;
+    if (codMaxOrder > 0 && total > codMaxOrder) return false;
+    return true;
+  }
+
+  /// Why COD isn't available for this basket, or null when it is.
+  String? codReasonFor(num total) {
+    if (!codEnabled) {
+      return codDisabledMessage ?? 'Cash on Delivery is not available right now.';
+    }
+    if (codMinOrder > 0 && total < codMinOrder) {
+      return 'Cash on Delivery needs a minimum order of ₹$codMinOrder.';
+    }
+    if (codMaxOrder > 0 && total > codMaxOrder) {
+      return 'Cash on Delivery is not available above ₹$codMaxOrder.';
+    }
+    return null;
+  }
 }
 
 class AppMaintenance {
@@ -82,6 +156,7 @@ class AppConfigData {
   final AppMaintenance maintenance;
   final Map<String, dynamic> featureFlags;
   final AppLimits limits;
+  final PaymentConfig payments;
   final AppStore store;
   final AppPolicies policies;
 
@@ -91,6 +166,7 @@ class AppConfigData {
     required this.maintenance,
     required this.featureFlags,
     required this.limits,
+    required this.payments,
     required this.store,
     required this.policies,
   });
@@ -104,6 +180,8 @@ class AppConfigData {
             (j['featureFlags'] as Map?)?.cast<String, dynamic>() ?? const {},
         limits: AppLimits.fromJson(
             (j['limits'] as Map?)?.cast<String, dynamic>() ?? const {}),
+        payments: PaymentConfig.fromJson(
+            (j['payments'] as Map?)?.cast<String, dynamic>() ?? const {}),
         store: AppStore.fromJson(
             (j['store'] as Map?)?.cast<String, dynamic>() ?? const {}),
         policies: AppPolicies.fromJson(

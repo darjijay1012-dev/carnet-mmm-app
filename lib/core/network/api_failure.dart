@@ -74,6 +74,29 @@ Failure mapError(Object error) {
     }
   }
 
+  // Codes the UI branches on rather than just displaying. Keep the message the
+  // server sent — it carries specifics the client can't reconstruct (which
+  // limit was breached, when a lockout lifts) — but preserve the code so the
+  // screen can react: switch to signup, re-fetch config, start a cooldown.
+  const actionable = {
+    'ACCOUNT_NOT_FOUND',
+    'EMAIL_IN_USE',
+    'PHONE_IN_USE',
+    'OTP_COOLDOWN',
+    'MAX_ATTEMPTS_EXCEEDED',
+    'INVALID_OTP',
+    'MAIL_SEND_FAILED',
+    'COD_UNAVAILABLE',
+    'ONLINE_PAYMENT_UNAVAILABLE',
+  };
+  if (code != null && actionable.contains(code)) {
+    return ServerFailure(
+      message ?? _fallbackFor(code),
+      code: code,
+      field: field,
+    );
+  }
+
   if (status == 401) {
     return UnauthorizedFailure(
       message ?? 'Your session has expired. Please sign in again.',
@@ -89,3 +112,21 @@ Failure mapError(Object error) {
   }
   return const UnknownFailure();
 }
+
+String _fallbackFor(String code) => switch (code) {
+      'ACCOUNT_NOT_FOUND' =>
+        'No account found for this email. Create one to continue.',
+      'EMAIL_IN_USE' => 'This email already has an account. Sign in instead.',
+      'PHONE_IN_USE' =>
+        'This mobile number is already linked to another account.',
+      'OTP_COOLDOWN' => 'Please wait a moment before requesting another code.',
+      'MAX_ATTEMPTS_EXCEEDED' =>
+        'Too many wrong codes. Please try again later.',
+      'INVALID_OTP' => 'That code is incorrect or has expired.',
+      'MAIL_SEND_FAILED' =>
+        "We couldn't send the email. Please try again shortly.",
+      'COD_UNAVAILABLE' => 'Cash on Delivery is not available for this order.',
+      'ONLINE_PAYMENT_UNAVAILABLE' =>
+        'Online payment is unavailable right now.',
+      _ => 'Something went wrong. Please try again.',
+    };

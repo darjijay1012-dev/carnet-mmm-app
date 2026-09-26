@@ -122,6 +122,58 @@ class NotificationTypes {
       tint: AppColors.accentSurface,
     ),
 
+    // --- marketing automation (backend src/jobs/*) ---
+    'price_drop': NotificationTypeStyle(
+      icon: Icons.trending_down_rounded,
+      color: AppColors.success,
+      tint: AppColors.successSurface,
+    ),
+    'back_in_stock': NotificationTypeStyle(
+      icon: Icons.inventory_outlined,
+      color: AppColors.primary,
+      tint: AppColors.primarySurface,
+    ),
+    'new_arrivals': NotificationTypeStyle(
+      icon: Icons.auto_awesome_outlined,
+      color: AppColors.accentDark,
+      tint: AppColors.accentLight,
+    ),
+    'coupon_expiring': NotificationTypeStyle(
+      icon: Icons.timer_outlined,
+      color: AppColors.warning,
+      tint: AppColors.warningSurface,
+    ),
+    'deal_digest': NotificationTypeStyle(
+      icon: Icons.local_fire_department_outlined,
+      color: AppColors.accentDark,
+      tint: AppColors.accentSurface,
+    ),
+    'flash_sale': NotificationTypeStyle(
+      icon: Icons.bolt_rounded,
+      color: AppColors.accentDark,
+      tint: AppColors.accentLight,
+    ),
+    'win_back': NotificationTypeStyle(
+      icon: Icons.favorite_outline_rounded,
+      color: AppColors.accentDark,
+      tint: AppColors.accentSurface,
+    ),
+    'birthday': NotificationTypeStyle(
+      icon: Icons.cake_outlined,
+      color: AppColors.accentDark,
+      tint: AppColors.accentLight,
+    ),
+    'reorder_reminder': NotificationTypeStyle(
+      icon: Icons.replay_rounded,
+      color: AppColors.primary,
+      tint: AppColors.primarySurface,
+    ),
+    'review_request': NotificationTypeStyle(
+      icon: Icons.star_outline_rounded,
+      color: AppColors.warning,
+      tint: AppColors.warningSurface,
+    ),
+
     // --- system ---
     'system': NotificationTypeStyle(
       icon: Icons.info_outline_rounded,

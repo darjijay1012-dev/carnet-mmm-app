@@ -19,21 +19,33 @@ class AuthState {
   final AuthStatus status;
   final AuthUser? user;
 
-  /// The E.164 phone currently being verified (e.g. `+919876543210`).
-  final String? phone;
+  /// The email address currently being verified.
+  final String? email;
 
-  /// Twilio Verify session id returned by send-otp; required by verify-otp.
+  /// Session id returned by request-otp; required by verify-otp.
   final String? sessionId;
 
-  /// Seconds the current OTP remains valid (from send-otp).
+  /// Whether the in-flight verification is a signup or a sign-in.
+  final AuthPurpose purpose;
+
+  /// Seconds the current OTP remains valid.
   final int otpExpiresIn;
+
+  /// Seconds before "resend" becomes available again.
+  final int resendAfter;
+
+  /// Masked address to show on the OTP screen, e.g. `vag***@gmail.com`.
+  final String? maskedEmail;
 
   const AuthState({
     this.status = AuthStatus.unknown,
     this.user,
-    this.phone,
+    this.email,
     this.sessionId,
-    this.otpExpiresIn = 300,
+    this.purpose = AuthPurpose.login,
+    this.otpExpiresIn = 600,
+    this.resendAfter = 60,
+    this.maskedEmail,
   });
 
   bool get isAuthenticated => status == AuthStatus.authenticated;
@@ -44,16 +56,22 @@ class AuthState {
   AuthState copyWith({
     AuthStatus? status,
     AuthUser? user,
-    String? phone,
+    String? email,
     String? sessionId,
+    AuthPurpose? purpose,
     int? otpExpiresIn,
+    int? resendAfter,
+    String? maskedEmail,
   }) =>
       AuthState(
         status: status ?? this.status,
         user: user ?? this.user,
-        phone: phone ?? this.phone,
+        email: email ?? this.email,
         sessionId: sessionId ?? this.sessionId,
+        purpose: purpose ?? this.purpose,
         otpExpiresIn: otpExpiresIn ?? this.otpExpiresIn,
+        resendAfter: resendAfter ?? this.resendAfter,
+        maskedEmail: maskedEmail ?? this.maskedEmail,
       );
 }
 
@@ -64,7 +82,7 @@ class AuthNotifier extends Notifier<AuthState> {
   AuthState build() => const AuthState();
 
   /// Cold-start session restore: if a token exists, fetch the profile; any
-  /// failure (incl. an expired/cleared session) lands on unauthenticated.
+  /// failure (incl. an expired/cleared session) lands on guest.
   Future<void> bootstrap() async {
     if (!await _repo.hasSession()) {
       state = state.copyWith(status: AuthStatus.guest);
@@ -76,50 +94,90 @@ class AuthNotifier extends Notifier<AuthState> {
       (user) => state = state.copyWith(
         status: AuthStatus.authenticated,
         user: user,
-        phone: user.phone,
+        email: user.email,
       ),
     );
   }
 
-  void setPhone(String phone) => state = state.copyWith(phone: phone);
-
-  /// Sends an OTP and, on success, stores the session id for verification.
-  Future<Either<Failure, OtpSession>> sendOtp({required String phone}) async {
-    state = state.copyWith(phone: phone);
-    final res = await _repo.sendOtp(phone: phone);
+  /// Sends a code and, on success, stores the session for verification.
+  Future<Either<Failure, EmailOtpSession>> requestOtp({
+    required String email,
+    required AuthPurpose purpose,
+    String? name,
+    String? phone,
+  }) async {
+    state = state.copyWith(email: email, purpose: purpose);
+    final res = await _repo.requestEmailOtp(
+      email: email,
+      purpose: purpose,
+      name: name,
+      phone: phone,
+    );
     res.fold(
       (_) {},
-      (session) => state = state.copyWith(
-        sessionId: session.sessionId,
-        otpExpiresIn: session.expiresIn,
+      (s) => state = state.copyWith(
+        sessionId: s.sessionId,
+        otpExpiresIn: s.expiresIn,
+        resendAfter: s.resendAfter,
+        maskedEmail: s.maskedEmail,
+        purpose: s.purpose,
       ),
     );
     return res;
   }
 
-  /// Verifies the code with the stored phone + session id.
-  Future<Either<Failure, AuthUser>> verifyOtp({required String otp}) async {
-    final phone = state.phone;
+  Future<Either<Failure, EmailOtpSession>> resendOtp() async {
     final sessionId = state.sessionId;
-    if (phone == null || sessionId == null) {
+    if (sessionId == null) {
       return Left(
-        const UnknownFailure('Your OTP session expired. Please request a new code.'),
+        const UnknownFailure('Your verification session expired. Please start again.'),
       );
     }
-    final res = await _repo.verifyOtp(phone: phone, otp: otp, sessionId: sessionId);
+    final res = await _repo.resendEmailOtp(sessionId: sessionId);
     res.fold(
       (_) {},
-      (user) => state = state.copyWith(status: AuthStatus.authenticated, user: user),
+      (s) => state = state.copyWith(
+        otpExpiresIn: s.expiresIn,
+        resendAfter: s.resendAfter,
+      ),
+    );
+    return res;
+  }
+
+  /// Verifies the code against the stored session.
+  Future<Either<Failure, AuthResult>> verifyOtp({required String otp}) async {
+    final email = state.email;
+    final sessionId = state.sessionId;
+    if (email == null || sessionId == null) {
+      return Left(
+        const UnknownFailure('Your verification session expired. Please request a new code.'),
+      );
+    }
+    final res = await _repo.verifyEmailOtp(
+      sessionId: sessionId,
+      email: email,
+      otp: otp,
+    );
+    res.fold(
+      (_) {},
+      (r) => state = state.copyWith(
+        status: AuthStatus.authenticated,
+        user: r.user,
+      ),
     );
     return res;
   }
 
   Future<Either<Failure, AuthUser>> completeProfile({
     required String name,
-    String? email,
+    String? phone,
     required String pincode,
   }) async {
-    final res = await _repo.completeProfile(name: name, email: email, pincode: pincode);
+    final res = await _repo.completeProfile(
+      name: name,
+      phone: phone,
+      pincode: pincode,
+    );
     res.fold(
       (_) {},
       (user) => state = state.copyWith(status: AuthStatus.authenticated, user: user),
@@ -133,12 +191,10 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Called by the Dio client when a refresh fails irrecoverably.
-  void onSessionExpired() =>
-      state = const AuthState(status: AuthStatus.guest);
+  void onSessionExpired() => state = const AuthState(status: AuthStatus.guest);
 }
 
-final authProvider =
-    NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
 
 class OnboardingState {
   final bool isCompleted;
@@ -159,5 +215,4 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
 }
 
 final onboardingProvider =
-    NotifierProvider<OnboardingNotifier, OnboardingState>(
-        OnboardingNotifier.new);
+    NotifierProvider<OnboardingNotifier, OnboardingState>(OnboardingNotifier.new);

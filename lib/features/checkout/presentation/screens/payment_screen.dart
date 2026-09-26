@@ -13,6 +13,7 @@ import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../app_config/domain/app_config_models.dart';
 import '../../../app_config/presentation/providers/app_config_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../orders/data/orders_repository.dart';
@@ -33,6 +34,30 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   RazorpayCheckout? _pendingCheckout;
   String? _pendingOrderId;
 
+  /// Move the selection off a method the store no longer accepts.
+  ///
+  /// The checkout provider defaults to online, so a COD-only store would
+  /// otherwise open this screen with an invisible method selected and the
+  /// customer would hit a server rejection on a card they never saw.
+  void _reconcileSelection(PaymentConfig pay, num total) {
+    final selected = ref.read(checkoutProvider).method;
+    final codOk = !pay.codHidden && pay.codAllowedFor(total);
+    final onlineOk = !pay.onlineHidden && pay.onlineEnabled;
+
+    PaymentMethod? target;
+    if (selected == PaymentMethod.cod && !codOk && onlineOk) {
+      target = PaymentMethod.online;
+    } else if (selected == PaymentMethod.online && !onlineOk && codOk) {
+      target = PaymentMethod.cod;
+    }
+    if (target == null) return;
+
+    // Deferred: this runs during build, and the provider notifies listeners.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(checkoutProvider.notifier).selectMethod(target!);
+    });
+  }
+
   Future<void> _placeOrder() async {
     final checkout = ref.read(checkoutProvider);
     final address = checkout.address;
@@ -46,12 +71,18 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       return;
     }
     final cfg = ref.read(appConfigProvider).valueOrNull;
-    if (checkout.method == PaymentMethod.cod &&
-        cfg != null &&
-        cart.summary.total > cfg.limits.codLimit) {
-      setState(() => _errorMessage =
-          'COD not available above ₹${cfg.limits.codLimit}');
-      return;
+    final pay = cfg?.payments;
+    if (pay != null) {
+      if (checkout.method == PaymentMethod.cod &&
+          !pay.codAllowedFor(cart.summary.total)) {
+        setState(() => _errorMessage = pay.codReasonFor(cart.summary.total));
+        return;
+      }
+      if (checkout.method == PaymentMethod.online && !pay.onlineEnabled) {
+        setState(() => _errorMessage = pay.onlineDisabledMessage ??
+            'Online payment is unavailable right now.');
+        return;
+      }
     }
     setState(() {
       _placing = true;
@@ -73,6 +104,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           _errorMessage = f.message;
         });
         ref.read(checkoutProvider.notifier).setError(f.message);
+        // The store owner can flip payment modes between this screen loading
+        // and the order being submitted. Re-read /config so the cards reflect
+        // what the server just enforced instead of showing a stale option.
+        if (f.code == 'COD_UNAVAILABLE' || f.code == 'ONLINE_PAYMENT_UNAVAILABLE') {
+          ref.invalidate(appConfigProvider);
+        }
       },
       (placed) {
         if (placed.razorpay != null) {
@@ -147,7 +184,19 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final cfg = ref.watch(appConfigProvider).valueOrNull;
     final addr = checkout.address;
     final total = cart?.summary.total ?? 0;
-    final codAllowed = cfg == null || total <= cfg.limits.codLimit;
+
+    // Absent config = both methods offered. A failed /config must never leave
+    // the customer unable to order.
+    final pay = cfg?.payments ?? const PaymentConfig();
+    final codAllowed = pay.codAllowedFor(total);
+    final codReason = pay.codReasonFor(total);
+    // Hidden vs disabled: a store-wide mode switch removes the card entirely,
+    // because a permanently greyed-out option reads as a bug. An order-value
+    // limit leaves it visible-but-disabled with the reason, since the customer
+    // can act on that by changing the basket.
+    final showCod = !pay.codHidden;
+    final showOnline = !pay.onlineHidden && pay.onlineEnabled;
+    _reconcileSelection(pay, total);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -351,11 +400,27 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     ),
                   ),
                 const SizedBox(height: AppSpacing.xl),
-                Text('Select Payment Method',
+                Text(
+                    showCod && showOnline
+                        ? 'Select Payment Method'
+                        : 'Payment Method',
                     style: AppTextStyles.titleMd.copyWith(
                         fontSize: 16, fontWeight: FontWeight.w600)),
+                if (!showOnline && pay.onlineDisabledMessage != null) ...[
+                  const SizedBox(height: 6),
+                  Text(pay.onlineDisabledMessage!,
+                      style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 11.5, color: AppColors.textSecondary)),
+                ],
+                if (!showCod && pay.codDisabledMessage != null) ...[
+                  const SizedBox(height: 6),
+                  Text(pay.codDisabledMessage!,
+                      style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 11.5, color: AppColors.textSecondary)),
+                ],
                 const SizedBox(height: AppSpacing.sm + 2),
-                _PaymentOption(
+                if (showOnline)
+                  _PaymentOption(
                   key: const Key('payment_online_option'),
                   selected: checkout.method == PaymentMethod.online,
                   onTap: () => ref
@@ -419,8 +484,10 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.sm + 2),
-                _PaymentOption(
+                if (showOnline && showCod)
+                  const SizedBox(height: AppSpacing.sm + 2),
+                if (showCod)
+                  _PaymentOption(
                   key: const Key('payment_cod_option'),
                   selected: checkout.method == PaymentMethod.cod,
                   onTap: codAllowed
@@ -449,7 +516,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                       Text(
                           codAllowed
                               ? '✓ Available for this order'
-                              : '✗ COD unavailable above ₹${cfg?.limits.codLimit}',
+                              : '✗ ${codReason ?? 'Not available for this order'}',
                           style: AppTextStyles.labelMd.copyWith(
                             fontSize: 11,
                             color:

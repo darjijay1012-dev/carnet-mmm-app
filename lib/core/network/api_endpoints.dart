@@ -8,20 +8,16 @@ class ApiEndpoints {
 
   /// Host origin only (no trailing slash, no version prefix).
   ///
-  /// Default is the dev machine's **LAN IP** so a physical device on the same
-  /// Wi-Fi can reach the backend. `10.0.2.2` (the old default) only works on the
-  /// Android emulator — a real phone routes it nowhere and every call times out.
-  ///
-  /// Override per environment with, e.g.:
-  ///   flutter run --dart-define=BASE_URL=http://192.168.1.50:4000   (other LAN)
+  /// Default is the hosted **Render** production backend, so release and debug
+  /// builds reach the live API out of the box. Override for local dev with,
+  /// e.g.:
+  ///   flutter run --dart-define=BASE_URL=http://192.168.1.50:4000   (LAN IP,
+  ///       required for a physical device — `10.0.2.2` routes nowhere on a real
+  ///       phone and every call times out)
   ///   flutter run --dart-define=BASE_URL=http://10.0.2.2:4000       (emulator)
-  ///   flutter run --dart-define=BASE_URL=https://carnet-mmm-backend-production-1d68.up.railway.app
-  ///
-  /// Default is the hosted Railway production backend so builds reach the live
-  /// API out of the box. Override with --dart-define=BASE_URL=... for local dev.
   static const String host = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://carnet-mmm-backend-production-1d68.up.railway.app',
+    defaultValue: 'https://carnet-mmm-backend.onrender.com',
   );
 
   static const String apiPrefix = '/v1';
@@ -31,8 +27,11 @@ class ApiEndpoints {
   static String get baseUrl => '$host$apiPrefix/';
 
   // ── Auth (Module 1) ──
-  static const String sendOtp = 'auth/send-otp';
-  static const String verifyOtp = 'auth/verify-otp';
+  // Email OTP is the only authentication factor. Signup and login share these
+  // endpoints and differ only by the `purpose` field in the request body.
+  static const String emailRequestOtp = 'auth/email/request-otp';
+  static const String emailResendOtp = 'auth/email/resend-otp';
+  static const String emailVerifyOtp = 'auth/email/verify-otp';
   static const String refresh = 'auth/refresh';
   static const String logout = 'auth/logout';
   static const String authMe = 'auth/me';

@@ -7,22 +7,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
+import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
+import 'auth_validators.dart';
 import 'otp_input_row.dart';
 
 /// Bottom-sheet auth entry point used everywhere the app needs to escalate a
-/// guest into an authenticated user (Rule 4 of the guest-first spec). Hosts
-/// the phone-entry and OTP screens inline so the user feels like they unlocked
-/// the action they were trying to take, not like they got redirected.
+/// guest into an authenticated user (Rule 4 of the guest-first spec). Hosts the
+/// email-entry and code steps inline so the user feels like they unlocked the
+/// action they were trying to take, not like they got redirected.
 ///
-/// On successful verify-otp the sheet:
+/// Authentication is an email code. A signup additionally collects a name and
+/// mobile number here, because the backend creates the account the moment the
+/// code verifies and there is no follow-up profile step.
+///
+/// On a successful verify the sheet:
 ///   1. merges the guest's Hive cart into the server cart (best-effort), then
 ///   2. dismisses with `true` so the caller can resume the original intent.
 class AuthInterceptSheet extends ConsumerStatefulWidget {
-  /// Optional one-liner shown above the phone field (e.g. "Sign in to checkout").
+  /// Optional one-liner shown above the form (e.g. "Sign in to checkout").
   final String? heading;
 
   const AuthInterceptSheet({super.key, this.heading});
@@ -45,10 +50,10 @@ class AuthInterceptSheet extends ConsumerStatefulWidget {
   ConsumerState<AuthInterceptSheet> createState() => _AuthInterceptSheetState();
 }
 
-enum _Step { phone, otp, success }
+enum _Step { details, otp, success }
 
 class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
-  _Step _step = _Step.phone;
+  _Step _step = _Step.details;
 
   @override
   Widget build(BuildContext context) {
@@ -91,12 +96,12 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
                       key: ValueKey(_step),
                       width: double.infinity,
                       child: switch (_step) {
-                        _Step.phone => _PhoneStep(
+                        _Step.details => _DetailsStep(
                             heading: widget.heading,
                             onSent: () => setState(() => _step = _Step.otp),
                           ),
                         _Step.otp => _OtpStep(
-                            onBack: () => setState(() => _step = _Step.phone),
+                            onBack: () => setState(() => _step = _Step.details),
                             onVerified: _onVerified,
                           ),
                         _Step.success => const _SuccessStep(),
@@ -140,47 +145,86 @@ class _DragHandle extends StatelessWidget {
   }
 }
 
-class _PhoneStep extends ConsumerStatefulWidget {
+/// Email (+ name and mobile when signing up).
+class _DetailsStep extends ConsumerStatefulWidget {
   final VoidCallback onSent;
 
   /// Contextual title (e.g. "Sign in to checkout"). Falls back to a generic
   /// title so we never render two "Sign in…" lines stacked on each other.
   final String? heading;
-  const _PhoneStep({required this.onSent, this.heading});
+  const _DetailsStep({required this.onSent, this.heading});
 
   @override
-  ConsumerState<_PhoneStep> createState() => _PhoneStepState();
+  ConsumerState<_DetailsStep> createState() => _DetailsStepState();
 }
 
-class _PhoneStepState extends ConsumerState<_PhoneStep> {
-  final _controller = TextEditingController();
+class _DetailsStepState extends ConsumerState<_DetailsStep> {
+  final _emailCtrl = TextEditingController();
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+
+  AuthPurpose _purpose = AuthPurpose.login;
   bool _isLoading = false;
   String? _error;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _emailCtrl.dispose();
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
     super.dispose();
   }
 
+  bool get _isSignup => _purpose == AuthPurpose.signup;
+
   Future<void> _submit() async {
-    final raw = _controller.text.replaceAll(' ', '');
-    final err = Validators.phone(raw);
-    if (err != null) {
-      setState(() => _error = err);
+    final emailErr = AuthValidators.email(_emailCtrl.text);
+    if (emailErr != null) {
+      setState(() => _error = emailErr);
       return;
     }
+    if (_isSignup) {
+      final nameErr = AuthValidators.name(_nameCtrl.text);
+      if (nameErr != null) return setState(() => _error = nameErr);
+      final phoneErr = AuthValidators.phone(_phoneCtrl.text);
+      if (phoneErr != null) return setState(() => _error = phoneErr);
+    }
+
     FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _error = null;
     });
-    final res =
-        await ref.read(authProvider.notifier).sendOtp(phone: '+91$raw');
+
+    final res = await ref.read(authProvider.notifier).requestOtp(
+          email: _emailCtrl.text,
+          purpose: _purpose,
+          name: _isSignup ? _nameCtrl.text.trim() : null,
+          phone: _isSignup ? AuthValidators.toE164(_phoneCtrl.text) : null,
+        );
     if (!mounted) return;
     setState(() => _isLoading = false);
+
     res.fold(
-      (failure) => setState(() => _error = failure.message),
+      (failure) {
+        // Flip the customer to the flow that will actually work instead of
+        // making them find the toggle themselves.
+        if (failure.code == 'ACCOUNT_NOT_FOUND') {
+          setState(() {
+            _purpose = AuthPurpose.signup;
+            _error = 'No account for that email yet — add a few details to create one.';
+          });
+          return;
+        }
+        if (failure.code == 'EMAIL_IN_USE') {
+          setState(() {
+            _purpose = AuthPurpose.login;
+            _error = 'That email already has an account — sign in instead.';
+          });
+          return;
+        }
+        setState(() => _error = failure.message);
+      },
       (_) => widget.onSent(),
     );
   }
@@ -198,82 +242,223 @@ class _PhoneStepState extends ConsumerState<_PhoneStep> {
         ),
         const SizedBox(height: 4),
         Text(
-          "We'll text you a 6-digit code to verify.",
+          "We'll email you a 6-digit code to verify.",
           style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: AppSpacing.xl),
-        Container(
-          height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(
-              color: _error == null ? AppColors.divider : AppColors.error,
-              width: 1.5,
-            ),
-          ),
-          child: Row(
-            children: [
-              const Text('🇮🇳', style: TextStyle(fontSize: 18)),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                '+91',
-                style: AppTextStyles.titleMd.copyWith(fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Container(width: 1, height: 24, color: AppColors.divider),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: TextField(
-                  key: const Key('auth_sheet_phone_field'),
-                  controller: _controller,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  autofocus: true,
-                  autofillHints: const [AutofillHints.telephoneNumberNational],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9 ]')),
-                    LengthLimitingTextInputFormatter(11),
-                  ],
-                  style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.w500),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    errorBorder: InputBorder.none,
-                    focusedErrorBorder: InputBorder.none,
-                    filled: false,
-                    hintText: '98765 43210',
-                    isCollapsed: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                  onSubmitted: (_) => _submit(),
-                  onChanged: (_) {
-                    if (_error != null) setState(() => _error = null);
-                  },
-                ),
-              ),
-            ],
-          ),
+        const SizedBox(height: AppSpacing.lg),
+        _PurposeToggle(
+          purpose: _purpose,
+          onChanged: (p) => setState(() {
+            _purpose = p;
+            _error = null;
+          }),
         ),
+        const SizedBox(height: AppSpacing.lg),
+        _SheetField(
+          fieldKey: const Key('auth_sheet_email_field'),
+          controller: _emailCtrl,
+          hint: 'you@example.com',
+          icon: Icons.mail_outline_rounded,
+          keyboardType: TextInputType.emailAddress,
+          autofocus: true,
+          hasError: _error != null,
+          onChanged: () => setState(() => _error = null),
+          onSubmitted: _submit,
+        ),
+        if (_isSignup) ...[
+          const SizedBox(height: AppSpacing.sm + 2),
+          _SheetField(
+            fieldKey: const Key('auth_sheet_name_field'),
+            controller: _nameCtrl,
+            hint: 'Your full name',
+            icon: Icons.person_outline_rounded,
+            keyboardType: TextInputType.name,
+            hasError: _error != null,
+            onChanged: () => setState(() => _error = null),
+            onSubmitted: _submit,
+          ),
+          const SizedBox(height: AppSpacing.sm + 2),
+          _SheetField(
+            fieldKey: const Key('auth_sheet_phone_field'),
+            controller: _phoneCtrl,
+            hint: '9876543210',
+            prefixText: '+91',
+            keyboardType: TextInputType.phone,
+            hasError: _error != null,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(10),
+            ],
+            onChanged: () => setState(() => _error = null),
+            onSubmitted: _submit,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'For delivery updates. Only your email is verified.',
+            style: AppTextStyles.bodySm
+                .copyWith(fontSize: 11.5, color: AppColors.textTertiary),
+            textAlign: TextAlign.center,
+          ),
+        ],
         if (_error != null) ...[
           const SizedBox(height: AppSpacing.sm),
           Text(
             _error!,
-            style: AppTextStyles.bodySm
-                .copyWith(fontSize: 12, color: AppColors.error),
+            style:
+                AppTextStyles.bodySm.copyWith(fontSize: 12, color: AppColors.error),
+            textAlign: TextAlign.center,
           ),
         ],
         const SizedBox(height: AppSpacing.lg),
         AppButton(
           key: const Key('auth_sheet_send_otp_btn'),
-          label: 'Send OTP',
+          label: _isSignup ? 'Create account' : 'Send code',
           onTap: _isLoading ? null : _submit,
           isLoading: _isLoading,
         ),
       ],
+    );
+  }
+}
+
+class _PurposeToggle extends StatelessWidget {
+  final AuthPurpose purpose;
+  final ValueChanged<AuthPurpose> onChanged;
+
+  const _PurposeToggle({required this.purpose, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tab(String label, AuthPurpose value, Key key) {
+      final active = purpose == value;
+      return Expanded(
+        child: GestureDetector(
+          key: key,
+          onTap: () => onChanged(value),
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: active ? AppColors.surface : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.sm),
+              border: active
+                  ? Border.all(color: AppColors.primary, width: 1.5)
+                  : null,
+            ),
+            child: Text(
+              label,
+              style: AppTextStyles.labelMd.copyWith(
+                fontSize: 13,
+                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                color: active ? AppColors.textPrimary : AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Row(
+        children: [
+          tab('Sign in', AuthPurpose.login, const Key('auth_sheet_tab_login')),
+          tab('Create account', AuthPurpose.signup,
+              const Key('auth_sheet_tab_signup')),
+        ],
+      ),
+    );
+  }
+}
+
+class _SheetField extends StatelessWidget {
+  final Key fieldKey;
+  final TextEditingController controller;
+  final String hint;
+  final IconData? icon;
+  final String? prefixText;
+  final TextInputType keyboardType;
+  final bool autofocus;
+  final bool hasError;
+  final List<TextInputFormatter>? inputFormatters;
+  final VoidCallback onChanged;
+  final VoidCallback onSubmitted;
+
+  const _SheetField({
+    required this.fieldKey,
+    required this.controller,
+    required this.hint,
+    required this.keyboardType,
+    required this.hasError,
+    required this.onChanged,
+    required this.onSubmitted,
+    this.icon,
+    this.prefixText,
+    this.autofocus = false,
+    this.inputFormatters,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(
+          color: hasError ? AppColors.error : AppColors.divider,
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 20, color: AppColors.textSecondary),
+            const SizedBox(width: AppSpacing.sm + 2),
+          ],
+          if (prefixText != null) ...[
+            Text(prefixText!,
+                style: AppTextStyles.titleMd
+                    .copyWith(fontWeight: FontWeight.w600)),
+            const SizedBox(width: AppSpacing.sm),
+            Container(width: 1, height: 22, color: AppColors.divider),
+            const SizedBox(width: AppSpacing.md),
+          ],
+          Expanded(
+            child: TextField(
+              key: fieldKey,
+              controller: controller,
+              keyboardType: keyboardType,
+              textInputAction: TextInputAction.done,
+              autofocus: autofocus,
+              inputFormatters: inputFormatters,
+              style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.w500),
+              decoration: InputDecoration(
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                filled: false,
+                hintText: hint,
+                isCollapsed: true,
+                contentPadding: EdgeInsets.zero,
+              ),
+              onSubmitted: (_) => onSubmitted(),
+              onChanged: (_) => onChanged(),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -290,20 +475,19 @@ class _OtpStep extends ConsumerStatefulWidget {
 
 class _OtpStepState extends ConsumerState<_OtpStep> {
   static const int _length = 6;
-  static const int _resendSeconds = 60;
-  static const int _maxResends = 3;
 
   String _code = '';
   bool _isVerifying = false;
   String? _error;
-  int _seconds = _resendSeconds;
-  int _resendsUsed = 0;
+  int _seconds = 0;
   Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _startTimer();
+    // The server decides the cooldown and returns it with the session; mirror
+    // it rather than keeping a second, independent constant here.
+    _startTimer(ref.read(authProvider).resendAfter);
   }
 
   @override
@@ -312,11 +496,12 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
     super.dispose();
   }
 
-  void _startTimer() {
+  void _startTimer(int seconds) {
     _timer?.cancel();
-    setState(() => _seconds = _resendSeconds);
+    setState(() => _seconds = seconds);
+    if (seconds <= 0) return;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
+      if (!mounted) return t.cancel();
       if (_seconds <= 1) {
         t.cancel();
         setState(() => _seconds = 0);
@@ -343,24 +528,23 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
   }
 
   Future<void> _resend() async {
-    if (_resendsUsed >= _maxResends) return;
-    final phone = ref.read(authProvider).phone;
-    if (phone == null) return;
+    if (_seconds > 0) return;
     setState(() => _error = null);
-    final res = await ref.read(authProvider.notifier).sendOtp(phone: phone);
+    final res = await ref.read(authProvider.notifier).resendOtp();
     if (!mounted) return;
     res.fold(
-      (f) => setState(() => _error = f.message),
-      (_) {
-        _resendsUsed++;
-        _startTimer();
+      (f) {
+        setState(() => _error = f.message);
+        _startTimer(ref.read(authProvider).resendAfter);
       },
+      (s) => _startTimer(s.resendAfter),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final phone = ref.watch(authProvider).phone ?? '';
+    final auth = ref.watch(authProvider);
+    final target = auth.maskedEmail ?? auth.email ?? '';
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -384,7 +568,7 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Sent to $phone',
+                    'Sent to $target',
                     style: AppTextStyles.bodySm.copyWith(fontSize: 12),
                   ),
                 ],
@@ -413,11 +597,24 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
           ),
         ],
         const SizedBox(height: AppSpacing.md),
-        _ResendRow(
-          seconds: _seconds,
-          resendsLeft: _maxResends - _resendsUsed,
-          onResend: _resend,
-        ),
+        if (_seconds > 0)
+          Text(
+            'Resend code in 0:${_seconds.toString().padLeft(2, '0')}',
+            style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+          )
+        else
+          TextButton(
+            key: const Key('auth_sheet_resend_btn'),
+            onPressed: _resend,
+            child: Text(
+              'Resend code',
+              style: AppTextStyles.labelLg.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+                fontSize: 14,
+              ),
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         if (_isVerifying)
           const SizedBox(
@@ -429,49 +626,6 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ResendRow extends StatelessWidget {
-  final int seconds;
-  final int resendsLeft;
-  final VoidCallback onResend;
-
-  const _ResendRow({
-    required this.seconds,
-    required this.resendsLeft,
-    required this.onResend,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (resendsLeft <= 0) {
-      return Text(
-        'No more resends. Tap back and re-enter your number.',
-        style:
-            AppTextStyles.bodySm.copyWith(fontSize: 12, color: AppColors.error),
-        textAlign: TextAlign.center,
-      );
-    }
-    if (seconds == 0) {
-      return TextButton(
-        key: const Key('auth_sheet_resend_btn'),
-        onPressed: onResend,
-        child: Text(
-          'Resend OTP  ($resendsLeft left)',
-          style: AppTextStyles.labelLg.copyWith(
-            color: AppColors.primary,
-            fontWeight: FontWeight.w600,
-            fontSize: 14,
-          ),
-        ),
-      );
-    }
-    final s = seconds.toString().padLeft(2, '0');
-    return Text(
-      'Resend OTP in 0:$s',
-      style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
     );
   }
 }

@@ -3,10 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/auth/presentation/screens/email_entry_screen.dart';
+import '../../features/auth/presentation/screens/email_otp_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
-import '../../features/auth/presentation/screens/otp_screen.dart';
-import '../../features/auth/presentation/screens/phone_entry_screen.dart';
 import '../../features/auth/presentation/screens/profile_setup_screen.dart';
+import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/cart/presentation/screens/coupon_screen.dart';
@@ -162,13 +163,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, s) => _fade(const OnboardingScreen(), s),
       ),
       GoRoute(
-        path: AppRoutes.phoneEntry,
-        pageBuilder: (_, s) => _fadeSlide(const PhoneEntryScreen(), s),
+        path: AppRoutes.login,
+        pageBuilder: (_, s) => _fadeSlide(const EmailEntryScreen(), s),
       ),
       GoRoute(
-        path: AppRoutes.otp,
-        pageBuilder: (_, s) => _fadeSlide(const OtpScreen(), s),
+        path: AppRoutes.signup,
+        pageBuilder: (_, s) => _fadeSlide(const SignupScreen(), s),
       ),
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        pageBuilder: (_, s) => _fadeSlide(const EmailOtpScreen(), s),
+      ),
+      // Reachable from Profile to fill in the pincode signup doesn't ask for.
+      // No longer part of the signup flow: name and phone are captured on the
+      // signup form before the code is sent.
       GoRoute(
         path: AppRoutes.profileSetup,
         pageBuilder: (_, s) => _fadeSlide(const ProfileSetupScreen(), s),

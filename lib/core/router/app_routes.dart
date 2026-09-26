@@ -1,11 +1,13 @@
 class AppRoutes {
   AppRoutes._();
 
-  // Auth
+  // Auth — email OTP only. `login` collects an email, `signup` also collects a
+  // name and mobile number, and both land on `verifyEmail` for the code.
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
-  static const String phoneEntry = '/login';
-  static const String otp = '/otp';
+  static const String login = '/login';
+  static const String signup = '/signup';
+  static const String verifyEmail = '/verify-email';
   static const String profileSetup = '/profile-setup';
 
   // Tabs

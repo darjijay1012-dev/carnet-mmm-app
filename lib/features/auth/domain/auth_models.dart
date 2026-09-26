@@ -1,34 +1,56 @@
-/// Result of `POST /v1/auth/send-otp`. The backend returns a Twilio Verify
-/// session id that MUST be sent back with the OTP on verification.
-class OtpSession {
+/// Which flow an OTP belongs to. Sent to the backend on request-otp so it can
+/// reject a signup on an address that already exists, and a login on one that
+/// doesn't, before the customer waits on an email that was never going to help.
+enum AuthPurpose { login, signup }
+
+extension AuthPurposeWire on AuthPurpose {
+  String get wire => this == AuthPurpose.signup ? 'signup' : 'login';
+}
+
+/// Result of `POST /v1/auth/email/request-otp`.
+///
+/// [sessionId] identifies the verification server-side and must be sent back
+/// with the code. Unlike the old phone flow's opaque compatibility token, this
+/// one is load-bearing: a code is only valid against the session that issued it.
+class EmailOtpSession {
   final String sessionId;
   final int expiresIn;
-  final String channel;
-  final String? maskedPhone;
+  final String maskedEmail;
 
-  const OtpSession({
+  /// Seconds before "resend" is allowed again.
+  final int resendAfter;
+  final AuthPurpose purpose;
+
+  const EmailOtpSession({
     required this.sessionId,
     required this.expiresIn,
-    required this.channel,
-    this.maskedPhone,
+    required this.maskedEmail,
+    required this.resendAfter,
+    required this.purpose,
   });
 
-  factory OtpSession.fromJson(Map<String, dynamic> json) => OtpSession(
+  factory EmailOtpSession.fromJson(Map<String, dynamic> json) => EmailOtpSession(
         sessionId: json['sessionId'].toString(),
-        expiresIn: (json['expiresIn'] as num?)?.toInt() ?? 300,
-        channel: json['channel']?.toString() ?? 'sms',
-        maskedPhone: json['maskedPhone']?.toString(),
+        expiresIn: (json['expiresIn'] as num?)?.toInt() ?? 600,
+        maskedEmail: json['maskedEmail']?.toString() ?? '',
+        resendAfter: (json['resendAfter'] as num?)?.toInt() ?? 60,
+        purpose: json['purpose']?.toString() == 'signup'
+            ? AuthPurpose.signup
+            : AuthPurpose.login,
       );
 }
 
 /// The authenticated user's public profile (`toPublicProfile` on the backend).
-/// Note: there is no `is_new_user` flag — `isProfileComplete` drives routing.
+///
+/// [email] is the account identity and is always present. [phone] is a contact
+/// and delivery detail collected at signup — it is nullable because it is no
+/// longer what identifies the account.
 class AuthUser {
   final String id;
+  final String email;
+  final bool emailVerified;
   final String? name;
-  final String? email;
-  final String phone;
-  final bool phoneVerified;
+  final String? phone;
   final bool isProfileComplete;
   final String? pincode;
   final String? city;
@@ -37,10 +59,10 @@ class AuthUser {
 
   const AuthUser({
     required this.id,
-    required this.phone,
+    required this.email,
+    this.emailVerified = false,
     this.name,
-    this.email,
-    this.phoneVerified = false,
+    this.phone,
     this.isProfileComplete = false,
     this.pincode,
     this.city,
@@ -50,14 +72,23 @@ class AuthUser {
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
         id: json['id'].toString(),
+        email: json['email']?.toString() ?? '',
+        emailVerified: json['emailVerified'] as bool? ?? false,
         name: json['name']?.toString(),
-        email: json['email']?.toString(),
-        phone: json['phone']?.toString() ?? '',
-        phoneVerified: json['phoneVerified'] as bool? ?? false,
+        phone: json['phone']?.toString(),
         isProfileComplete: json['isProfileComplete'] as bool? ?? false,
         pincode: json['pincode']?.toString(),
         city: json['city']?.toString(),
         state: json['state']?.toString(),
         avatarUrl: json['avatarUrl']?.toString(),
       );
+}
+
+/// Result of a successful `verify-otp`. [isNewUser] tells the caller whether an
+/// account was just created, so the app can show a welcome rather than a
+/// "welcome back".
+class AuthResult {
+  final AuthUser user;
+  final bool isNewUser;
+  const AuthResult({required this.user, required this.isNewUser});
 }
