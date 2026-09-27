@@ -1,0 +1,12 @@
+# Copy to android/key.properties and fill in. NEVER commit the real file —
+# android/.gitignore already excludes key.properties, *.jks and *.keystore.
+#
+# Generate the keystore with (see RELEASE_SIGNING.md):
+#   keytool -genkey -v -keystore carnet-release.jks -keyalg RSA \
+#     -keysize 2048 -validity 10000 -alias carnet
+#
+# storeFile is resolved relative to the android/ directory.
+storeFile=carnet-release.jks
+storePassword=your_keystore_password
+keyAlias=carnet
+keyPassword=your_key_password

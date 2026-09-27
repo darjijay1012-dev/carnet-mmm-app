@@ -1,8 +1,10 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
@@ -27,8 +29,18 @@ class PushService {
   PushService(this._ref);
 
   final Ref _ref;
+  final FlutterLocalNotificationsPlugin _localNotifications =
+      FlutterLocalNotificationsPlugin();
   bool _available = false;
+  bool _localNotificationsReady = false;
   String? _registeredToken;
+
+  static const _androidChannel = AndroidNotificationChannel(
+    'carnet_orders',
+    'Order updates',
+    description: 'Order and account updates from Carnet',
+    importance: Importance.high,
+  );
 
   /// Why push is unavailable, or null when it is working. Read by debug UI so
   /// a broken Firebase config is visible on the device instead of only in logs.
@@ -85,12 +97,17 @@ class PushService {
     _available = true;
     _disabledReason = null;
 
+    await _initialiseLocalNotifications();
+
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
     final messaging = FirebaseMessaging.instance;
     try {
-      final settings =
-          await messaging.requestPermission(alert: true, badge: true, sound: true);
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         // Not a misconfiguration — the user said no. Push genuinely won't
         // arrive, so say so plainly rather than leaving it to guesswork.
@@ -108,7 +125,13 @@ class PushService {
 
     // Refresh the in-app feed when a push arrives / is tapped so the bell and
     // notifications screen stay current.
-    FirebaseMessaging.onMessage.listen((_) => _refreshFeed());
+    FirebaseMessaging.onMessage.listen((message) {
+      // FCM deliberately does not show an OS notification while the app is
+      // open. Render one locally so a foreground test has the same visible
+      // result as a background/terminated delivery.
+      unawaited(_showForegroundNotification(message));
+      _refreshFeed();
+    });
     FirebaseMessaging.onMessageOpenedApp.listen((_) => _refreshFeed());
 
     await syncToken();
@@ -148,7 +171,9 @@ class PushService {
     _registeredToken = null;
     if (!_available || token == null) return;
     try {
-      await _ref.read(dioProvider).delete<dynamic>(ApiEndpoints.pushToken(token));
+      await _ref
+          .read(dioProvider)
+          .delete<dynamic>(ApiEndpoints.pushToken(token));
     } catch (_) {
       // best-effort
     }
@@ -158,17 +183,83 @@ class PushService {
     if (token == _registeredToken) return;
     if (!_ref.read(authProvider).isAuthenticated) return;
     try {
-      await _ref.read(dioProvider).post<dynamic>(
-        ApiEndpoints.pushTokens,
-        data: {
-          'token': token,
-          'platform': Platform.isIOS ? 'ios' : 'android',
-        },
-      );
+      await _ref
+          .read(dioProvider)
+          .post<dynamic>(
+            ApiEndpoints.pushTokens,
+            data: {
+              'token': token,
+              'platform': Platform.isIOS ? 'ios' : 'android',
+            },
+          );
       _registeredToken = token;
       debugPrint('PushService: device token registered');
     } catch (e) {
       debugPrint('PushService: token registration failed ($e)');
+    }
+  }
+
+  Future<void> _initialiseLocalNotifications() async {
+    try {
+      const settings = InitializationSettings(
+        android: AndroidInitializationSettings('ic_notification'),
+        // Firebase Messaging owns the permission prompt on iOS. Avoid asking
+        // the same question a second time through the local-notifications API.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      );
+      await _localNotifications.initialize(settings);
+      await _localNotifications
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(_androidChannel);
+      _localNotificationsReady = true;
+    } catch (e) {
+      // FCM can still render background notifications if the local plugin has
+      // a device-specific problem, so keep device push available.
+      debugPrint('PushService: local notification setup failed ($e)');
+    }
+  }
+
+  Future<void> _showForegroundNotification(RemoteMessage message) async {
+    if (!_localNotificationsReady) return;
+
+    final title =
+        message.notification?.title ?? message.data['title']?.toString();
+    final body = message.notification?.body ?? message.data['body']?.toString();
+    if ((title == null || title.isEmpty) && (body == null || body.isEmpty)) {
+      return;
+    }
+
+    try {
+      await _localNotifications.show(
+        message.messageId?.hashCode ?? DateTime.now().microsecondsSinceEpoch,
+        title,
+        body,
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'carnet_orders',
+            'Order updates',
+            channelDescription: 'Order and account updates from Carnet',
+            icon: 'ic_notification',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBadge: true,
+            presentSound: true,
+            presentBanner: true,
+            presentList: true,
+          ),
+        ),
+      );
+    } catch (e) {
+      debugPrint('PushService: failed to show foreground notification ($e)');
     }
   }
 

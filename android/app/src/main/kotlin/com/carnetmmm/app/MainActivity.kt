@@ -1,4 +1,4 @@
-package com.example.carnet
+package com.carnetmmm.app
 
 import io.flutter.embedding.android.FlutterActivity
 

@@ -28,22 +28,29 @@ runs normally with device push disabled.
 
 1. https://console.firebase.google.com → Add project (or reuse one).
 2. Add an **Android app**. The package name must match `applicationId` in
-   `android/app/build.gradle.kts`, which is currently **`com.example.carnet`**
-   — the Flutter scaffold default, still carrying its `// TODO` comment.
-   See "Package id" below before registering anything.
+   `android/app/build.gradle.kts`, which is **`com.carnetmmm.app`**.
 3. (iOS) Add an **iOS app** with the bundle id from
    `ios/Runner.xcodeproj/project.pbxproj` (`PRODUCT_BUNDLE_IDENTIFIER`).
 
-### Package id — decide before registering
+### Package id — settled 2026-09-26
 
-`com.example.carnet` is a placeholder. Google Play **rejects** any package under
-`com.example.*`, so it cannot ship. Changing it later means re-registering the
-Firebase Android app and re-downloading `google-services.json`, so pick the real
-one now — likely `com.carnetmmm.app` or similar.
+The Flutter scaffold default `com.example.carnet` was replaced with
+**`com.carnetmmm.app`** (Google Play permanently rejects `com.example.*`).
+Verified to compile via `./gradlew :app:compileReleaseKotlin`.
 
-Changing it means editing **both** `namespace` and `applicationId` in
-`android/app/build.gradle.kts`, and renaming the Kotlin source directory under
-`android/app/src/main/kotlin/`.
+Register the Firebase Android app under exactly this name — `google-services.json`
+is bound to it, and a mismatch fails the build. Do not change it again after the
+first Play Store upload: the id is frozen at that point, and a new id means a new
+listing with no carry-over of users, installs or reviews.
+
+It lives in four places that must stay in agreement — `namespace` and
+`applicationId` in `android/app/build.gradle.kts`, the source directory
+`android/app/src/main/kotlin/com/carnetmmm/app/`, and the `package` declaration
+at the top of `MainActivity.kt`.
+
+iOS still carries the pre-rebrand `com.example.huseniHub` in
+`ios/Runner.xcodeproj/project.pbxproj` — unaddressed, since iOS push also needs a
+paid Apple Developer account.
 
 ## Step 2 — Drop in the config files
 
@@ -86,7 +93,7 @@ exactly how this bug stayed hidden.
 ## Step 4 — Backend service account
 
 Firebase Console → Project Settings → **Service accounts** → *Generate new
-private key*. Set on the backend host (Railway → Variables):
+private key*. Set on the backend host (Render → the service → Environment):
 
 ```
 FCM_SERVICE_ACCOUNT_JSON=<paste the JSON string, or an absolute path to the file>

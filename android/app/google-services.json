@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "10186912624",
+    "project_id": "carnet-mmm",
+    "storage_bucket": "carnet-mmm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:10186912624:android:dc08711a94240842c015b5",
+        "android_client_info": {
+          "package_name": "com.carnetmmm.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC7PVbCz6tnJN12LjhR4wSbrY86A1Hvnkw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

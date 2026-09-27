@@ -9,12 +9,18 @@ class ApiEndpoints {
   /// Host origin only (no trailing slash, no version prefix).
   ///
   /// Default is the hosted **Render** production backend, so release and debug
-  /// builds reach the live API out of the box. Override for local dev with,
-  /// e.g.:
-  ///   flutter run --dart-define=BASE_URL=http://192.168.1.50:4000   (LAN IP,
+  /// builds reach the live API out of the box and a build can never ship
+  /// pointing at somebody's laptop.
+  ///
+  /// Override for local development with, e.g.:
+  ///   flutter run --dart-define=BASE_URL=http://10.173.120.157:4000 (LAN IP,
   ///       required for a physical device — `10.0.2.2` routes nowhere on a real
   ///       phone and every call times out)
   ///   flutter run --dart-define=BASE_URL=http://10.0.2.2:4000       (emulator)
+  ///
+  /// A LAN address also has to be listed in
+  /// `android/app/src/main/res/xml/network_security_config.xml`, or Android
+  /// blocks the cleartext request before it leaves the phone.
   static const String host = String.fromEnvironment(
     'BASE_URL',
     defaultValue: 'https://carnet-mmm-backend.onrender.com',
