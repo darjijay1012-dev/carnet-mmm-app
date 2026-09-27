@@ -159,11 +159,19 @@ class _Body extends StatelessWidget {
               if (order.awb != null && order.awb!.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  'AWB: ${order.awb}',
+                  '${order.trackingFor == 'return' ? 'Return AWB' : 'AWB'}: ${order.awb}',
                   style: AppTextStyles.mono.copyWith(
                     fontSize: 11.5,
                     color: AppColors.textSecondary,
                   ),
+                ),
+              ],
+              if (order.trackingFor == 'return' &&
+                  (order.awb == null || order.awb!.isEmpty)) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Your return pickup is being arranged. The tracking number appears here once it is booked.',
+                  style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
                 ),
               ],
               // Only rendered when the backend supplied a URL. The app never
@@ -185,7 +193,9 @@ class _Body extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'Shipment Status',
+                      order.trackingFor == 'return'
+                          ? 'Return Status'
+                          : 'Shipment Status',
                       style: AppTextStyles.titleMd.copyWith(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

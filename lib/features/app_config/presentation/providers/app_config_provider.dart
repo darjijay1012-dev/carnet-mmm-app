@@ -20,6 +20,10 @@ class AppConfigNotifier extends AsyncNotifier<AppConfigData> {
     GuestCartService.applyPricing(
       deliveryFee: data.limits.deliveryFee,
       freeDeliveryAbove: data.limits.freeDeliveryAbove,
+      chargeMode: data.limits.deliveryChargeMode,
+      ratePerKgInState: data.limits.ratePerKgInState,
+      weightSlabKg: data.limits.weightSlabKg,
+      defaultProductWeightKg: data.limits.defaultProductWeightKg,
     );
     return data;
   }

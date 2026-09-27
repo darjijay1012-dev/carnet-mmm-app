@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -199,7 +200,7 @@ class _Body extends StatelessWidget {
                     if (order.awb != null && order.awb!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'AWB: ${order.awb}',
+                        '${order.trackingFor == 'return' ? 'Return AWB' : 'AWB'}: ${order.awb}',
                         style: AppTextStyles.mono.copyWith(
                           fontSize: 11.5,
                           color: AppColors.textOnPrimary.withOpacity(0.85),
@@ -211,7 +212,9 @@ class _Body extends StatelessWidget {
                       width: 130,
                       child: AppButton(
                         key: const Key('order_detail_track_live_btn'),
-                        label: 'Track Live',
+                        label: order.trackingFor == 'return'
+                            ? 'Track Return'
+                            : 'Track Live',
                         size: AppButtonSize.small,
                         onTap: () => context.push(
                           '${AppRoutes.orderTracking}?orderId=${order.id}',
@@ -588,6 +591,26 @@ class _InvoiceButtonState extends ConsumerState<_InvoiceButton> {
 }
 
 /// Progress of the return raised on this order.
+/// Opens a courier tracking page; says so when no browser can take it.
+Future<void> _openUrl(BuildContext context, String url) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text("Couldn't open the tracking page.")),
+      );
+    }
+  } catch (_) {
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Couldn't open the tracking page.")),
+    );
+  }
+}
+
 class _ReturnStatusCard extends StatelessWidget {
   final OrderReturnSummary ret;
   const _ReturnStatusCard({required this.ret});
@@ -597,14 +620,37 @@ class _ReturnStatusCard extends StatelessWidget {
         'We are reviewing your request. This usually takes 24–48 hours.',
     'approved': 'Approved. Our courier partner will collect the items shortly.',
     'picked': 'Items picked up. Your refund starts once they reach us.',
+    'item_received':
+        'Your items reached us. We are checking them and will start your refund shortly.',
     'received': 'Refund initiated. It usually reaches you in 5–7 working days.',
-    'refunded': 'Refund completed to your original payment method.',
+    'refunded': 'Refund completed.',
   };
+
+  String _body() {
+    if (ret.status == 'approved' && ret.pickup != null) {
+      final who = ret.pickup!.courierLabel ?? 'Our courier partner';
+      return '$who will collect the items. Keep them packed and ready.';
+    }
+    final refund = ret.refund;
+    if (ret.status == 'refunded' && refund != null) {
+      return refund.method == 'razorpay'
+          ? '${CurrencyFormatter.format(refund.amount)} refunded to your original payment method.'
+          : '${CurrencyFormatter.format(refund.amount)} refunded to you by bank / UPI transfer.';
+    }
+    if (ret.status == 'received' && refund != null) {
+      return '${CurrencyFormatter.format(refund.amount)} refund initiated. It usually reaches you in 5–7 working days.';
+    }
+    return _copy[ret.status] ?? '';
+  }
 
   @override
   Widget build(BuildContext context) {
     final rejected = ret.isRejected;
     final done = ret.status == 'refunded';
+    final pickup = ret.pickup;
+    // Only while the parcel is still on its way back.
+    final showPickup =
+        pickup != null && const {'approved', 'picked'}.contains(ret.status);
     final color = rejected
         ? AppColors.error
         : done
@@ -614,7 +660,7 @@ class _ReturnStatusCard extends StatelessWidget {
         ? (ret.notes?.isNotEmpty == true
               ? 'Reason: ${ret.notes}'
               : 'Your return request could not be approved.')
-        : (_copy[ret.status] ?? '');
+        : _body();
     return HhCard(
       padding: const EdgeInsets.all(AppSpacing.md + 2),
       child: Row(
@@ -658,6 +704,27 @@ class _ReturnStatusCard extends StatelessWidget {
                       height: 1.4,
                     ),
                   ),
+                ],
+                if (showPickup) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Return AWB: ${pickup.awb}',
+                    style: AppTextStyles.mono.copyWith(fontSize: 11.5),
+                  ),
+                  if (pickup.trackingUrl != null &&
+                      pickup.trackingUrl!.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: 150,
+                      child: AppButton(
+                        key: const Key('order_detail_track_return_btn'),
+                        label: 'Track pickup',
+                        size: AppButtonSize.small,
+                        variant: AppButtonVariant.secondary,
+                        onTap: () => _openUrl(context, pickup.trackingUrl!),
+                      ),
+                    ),
+                  ],
                 ],
               ],
             ),

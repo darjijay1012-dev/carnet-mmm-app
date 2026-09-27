@@ -11,6 +11,13 @@ class AppLimits {
   final num freeDeliveryAbove;
   final num deliveryFee;
 
+  /// `weight` | `flat` (Settings → Shipping).
+  final String deliveryChargeMode;
+  final num ratePerKgInState;
+  final num ratePerKgOutOfState;
+  final num weightSlabKg;
+  final num defaultProductWeightKg;
+
   const AppLimits({
     this.codLimit = 5000,
     this.cartMaxItems = 50,
@@ -18,6 +25,11 @@ class AppLimits {
     this.minOrderValue = 0,
     this.freeDeliveryAbove = 500,
     this.deliveryFee = 40,
+    this.deliveryChargeMode = 'weight',
+    this.ratePerKgInState = 40,
+    this.ratePerKgOutOfState = 60,
+    this.weightSlabKg = 0.5,
+    this.defaultProductWeightKg = 0.5,
   });
 
   factory AppLimits.fromJson(Map<String, dynamic> j) => AppLimits(
@@ -27,6 +39,11 @@ class AppLimits {
     minOrderValue: (j['minOrderValue'] as num?) ?? 0,
     freeDeliveryAbove: (j['freeDeliveryAbove'] as num?) ?? 500,
     deliveryFee: (j['deliveryFee'] as num?) ?? 40,
+    deliveryChargeMode: j['deliveryChargeMode']?.toString() ?? 'weight',
+    ratePerKgInState: (j['ratePerKgInState'] as num?) ?? 40,
+    ratePerKgOutOfState: (j['ratePerKgOutOfState'] as num?) ?? 60,
+    weightSlabKg: (j['weightSlabKg'] as num?) ?? 0.5,
+    defaultProductWeightKg: (j['defaultProductWeightKg'] as num?) ?? 0.5,
   );
 }
 

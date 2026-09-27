@@ -20,6 +20,9 @@ class Product {
   final bool isNew;
   final List<String> variants;
 
+  /// Shipping weight of one unit in kg; null = the store's default weight.
+  final num? weightKg;
+
   const Product({
     required this.id,
     required this.name,
@@ -36,6 +39,7 @@ class Product {
     this.assetPath,
     this.isNew = false,
     this.variants = const [],
+    this.weightKg,
   });
 
   int get discountPercent =>
@@ -69,6 +73,7 @@ class Product {
               ?.map((v) => (v is Map ? v['name'] : v).toString())
               .toList() ??
           const [],
+      weightKg: json['weightKg'] as num?,
     );
   }
 }

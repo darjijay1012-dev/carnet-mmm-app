@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../domain/cart_models.dart';
@@ -16,6 +18,9 @@ class GuestCartItem {
   final num mrp;
   final int qty;
 
+  /// Per-unit shipping weight in kg; null = the store's default weight.
+  final num? weightKg;
+
   const GuestCartItem({
     required this.productId,
     required this.name,
@@ -26,6 +31,7 @@ class GuestCartItem {
     this.variantId,
     this.variantLabel,
     this.thumbnail,
+    this.weightKg,
   });
 
   String get _key => '$productId|${variantId ?? ''}';
@@ -40,6 +46,7 @@ class GuestCartItem {
     unitPrice: unitPrice,
     mrp: mrp,
     qty: qty ?? this.qty,
+    weightKg: weightKg,
   );
 
   num get lineTotal => unitPrice * qty;
@@ -54,6 +61,7 @@ class GuestCartItem {
     'unitPrice': unitPrice,
     'mrp': mrp,
     'qty': qty,
+    if (weightKg != null) 'weightKg': weightKg,
   };
 
   factory GuestCartItem.fromJson(Map j) => GuestCartItem(
@@ -66,6 +74,7 @@ class GuestCartItem {
     unitPrice: (j['unitPrice'] as num?) ?? 0,
     mrp: (j['mrp'] as num?) ?? 0,
     qty: (j['qty'] as num?)?.toInt() ?? 0,
+    weightKg: j['weightKg'] as num?,
   );
 }
 
@@ -83,13 +92,39 @@ class GuestCartService {
   // config has loaded (or if it fails).
   static num _deliveryFee = 40;
   static num _freeDeliveryAt = 500;
+  static String _chargeMode = 'weight';
+  static num _ratePerKg = 40;
+  static num _weightSlabKg = 0.5;
+  static num _defaultWeightKg = 0.5;
 
   static void applyPricing({
     required num deliveryFee,
     required num freeDeliveryAbove,
+    required String chargeMode,
+    required num ratePerKgInState,
+    required num weightSlabKg,
+    required num defaultProductWeightKg,
   }) {
     _deliveryFee = deliveryFee;
     _freeDeliveryAt = freeDeliveryAbove;
+    _chargeMode = chargeMode;
+    // A guest has no address yet, so the estimate uses the in-state rate.
+    _ratePerKg = ratePerKgInState;
+    _weightSlabKg = weightSlabKg;
+    _defaultWeightKg = defaultProductWeightKg;
+  }
+
+  /// Mirrors storeSettings.priceDelivery on the backend.
+  static num _deliveryFor(num subtotal, num weightKg) {
+    if (subtotal <= 0) return 0;
+    if (_freeDeliveryAt > 0 && subtotal >= _freeDeliveryAt) return 0;
+    if (_chargeMode == 'flat') return _deliveryFee;
+    num r3(num n) => (n * 1000).round() / 1000;
+    final w = r3(weightKg);
+    final chargeable = _weightSlabKg > 0
+        ? r3(math.max(1, (r3(w / _weightSlabKg)).ceil()) * _weightSlabKg)
+        : w;
+    return (chargeable * _ratePerKg).round();
   }
 
   static Box<dynamic>? _cached;
@@ -170,11 +205,11 @@ class GuestCartService {
         )
         .toList(growable: false);
     final subtotal = lines.fold<num>(0, (s, l) => s + l.lineTotal);
-    // Threshold 0 means every order ships free (mirrors storeSettings.deliveryFor).
-    final delivery =
-        subtotal == 0 || _freeDeliveryAt == 0 || subtotal >= _freeDeliveryAt
-        ? 0
-        : _deliveryFee;
+    final weightKg = items.fold<num>(
+      0,
+      (s, g) => s + (g.weightKg != null && g.weightKg! > 0 ? g.weightKg! : _defaultWeightKg) * g.qty,
+    );
+    final delivery = _deliveryFor(subtotal, weightKg);
     return CartData(
       items: lines,
       summary: CartSummary(

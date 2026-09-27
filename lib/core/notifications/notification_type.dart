@@ -114,6 +114,21 @@ class NotificationTypes {
       color: AppColors.success,
       tint: AppColors.successSurface,
     ),
+    'return_pickup_scheduled': NotificationTypeStyle(
+      icon: Icons.local_shipping_outlined,
+      color: AppColors.primary,
+      tint: AppColors.primarySurface,
+    ),
+    'return_picked': NotificationTypeStyle(
+      icon: Icons.local_shipping_outlined,
+      color: AppColors.primary,
+      tint: AppColors.primarySurface,
+    ),
+    'return_received': NotificationTypeStyle(
+      icon: Icons.inventory_2_outlined,
+      color: AppColors.success,
+      tint: AppColors.successSurface,
+    ),
 
     // --- marketing ---
     'coupon_new': NotificationTypeStyle(

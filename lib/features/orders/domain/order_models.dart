@@ -235,6 +235,10 @@ class OrderDetail {
   final OrderAddress address;
   final OrderPayment payment;
   final List<OrderTimelineStep> timeline;
+
+  /// `delivery` or `return`. While a return is open the backend sends the
+  /// return pickup's AWB/courier here instead of the (finished) delivery's.
+  final String trackingFor;
   final String? awb;
   final String? courier;
 
@@ -271,6 +275,7 @@ class OrderDetail {
     required this.timeline,
     this.couponCode,
     this.currency = 'INR',
+    this.trackingFor = 'delivery',
     this.awb,
     this.courier,
     this.courierLabel,
@@ -312,6 +317,7 @@ class OrderDetail {
               .toList() ??
           const [],
     ),
+    trackingFor: j['trackingFor']?.toString() ?? 'delivery',
     awb: j['awb']?.toString(),
     courier: j['courier']?.toString(),
     courierLabel: j['courierLabel']?.toString(),
@@ -339,16 +345,78 @@ class OrderDetail {
   );
 }
 
+DateTime? _date(dynamic v) =>
+    v != null ? DateTime.tryParse(v.toString()) : null;
+
+/// The courier collecting a return. Its AWB is a new tracking number, not the
+/// one the order was delivered with.
+class ReturnPickup {
+  final String awb;
+  final String? courierLabel;
+  final String? trackingUrl;
+  final DateTime? scheduledAt;
+  final DateTime? pickedAt;
+  final DateTime? deliveredAt;
+
+  const ReturnPickup({
+    required this.awb,
+    this.courierLabel,
+    this.trackingUrl,
+    this.scheduledAt,
+    this.pickedAt,
+    this.deliveredAt,
+  });
+
+  factory ReturnPickup.fromJson(Map<String, dynamic> j) => ReturnPickup(
+    awb: j['awb']?.toString() ?? '',
+    courierLabel: j['courierLabel']?.toString(),
+    trackingUrl: j['trackingUrl']?.toString(),
+    scheduledAt: _date(j['scheduledAt']),
+    pickedAt: _date(j['pickedAt']),
+    deliveredAt: _date(j['deliveredAt']),
+  );
+}
+
+class ReturnRefund {
+  final num amount;
+
+  /// `razorpay` (back to the original payment) | `manual` (UPI / bank).
+  final String method;
+
+  /// `pending` | `processed` | `failed`
+  final String status;
+  final DateTime? expectedBy;
+  final DateTime? processedAt;
+
+  const ReturnRefund({
+    required this.amount,
+    required this.method,
+    required this.status,
+    this.expectedBy,
+    this.processedAt,
+  });
+
+  factory ReturnRefund.fromJson(Map<String, dynamic> j) => ReturnRefund(
+    amount: (j['amount'] as num?) ?? 0,
+    method: j['method']?.toString() ?? '',
+    status: j['status']?.toString() ?? '',
+    expectedBy: _date(j['expectedBy']),
+    processedAt: _date(j['processedAt']),
+  );
+}
+
 /// The latest return raised against an order.
 class OrderReturnSummary {
   final String id;
 
-  /// requested | approved | picked | received | refunded | rejected
+  /// requested | approved | picked | item_received | received | refunded | rejected
   final String status;
   final String statusLabel;
   final String reason;
   final String? notes;
   final DateTime? requestedAt;
+  final ReturnPickup? pickup;
+  final ReturnRefund? refund;
 
   const OrderReturnSummary({
     required this.id,
@@ -357,21 +425,28 @@ class OrderReturnSummary {
     required this.reason,
     this.notes,
     this.requestedAt,
+    this.pickup,
+    this.refund,
   });
 
   bool get isRejected => status == 'rejected';
 
-  factory OrderReturnSummary.fromJson(Map<String, dynamic> j) =>
-      OrderReturnSummary(
-        id: j['id']?.toString() ?? '',
-        status: j['status']?.toString() ?? '',
-        statusLabel: j['statusLabel']?.toString() ?? '',
-        reason: j['reason']?.toString() ?? '',
-        notes: j['notes']?.toString(),
-        requestedAt: j['requestedAt'] != null
-            ? DateTime.tryParse(j['requestedAt'].toString())
-            : null,
-      );
+  factory OrderReturnSummary.fromJson(
+    Map<String, dynamic> j,
+  ) => OrderReturnSummary(
+    id: j['id']?.toString() ?? '',
+    status: j['status']?.toString() ?? '',
+    statusLabel: j['statusLabel']?.toString() ?? '',
+    reason: j['reason']?.toString() ?? '',
+    notes: j['notes']?.toString(),
+    requestedAt: _date(j['requestedAt']),
+    pickup: j['pickup'] is Map
+        ? ReturnPickup.fromJson((j['pickup'] as Map).cast<String, dynamic>())
+        : null,
+    refund: j['refund'] is Map
+        ? ReturnRefund.fromJson((j['refund'] as Map).cast<String, dynamic>())
+        : null,
+  );
 }
 
 class OrderPage {

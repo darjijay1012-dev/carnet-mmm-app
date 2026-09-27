@@ -86,6 +86,7 @@ class CartNotifier extends AsyncNotifier<CartData> {
         unitPrice: unitPrice ?? product.salePrice,
         mrp: product.mrp,
         qty: qty,
+        weightKg: product.weightKg,
       ),
     );
   }
