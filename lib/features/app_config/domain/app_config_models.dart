@@ -9,22 +9,25 @@ class AppLimits {
   final int cartMaxQtyPerItem;
   final num minOrderValue;
   final num freeDeliveryAbove;
+  final num deliveryFee;
 
   const AppLimits({
     this.codLimit = 5000,
     this.cartMaxItems = 50,
     this.cartMaxQtyPerItem = 10,
     this.minOrderValue = 0,
-    this.freeDeliveryAbove = 499,
+    this.freeDeliveryAbove = 500,
+    this.deliveryFee = 40,
   });
 
   factory AppLimits.fromJson(Map<String, dynamic> j) => AppLimits(
-        codLimit: (j['codLimit'] as num?)?.toInt() ?? 5000,
-        cartMaxItems: (j['cartMaxItems'] as num?)?.toInt() ?? 50,
-        cartMaxQtyPerItem: (j['cartMaxQtyPerItem'] as num?)?.toInt() ?? 10,
-        minOrderValue: (j['minOrderValue'] as num?) ?? 0,
-        freeDeliveryAbove: (j['freeDeliveryAbove'] as num?) ?? 499,
-      );
+    codLimit: (j['codLimit'] as num?)?.toInt() ?? 5000,
+    cartMaxItems: (j['cartMaxItems'] as num?)?.toInt() ?? 50,
+    cartMaxQtyPerItem: (j['cartMaxQtyPerItem'] as num?)?.toInt() ?? 10,
+    minOrderValue: (j['minOrderValue'] as num?) ?? 0,
+    freeDeliveryAbove: (j['freeDeliveryAbove'] as num?) ?? 500,
+    deliveryFee: (j['deliveryFee'] as num?) ?? 40,
+  );
 }
 
 /// Which payment methods the store currently accepts, set by the admin panel
@@ -57,14 +60,14 @@ class PaymentConfig {
   });
 
   factory PaymentConfig.fromJson(Map<String, dynamic> j) => PaymentConfig(
-        mode: j['mode']?.toString() ?? 'both',
-        codEnabled: j['codEnabled'] as bool? ?? true,
-        onlineEnabled: j['onlineEnabled'] as bool? ?? true,
-        codMinOrder: (j['codMinOrder'] as num?) ?? 0,
-        codMaxOrder: (j['codMaxOrder'] as num?) ?? 0,
-        codDisabledMessage: j['codDisabledMessage']?.toString(),
-        onlineDisabledMessage: j['onlineDisabledMessage']?.toString(),
-      );
+    mode: j['mode']?.toString() ?? 'both',
+    codEnabled: j['codEnabled'] as bool? ?? true,
+    onlineEnabled: j['onlineEnabled'] as bool? ?? true,
+    codMinOrder: (j['codMinOrder'] as num?) ?? 0,
+    codMaxOrder: (j['codMaxOrder'] as num?) ?? 0,
+    codDisabledMessage: j['codDisabledMessage']?.toString(),
+    onlineDisabledMessage: j['onlineDisabledMessage']?.toString(),
+  );
 
   /// True when the admin has switched the whole store to one method. Used to
   /// decide between hiding a card outright and showing it disabled: a mode
@@ -84,7 +87,8 @@ class PaymentConfig {
   /// Why COD isn't available for this basket, or null when it is.
   String? codReasonFor(num total) {
     if (!codEnabled) {
-      return codDisabledMessage ?? 'Cash on Delivery is not available right now.';
+      return codDisabledMessage ??
+          'Cash on Delivery is not available right now.';
     }
     if (codMinOrder > 0 && total < codMinOrder) {
       return 'Cash on Delivery needs a minimum order of ₹$codMinOrder.';
@@ -102,9 +106,9 @@ class AppMaintenance {
   const AppMaintenance({required this.active, this.message});
 
   factory AppMaintenance.fromJson(Map<String, dynamic> j) => AppMaintenance(
-        active: j['active'] as bool? ?? false,
-        message: j['message']?.toString(),
-      );
+    active: j['active'] as bool? ?? false,
+    message: j['message']?.toString(),
+  );
 }
 
 class AppStore {
@@ -127,27 +131,31 @@ class AppStore {
   });
 
   factory AppStore.fromJson(Map<String, dynamic> j) => AppStore(
-        name: j['name']?.toString() ?? '',
-        address: j['address']?.toString() ?? '',
-        phone: j['phone']?.toString() ?? '',
-        hours: j['hours']?.toString() ?? '',
-        lat: (j['lat'] as num?)?.toDouble() ?? 0,
-        lng: (j['lng'] as num?)?.toDouble() ?? 0,
-        directionsUrl: j['directionsUrl']?.toString(),
-      );
+    name: j['name']?.toString() ?? '',
+    address: j['address']?.toString() ?? '',
+    phone: j['phone']?.toString() ?? '',
+    hours: j['hours']?.toString() ?? '',
+    lat: (j['lat'] as num?)?.toDouble() ?? 0,
+    lng: (j['lng'] as num?)?.toDouble() ?? 0,
+    directionsUrl: j['directionsUrl']?.toString(),
+  );
 }
 
 class AppPolicies {
   final String tos;
   final String privacy;
   final String refund;
-  const AppPolicies({required this.tos, required this.privacy, required this.refund});
+  const AppPolicies({
+    required this.tos,
+    required this.privacy,
+    required this.refund,
+  });
 
   factory AppPolicies.fromJson(Map<String, dynamic> j) => AppPolicies(
-        tos: j['tos']?.toString() ?? '',
-        privacy: j['privacy']?.toString() ?? '',
-        refund: j['refund']?.toString() ?? '',
-      );
+    tos: j['tos']?.toString() ?? '',
+    privacy: j['privacy']?.toString() ?? '',
+    refund: j['refund']?.toString() ?? '',
+  );
 }
 
 class AppConfigData {
@@ -172,19 +180,24 @@ class AppConfigData {
   });
 
   factory AppConfigData.fromJson(Map<String, dynamic> j) => AppConfigData(
-        minSupportedVersion: j['minSupportedVersion']?.toString() ?? '1.0.0',
-        forceUpdate: j['forceUpdate'] as bool? ?? false,
-        maintenance: AppMaintenance.fromJson(
-            (j['maintenance'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        featureFlags:
-            (j['featureFlags'] as Map?)?.cast<String, dynamic>() ?? const {},
-        limits: AppLimits.fromJson(
-            (j['limits'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        payments: PaymentConfig.fromJson(
-            (j['payments'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        store: AppStore.fromJson(
-            (j['store'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        policies: AppPolicies.fromJson(
-            (j['policies'] as Map?)?.cast<String, dynamic>() ?? const {}),
-      );
+    minSupportedVersion: j['minSupportedVersion']?.toString() ?? '1.0.0',
+    forceUpdate: j['forceUpdate'] as bool? ?? false,
+    maintenance: AppMaintenance.fromJson(
+      (j['maintenance'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    featureFlags:
+        (j['featureFlags'] as Map?)?.cast<String, dynamic>() ?? const {},
+    limits: AppLimits.fromJson(
+      (j['limits'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    payments: PaymentConfig.fromJson(
+      (j['payments'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    store: AppStore.fromJson(
+      (j['store'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    policies: AppPolicies.fromJson(
+      (j['policies'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+  );
 }

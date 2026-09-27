@@ -31,42 +31,42 @@ class GuestCartItem {
   String get _key => '$productId|${variantId ?? ''}';
 
   GuestCartItem copyWith({int? qty}) => GuestCartItem(
-        productId: productId,
-        variantId: variantId,
-        name: name,
-        brand: brand,
-        variantLabel: variantLabel,
-        thumbnail: thumbnail,
-        unitPrice: unitPrice,
-        mrp: mrp,
-        qty: qty ?? this.qty,
-      );
+    productId: productId,
+    variantId: variantId,
+    name: name,
+    brand: brand,
+    variantLabel: variantLabel,
+    thumbnail: thumbnail,
+    unitPrice: unitPrice,
+    mrp: mrp,
+    qty: qty ?? this.qty,
+  );
 
   num get lineTotal => unitPrice * qty;
 
   Map<String, dynamic> toJson() => {
-        'productId': productId,
-        if (variantId != null) 'variantId': variantId,
-        'name': name,
-        'brand': brand,
-        if (variantLabel != null) 'variantLabel': variantLabel,
-        if (thumbnail != null) 'thumbnail': thumbnail,
-        'unitPrice': unitPrice,
-        'mrp': mrp,
-        'qty': qty,
-      };
+    'productId': productId,
+    if (variantId != null) 'variantId': variantId,
+    'name': name,
+    'brand': brand,
+    if (variantLabel != null) 'variantLabel': variantLabel,
+    if (thumbnail != null) 'thumbnail': thumbnail,
+    'unitPrice': unitPrice,
+    'mrp': mrp,
+    'qty': qty,
+  };
 
   factory GuestCartItem.fromJson(Map j) => GuestCartItem(
-        productId: j['productId'].toString(),
-        variantId: j['variantId']?.toString(),
-        name: j['name']?.toString() ?? '',
-        brand: j['brand']?.toString() ?? '',
-        variantLabel: j['variantLabel']?.toString(),
-        thumbnail: j['thumbnail']?.toString(),
-        unitPrice: (j['unitPrice'] as num?) ?? 0,
-        mrp: (j['mrp'] as num?) ?? 0,
-        qty: (j['qty'] as num?)?.toInt() ?? 0,
-      );
+    productId: j['productId'].toString(),
+    variantId: j['variantId']?.toString(),
+    name: j['name']?.toString() ?? '',
+    brand: j['brand']?.toString() ?? '',
+    variantLabel: j['variantLabel']?.toString(),
+    thumbnail: j['thumbnail']?.toString(),
+    unitPrice: (j['unitPrice'] as num?) ?? 0,
+    mrp: (j['mrp'] as num?) ?? 0,
+    qty: (j['qty'] as num?)?.toInt() ?? 0,
+  );
 }
 
 /// Local-only cart for guests. Persists to Hive so the cart survives app
@@ -78,8 +78,19 @@ class GuestCartItem {
 /// total still comes from the backend once they're authenticated.
 class GuestCartService {
   static const String _box = 'hh_guest_cart';
-  static const num _deliveryFee = 40;
-  static const num _freeDeliveryAt = 500;
+  // Admin Settings → Shipping, pushed in from GET /v1/config by
+  // [applyPricing]. The literals are the server defaults, used until the
+  // config has loaded (or if it fails).
+  static num _deliveryFee = 40;
+  static num _freeDeliveryAt = 500;
+
+  static void applyPricing({
+    required num deliveryFee,
+    required num freeDeliveryAbove,
+  }) {
+    _deliveryFee = deliveryFee;
+    _freeDeliveryAt = freeDeliveryAbove;
+  }
 
   static Box<dynamic>? _cached;
 
@@ -141,23 +152,29 @@ class GuestCartService {
     final items = getAll();
     if (items.isEmpty) return CartData.empty();
     final lines = items
-        .map((g) => CartLine(
-              id: '${g.productId}|${g.variantId ?? ''}',
-              productId: g.productId,
-              variantId: g.variantId,
-              name: g.name,
-              brand: g.brand,
-              variantLabel: g.variantLabel,
-              thumbnail: g.thumbnail,
-              unitPrice: g.unitPrice,
-              mrp: g.mrp,
-              qty: g.qty,
-              lineTotal: g.lineTotal,
-              stock: 99,
-            ))
+        .map(
+          (g) => CartLine(
+            id: '${g.productId}|${g.variantId ?? ''}',
+            productId: g.productId,
+            variantId: g.variantId,
+            name: g.name,
+            brand: g.brand,
+            variantLabel: g.variantLabel,
+            thumbnail: g.thumbnail,
+            unitPrice: g.unitPrice,
+            mrp: g.mrp,
+            qty: g.qty,
+            lineTotal: g.lineTotal,
+            stock: 99,
+          ),
+        )
         .toList(growable: false);
     final subtotal = lines.fold<num>(0, (s, l) => s + l.lineTotal);
-    final delivery = subtotal >= _freeDeliveryAt || subtotal == 0 ? 0 : _deliveryFee;
+    // Threshold 0 means every order ships free (mirrors storeSettings.deliveryFor).
+    final delivery =
+        subtotal == 0 || _freeDeliveryAt == 0 || subtotal >= _freeDeliveryAt
+        ? 0
+        : _deliveryFee;
     return CartData(
       items: lines,
       summary: CartSummary(
@@ -171,10 +188,12 @@ class GuestCartService {
 
   /// Payload format expected by `POST /v1/cart/merge`.
   List<Map<String, dynamic>> toMergePayload() => getAll()
-      .map((i) => {
-            'productId': i.productId,
-            if (i.variantId != null) 'variantId': i.variantId,
-            'qty': i.qty,
-          })
+      .map(
+        (i) => {
+          'productId': i.productId,
+          if (i.variantId != null) 'variantId': i.variantId,
+          'qty': i.qty,
+        },
+      )
       .toList(growable: false);
 }

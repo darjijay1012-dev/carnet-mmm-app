@@ -24,10 +24,12 @@ class AppConfigRepository {
   /// `GET /v1/addresses/pincode/:pincode/serviceability` — public.
   Future<Either<Failure, PincodeLookup>> lookupPincode(String pincode) async {
     try {
-      final resp =
-          await _dio.get<dynamic>(ApiEndpoints.pincodeServiceability(pincode));
-      return Right(PincodeLookup.fromJson(
-          resp.data as Map<String, dynamic>, pincode));
+      final resp = await _dio.get<dynamic>(
+        ApiEndpoints.pincodeServiceability(pincode),
+      );
+      return Right(
+        PincodeLookup.fromJson(resp.data as Map<String, dynamic>, pincode),
+      );
     } catch (e) {
       return Left(mapError(e));
     }
