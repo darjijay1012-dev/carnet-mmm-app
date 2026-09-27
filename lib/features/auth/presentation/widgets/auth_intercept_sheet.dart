@@ -37,6 +37,9 @@ class AuthInterceptSheet extends ConsumerStatefulWidget {
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
+      // Keeps the sheet below the status bar when the keyboard pushes it to
+      // full height (the title used to slide under the clock).
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black54,
       isDismissible: true,
@@ -80,32 +83,46 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
                 const SizedBox(height: AppSpacing.sm),
                 _DragHandle(),
                 const SizedBox(height: AppSpacing.md),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOut,
-                  alignment: Alignment.topCenter,
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 240),
-                    // Default layout stacks children centred, which clips the
-                    // shorter step against the taller one mid-transition.
-                    layoutBuilder: (current, previous) => Stack(
+                // The signup step (email + name + phone + helper + error +
+                // button) is taller than the space left above a numeric
+                // keyboard on most phones. Letting the steps scroll inside a
+                // Flexible replaces the "BOTTOM OVERFLOWED" stripe with a
+                // sheet that shrinks to fit and scrolls the focused field
+                // into view.
+                Flexible(
+                  child: SingleChildScrollView(
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.manual,
+                    physics: const ClampingScrollPhysics(),
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOut,
                       alignment: Alignment.topCenter,
-                      children: [...previous, ?current],
-                    ),
-                    child: SizedBox(
-                      key: ValueKey(_step),
-                      width: double.infinity,
-                      child: switch (_step) {
-                        _Step.details => _DetailsStep(
-                            heading: widget.heading,
-                            onSent: () => setState(() => _step = _Step.otp),
-                          ),
-                        _Step.otp => _OtpStep(
-                            onBack: () => setState(() => _step = _Step.details),
-                            onVerified: _onVerified,
-                          ),
-                        _Step.success => const _SuccessStep(),
-                      },
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 240),
+                        // Default layout stacks children centred, which clips the
+                        // shorter step against the taller one mid-transition.
+                        layoutBuilder: (current, previous) => Stack(
+                          alignment: Alignment.topCenter,
+                          children: [...previous, ?current],
+                        ),
+                        child: SizedBox(
+                          key: ValueKey(_step),
+                          width: double.infinity,
+                          child: switch (_step) {
+                            _Step.details => _DetailsStep(
+                              heading: widget.heading,
+                              onSent: () => setState(() => _step = _Step.otp),
+                            ),
+                            _Step.otp => _OtpStep(
+                              onBack: () =>
+                                  setState(() => _step = _Step.details),
+                              onVerified: _onVerified,
+                            ),
+                            _Step.success => const _SuccessStep(),
+                          },
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -196,7 +213,9 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
       _error = null;
     });
 
-    final res = await ref.read(authProvider.notifier).requestOtp(
+    final res = await ref
+        .read(authProvider.notifier)
+        .requestOtp(
           email: _emailCtrl.text,
           purpose: _purpose,
           name: _isSignup ? _nameCtrl.text.trim() : null,
@@ -205,28 +224,26 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    res.fold(
-      (failure) {
-        // Flip the customer to the flow that will actually work instead of
-        // making them find the toggle themselves.
-        if (failure.code == 'ACCOUNT_NOT_FOUND') {
-          setState(() {
-            _purpose = AuthPurpose.signup;
-            _error = 'No account for that email yet — add a few details to create one.';
-          });
-          return;
-        }
-        if (failure.code == 'EMAIL_IN_USE') {
-          setState(() {
-            _purpose = AuthPurpose.login;
-            _error = 'That email already has an account — sign in instead.';
-          });
-          return;
-        }
-        setState(() => _error = failure.message);
-      },
-      (_) => widget.onSent(),
-    );
+    res.fold((failure) {
+      // Flip the customer to the flow that will actually work instead of
+      // making them find the toggle themselves.
+      if (failure.code == 'ACCOUNT_NOT_FOUND') {
+        setState(() {
+          _purpose = AuthPurpose.signup;
+          _error =
+              'No account for that email yet — add a few details to create one.';
+        });
+        return;
+      }
+      if (failure.code == 'EMAIL_IN_USE') {
+        setState(() {
+          _purpose = AuthPurpose.login;
+          _error = 'That email already has an account — sign in instead.';
+        });
+        return;
+      }
+      setState(() => _error = failure.message);
+    }, (_) => widget.onSent());
   }
 
   @override
@@ -296,8 +313,10 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
           const SizedBox(height: 6),
           Text(
             'For delivery updates. Only your email is verified.',
-            style: AppTextStyles.bodySm
-                .copyWith(fontSize: 11.5, color: AppColors.textTertiary),
+            style: AppTextStyles.bodySm.copyWith(
+              fontSize: 11.5,
+              color: AppColors.textTertiary,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -305,8 +324,10 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             _error!,
-            style:
-                AppTextStyles.bodySm.copyWith(fontSize: 12, color: AppColors.error),
+            style: AppTextStyles.bodySm.copyWith(
+              fontSize: 12,
+              color: AppColors.error,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -371,8 +392,11 @@ class _PurposeToggle extends StatelessWidget {
       child: Row(
         children: [
           tab('Sign in', AuthPurpose.login, const Key('auth_sheet_tab_login')),
-          tab('Create account', AuthPurpose.signup,
-              const Key('auth_sheet_tab_signup')),
+          tab(
+            'Create account',
+            AuthPurpose.signup,
+            const Key('auth_sheet_tab_signup'),
+          ),
         ],
       ),
     );
@@ -426,9 +450,12 @@ class _SheetField extends StatelessWidget {
             const SizedBox(width: AppSpacing.sm + 2),
           ],
           if (prefixText != null) ...[
-            Text(prefixText!,
-                style: AppTextStyles.titleMd
-                    .copyWith(fontWeight: FontWeight.w600)),
+            Text(
+              prefixText!,
+              style: AppTextStyles.titleMd.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(width: AppSpacing.sm),
             Container(width: 1, height: 22, color: AppColors.divider),
             const SizedBox(width: AppSpacing.md),
@@ -532,13 +559,10 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
     setState(() => _error = null);
     final res = await ref.read(authProvider.notifier).resendOtp();
     if (!mounted) return;
-    res.fold(
-      (f) {
-        setState(() => _error = f.message);
-        _startTimer(ref.read(authProvider).resendAfter);
-      },
-      (s) => _startTimer(s.resendAfter),
-    );
+    res.fold((f) {
+      setState(() => _error = f.message);
+      _startTimer(ref.read(authProvider).resendAfter);
+    }, (s) => _startTimer(s.resendAfter));
   }
 
   @override
@@ -591,8 +615,10 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             _error!,
-            style: AppTextStyles.bodySm
-                .copyWith(fontSize: 12, color: AppColors.error),
+            style: AppTextStyles.bodySm.copyWith(
+              fontSize: 12,
+              color: AppColors.error,
+            ),
             textAlign: TextAlign.center,
           ),
         ],

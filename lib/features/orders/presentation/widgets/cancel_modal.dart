@@ -44,7 +44,10 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
 
   Future<void> _submit() async {
     setState(() => _busy = true);
-    await widget.onConfirm(_reason, _notes.text.trim().isEmpty ? null : _notes.text.trim());
+    await widget.onConfirm(
+      _reason,
+      _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+    );
     if (mounted) setState(() => _busy = false);
   }
 
@@ -53,11 +56,16 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        borderRadius:
-            BorderRadius.vertical(top: Radius.circular(AppRadius.sheet)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppRadius.sheet),
+        ),
       ),
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxl),
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.xxl,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -77,16 +85,25 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
               shape: BoxShape.circle,
               color: AppColors.errorSurface,
             ),
-            child: const Icon(Icons.warning_amber_rounded,
-                size: 28, color: AppColors.error),
+            child: const Icon(
+              Icons.warning_amber_rounded,
+              size: 28,
+              color: AppColors.error,
+            ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Text('Cancel Order?',
-              style: AppTextStyles.displayMd
-                  .copyWith(fontSize: 20, letterSpacing: -0.3)),
+          Text(
+            'Cancel Order?',
+            style: AppTextStyles.displayMd.copyWith(
+              fontSize: 20,
+              letterSpacing: -0.3,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text('This action cannot be undone.',
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
+          Text(
+            'This action cannot be undone.',
+            style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+          ),
           const SizedBox(height: AppSpacing.lg),
           HhCard(
             color: AppColors.background,
@@ -110,14 +127,14 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Order #${widget.order.orderNumber}',
-                          style:
-                              AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                      Text(
+                        'Order #${widget.order.orderNumber}',
+                        style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         '${widget.order.items.length} items · ${CurrencyFormatter.format(widget.order.total)}',
-                        style:
-                            AppTextStyles.labelMd.copyWith(fontSize: 13),
+                        style: AppTextStyles.labelMd.copyWith(fontSize: 13),
                       ),
                     ],
                   ),
@@ -128,9 +145,13 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
           const SizedBox(height: AppSpacing.lg),
           Align(
             alignment: Alignment.centerLeft,
-            child: Text('Why are you cancelling?',
-                style: AppTextStyles.labelMd.copyWith(
-                    fontSize: 13, fontWeight: FontWeight.w600)),
+            child: Text(
+              'Why are you cancelling?',
+              style: AppTextStyles.labelMd.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
           DropdownButtonFormField<String>(
@@ -145,8 +166,10 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
             decoration: InputDecoration(
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide:
-                    const BorderSide(color: AppColors.divider, width: 1.5),
+                borderSide: const BorderSide(
+                  color: AppColors.divider,
+                  width: 1.5,
+                ),
               ),
               filled: true,
               fillColor: AppColors.surface,
@@ -160,8 +183,10 @@ class _CancelOrderModalState extends State<CancelOrderModal> {
               hintText: 'Additional notes (optional)',
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide:
-                    const BorderSide(color: AppColors.divider, width: 1.5),
+                borderSide: const BorderSide(
+                  color: AppColors.divider,
+                  width: 1.5,
+                ),
               ),
               filled: true,
               fillColor: AppColors.surface,

@@ -104,6 +104,16 @@ class NotificationTypes {
       color: AppColors.success,
       tint: AppColors.successSurface,
     ),
+    'return_rejected': NotificationTypeStyle(
+      icon: Icons.assignment_late_outlined,
+      color: AppColors.error,
+      tint: AppColors.errorSurface,
+    ),
+    'refund_initiated': NotificationTypeStyle(
+      icon: Icons.currency_rupee_rounded,
+      color: AppColors.success,
+      tint: AppColors.successSurface,
+    ),
 
     // --- marketing ---
     'coupon_new': NotificationTypeStyle(
@@ -190,5 +200,6 @@ class NotificationTypes {
 
   /// Whether this build recognises [type]. Useful for debug logging when the
   /// backend starts sending something new.
-  static bool isKnown(String? type) => type != null && _styles.containsKey(type);
+  static bool isKnown(String? type) =>
+      type != null && _styles.containsKey(type);
 }

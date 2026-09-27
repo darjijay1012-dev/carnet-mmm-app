@@ -33,6 +33,8 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
     'No longer needed',
   ];
 
+  /// Selected order-line ids (not product ids — the backend matches returns
+  /// against `orderItemId`).
   final Set<String> _selectedItems = {};
   String _reason = _reasons.first;
   final TextEditingController _notes = TextEditingController();
@@ -51,20 +53,39 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
       );
       return;
     }
+    final order = ref.read(orderDetailProvider(widget.orderId)).valueOrNull;
+    if (order == null) return;
+    final lines = [
+      for (final it in order.items)
+        if (_selectedItems.contains(it.id)) ReturnLine(it.id, it.qty),
+    ];
+    FocusScope.of(context).unfocus();
     setState(() => _submitting = true);
-    final res =
-        await ref.read(ordersRepositoryProvider).requestReturn(widget.orderId,
-            reason: _reason,
-            description: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
-            itemIds: _selectedItems.toList());
+    final res = await ref
+        .read(ordersRepositoryProvider)
+        .requestReturn(
+          widget.orderId,
+          reason: _reason,
+          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          items: lines,
+        );
     if (!mounted) return;
     setState(() => _submitting = false);
     res.fold(
-      (f) => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(f.message))),
+      (f) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(f.message))),
       (_) {
+        // The order moves to "Return Requested"; refresh every view of it.
+        ref.invalidate(orderDetailProvider(widget.orderId));
+        ref.invalidate(orderDetailPollingProvider(widget.orderId));
+        ref.invalidate(ordersListProvider);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Return request submitted')),
+          const SnackBar(
+            content: Text(
+              'Return request submitted. We will update you shortly.',
+            ),
+          ),
         );
         context.pop();
       },
@@ -79,7 +100,9 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('Request Return', style: AppTextStyles.titleLg),
       ),
       bottomNavigationBar: SafeArea(
@@ -110,26 +133,35 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded,
-                      size: 18, color: AppColors.accent),
+                  const Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: AppColors.accent,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text.rich(
                       TextSpan(
                         children: [
                           const TextSpan(
-                              text: 'You can request a return within '),
+                            text: 'You can request a return within ',
+                          ),
                           TextSpan(
                             text: '7 days',
                             style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 12, fontWeight: FontWeight.w700),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                           const TextSpan(
-                              text:
-                                  ' of delivery. The item must be unused and in original packaging.'),
+                            text:
+                                ' of delivery. The item must be unused and in original packaging.',
+                          ),
                         ],
-                        style: AppTextStyles.bodyMd
-                            .copyWith(fontSize: 12, height: 1.5),
+                        style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 12,
+                          height: 1.5,
+                        ),
                       ),
                     ),
                   ),
@@ -137,18 +169,22 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('Select Items to Return',
-                style: AppTextStyles.titleMd
-                    .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(
+              'Select Items to Return',
+              style: AppTextStyles.titleMd.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: AppSpacing.sm + 2),
             for (var ri = 0; ri < order.items.length; ri++) ...[
               _ReturnItemTile(
                 key: Key('return_item_${ri}_checkbox'),
                 item: order.items[ri],
-                selected: _selectedItems.contains(order.items[ri].productId),
+                selected: _selectedItems.contains(order.items[ri].id),
                 onToggle: () {
                   setState(() {
-                    final id = order.items[ri].productId;
+                    final id = order.items[ri].id;
                     if (_selectedItems.contains(id)) {
                       _selectedItems.remove(id);
                     } else {
@@ -160,9 +196,13 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               const SizedBox(height: AppSpacing.sm),
             ],
             const SizedBox(height: AppSpacing.md),
-            Text('Reason for Return',
-                style: AppTextStyles.titleMd
-                    .copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+            Text(
+              'Reason for Return',
+              style: AppTextStyles.titleMd.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
             const SizedBox(height: AppSpacing.sm),
             DropdownButtonFormField<String>(
               value: _reason,
@@ -176,8 +216,10 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
               decoration: InputDecoration(
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide:
-                      const BorderSide(color: AppColors.divider, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: AppColors.divider,
+                    width: 1.5,
+                  ),
                 ),
                 filled: true,
                 fillColor: AppColors.surface,
@@ -228,8 +270,11 @@ class _ReturnItemTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(4),
             ),
             child: selected
-                ? const Icon(Icons.check_rounded,
-                    size: 12, color: AppColors.textOnPrimary)
+                ? const Icon(
+                    Icons.check_rounded,
+                    size: 12,
+                    color: AppColors.textOnPrimary,
+                  )
                 : null,
           ),
           const SizedBox(width: AppSpacing.md),
@@ -245,8 +290,10 @@ class _ReturnItemTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name,
-                    style: AppTextStyles.labelMd.copyWith(fontSize: 12)),
+                Text(
+                  item.name,
+                  style: AppTextStyles.labelMd.copyWith(fontSize: 12),
+                ),
                 Text(
                   'Qty: ${item.qty} · ${CurrencyFormatter.format(item.lineTotal)}',
                   style: AppTextStyles.bodySm.copyWith(fontSize: 11),

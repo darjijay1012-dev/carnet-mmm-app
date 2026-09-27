@@ -28,8 +28,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
   @override
   void initState() {
     super.initState();
-    _controllers =
-        List.generate(widget.length, (_) => TextEditingController());
+    _controllers = List.generate(widget.length, (_) => TextEditingController());
     _focusNodes = List.generate(widget.length, (_) => FocusNode());
   }
 
@@ -47,8 +46,9 @@ class _OtpInputRowState extends State<OtpInputRow> {
   void _onChanged(int i, String value) {
     if (value.length > 1) {
       _controllers[i].text = value.characters.last;
-      _controllers[i].selection =
-          TextSelection.collapsed(offset: _controllers[i].text.length);
+      _controllers[i].selection = TextSelection.collapsed(
+        offset: _controllers[i].text.length,
+      );
     }
     if (value.isNotEmpty && i < widget.length - 1) {
       _focusNodes[i + 1].requestFocus();
@@ -76,9 +76,7 @@ class _OtpInputRowState extends State<OtpInputRow> {
             focusNode: _focusNodes[i],
             textAlign: TextAlign.center,
             keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-            ],
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             style: AppTextStyles.displayMd.copyWith(
               color: AppColors.textPrimary,
               fontWeight: FontWeight.w600,
@@ -90,11 +88,17 @@ class _OtpInputRowState extends State<OtpInputRow> {
               fillColor: AppColors.surface,
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.divider, width: 1.5),
+                borderSide: const BorderSide(
+                  color: AppColors.divider,
+                  width: 1.5,
+                ),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(AppRadius.md),
-                borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 2,
+                ),
               ),
             ),
             onChanged: (v) => _onChanged(i, v),

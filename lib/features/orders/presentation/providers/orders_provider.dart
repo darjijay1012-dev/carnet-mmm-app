@@ -25,8 +25,9 @@ extension OrdersFilterApi on OrdersFilter {
   }
 }
 
-final ordersFilterProvider =
-    StateProvider<OrdersFilter>((ref) => OrdersFilter.all);
+final ordersFilterProvider = StateProvider<OrdersFilter>(
+  (ref) => OrdersFilter.all,
+);
 
 class OrdersListNotifier extends AsyncNotifier<OrderPage> {
   OrdersRepository get _repo => ref.read(ordersRepositoryProvider);
@@ -42,15 +43,19 @@ class OrdersListNotifier extends AsyncNotifier<OrderPage> {
     final current = state.valueOrNull;
     if (current == null || !current.hasMore) return;
     final filter = ref.read(ordersFilterProvider);
-    final res =
-        await _repo.list(status: filter.apiValue, cursor: current.cursor);
+    final res = await _repo.list(
+      status: filter.apiValue,
+      cursor: current.cursor,
+    );
     res.fold(
       (_) {},
-      (page) => state = AsyncData(OrderPage(
-        items: [...current.items, ...page.items],
-        cursor: page.cursor,
-        hasMore: page.hasMore,
-      )),
+      (page) => state = AsyncData(
+        OrderPage(
+          items: [...current.items, ...page.items],
+          cursor: page.cursor,
+          hasMore: page.hasMore,
+        ),
+      ),
     );
   }
 
@@ -64,13 +69,12 @@ class OrdersListNotifier extends AsyncNotifier<OrderPage> {
   }
 }
 
-final ordersListProvider =
-    AsyncNotifierProvider<OrdersListNotifier, OrderPage>(
-        OrdersListNotifier.new);
+final ordersListProvider = AsyncNotifierProvider<OrdersListNotifier, OrderPage>(
+  OrdersListNotifier.new,
+);
 
 /// Family-level cache so each route fetches the right order.
-class OrderDetailNotifier
-    extends FamilyAsyncNotifier<OrderDetail, String> {
+class OrderDetailNotifier extends FamilyAsyncNotifier<OrderDetail, String> {
   @override
   Future<OrderDetail> build(String orderId) async {
     final res = await ref.read(ordersRepositoryProvider).detail(orderId);
@@ -88,7 +92,8 @@ class OrderDetailNotifier
 
 final orderDetailProvider =
     AsyncNotifierProviderFamily<OrderDetailNotifier, OrderDetail, String>(
-        OrderDetailNotifier.new);
+      OrderDetailNotifier.new,
+    );
 
 /// Polls order detail every 5s while a screen subscribes to it.
 /// Used by Order Detail, Order Tracking, and Order Confirmation screens.
@@ -108,28 +113,26 @@ class OrderDetailPollingNotifier
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 5), (_) async {
       final res = await ref.read(ordersRepositoryProvider).detail(orderId);
-      res.fold(
-        (_) {},
-        (data) {
-          // Only emit if the data actually changed; cheap noop check.
-          // Timeline is normalized to a fixed length, so compare how many
-          // steps are done rather than the list length.
-          final current = state.valueOrNull;
-          int doneCount(OrderDetail o) =>
-              o.timeline.where((s) => s.done).length;
-          if (current == null ||
-              current.status != data.status ||
-              current.awb != data.awb ||
-              doneCount(current) != doneCount(data)) {
-            state = AsyncData(data);
-          }
-        },
-      );
+      res.fold((_) {}, (data) {
+        // Only emit if the data actually changed; cheap noop check.
+        // Timeline is normalized to a fixed length, so compare how many
+        // steps are done rather than the list length.
+        final current = state.valueOrNull;
+        int doneCount(OrderDetail o) => o.timeline.where((s) => s.done).length;
+        if (current == null ||
+            current.status != data.status ||
+            current.awb != data.awb ||
+            doneCount(current) != doneCount(data)) {
+          state = AsyncData(data);
+        }
+      });
     });
   }
 }
 
-final orderDetailPollingProvider = AutoDisposeAsyncNotifierProviderFamily<
-    OrderDetailPollingNotifier,
-    OrderDetail,
-    String>(OrderDetailPollingNotifier.new);
+final orderDetailPollingProvider =
+    AutoDisposeAsyncNotifierProviderFamily<
+      OrderDetailPollingNotifier,
+      OrderDetail,
+      String
+    >(OrderDetailPollingNotifier.new);

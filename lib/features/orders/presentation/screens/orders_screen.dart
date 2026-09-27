@@ -28,7 +28,9 @@ class OrdersScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('My Orders', style: AppTextStyles.titleLg),
       ),
       body: Column(
@@ -47,7 +49,9 @@ class OrdersScreen extends ConsumerWidget {
                           ref.read(ordersFilterProvider.notifier).state = t,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg, vertical: 14),
+                          horizontal: AppSpacing.lg,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           border: Border(
                             bottom: BorderSide(
@@ -109,14 +113,14 @@ class OrdersScreen extends ConsumerWidget {
                   itemBuilder: (_, i) {
                     if (i >= page.items.length) {
                       WidgetsBinding.instance.addPostFrameCallback(
-                        (_) =>
-                            ref.read(ordersListProvider.notifier).loadMore(),
+                        (_) => ref.read(ordersListProvider.notifier).loadMore(),
                       );
                       return const Padding(
                         padding: EdgeInsets.all(AppSpacing.md),
                         child: Center(
                           child: CircularProgressIndicator(
-                              color: AppColors.primary),
+                            color: AppColors.primary,
+                          ),
                         ),
                       );
                     }
@@ -172,8 +176,9 @@ class _OrderCard extends ConsumerWidget {
     final res = await ref.read(ordersRepositoryProvider).reorder(o.id);
     if (!context.mounted) return;
     res.fold(
-      (f) => ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(f.message))),
+      (f) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(f.message))),
       (_) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Items added back to cart')),
@@ -185,8 +190,9 @@ class _OrderCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dateLabel =
-        o.placedAt != null ? DateFormat('d MMM yyyy').format(o.placedAt!) : '';
+    final dateLabel = o.placedAt != null
+        ? DateFormat('d MMM yyyy').format(o.placedAt!)
+        : '';
 
     return HhCard(
       padding: const EdgeInsets.all(AppSpacing.md + 2),
@@ -201,9 +207,13 @@ class _OrderCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Order #${o.orderNumber}',
-                        style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(
+                      'Order #${o.orderNumber}',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       '${o.itemCount} items · ${CurrencyFormatter.format(o.total)} · ${o.paymentMethod.toUpperCase()}',
@@ -213,8 +223,10 @@ class _OrderCard extends ConsumerWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: _statusBg(),
                   borderRadius: BorderRadius.circular(AppRadius.full),
@@ -232,8 +244,7 @@ class _OrderCard extends ConsumerWidget {
           ),
           if (dateLabel.isNotEmpty) ...[
             const SizedBox(height: 4),
-            Text(dateLabel,
-                style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+            Text(dateLabel, style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
           ],
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -243,15 +254,19 @@ class _OrderCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: AppButton(
-                  key: Key(o.active
-                      ? 'orders_track_btn_${o.id}'
-                      : 'orders_details_btn_${o.id}'),
+                  key: Key(
+                    o.active
+                        ? 'orders_track_btn_${o.id}'
+                        : 'orders_details_btn_${o.id}',
+                  ),
                   label: o.active ? 'Track Order' : 'View Details',
                   variant: AppButtonVariant.secondary,
                   size: AppButtonSize.small,
-                  onTap: () => context.push(o.active
-                      ? '${AppRoutes.orderTracking}?orderId=${o.id}'
-                      : '${AppRoutes.orderDetail}/${o.id}'),
+                  onTap: () => context.push(
+                    o.active
+                        ? '${AppRoutes.orderTracking}?orderId=${o.id}'
+                        : '${AppRoutes.orderDetail}/${o.id}',
+                  ),
                 ),
               ),
               if (o.status == 'delivered') ...[

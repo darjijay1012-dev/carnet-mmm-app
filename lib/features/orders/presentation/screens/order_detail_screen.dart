@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:open_filex/open_filex.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -44,34 +44,20 @@ class OrderDetailScreen extends ConsumerWidget {
               .cancel(o.id, reason: reason, notes: notes);
           if (!ctx.mounted) return;
           res.fold(
-            (f) => ScaffoldMessenger.of(ctx)
-                .showSnackBar(SnackBar(content: Text(f.message))),
+            (f) => ScaffoldMessenger.of(
+              ctx,
+            ).showSnackBar(SnackBar(content: Text(f.message))),
             (_) {
               Navigator.of(ctx).pop();
-              ref
-                  .read(orderDetailPollingProvider(o.id).notifier)
-                  .build(o.id);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Order cancelled')),
-              );
+              ref.read(orderDetailPollingProvider(o.id).notifier).build(o.id);
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Order cancelled')));
             },
           );
         },
       ),
     );
-  }
-
-  Future<void> _downloadInvoice(
-      BuildContext context, WidgetRef ref, String orderId) async {
-    final url = ref.read(ordersRepositoryProvider).invoiceUrl(orderId);
-    final uri = Uri.parse(url);
-    if (!await canLaunchUrl(uri)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Unable to open invoice')),
-      );
-      return;
-    }
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   TimelineStep _toTimeline(OrderTimelineStep s) {
@@ -94,15 +80,21 @@ class OrderDetailScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         titleSpacing: 0,
         title: orderAsync.maybeWhen(
           data: (o) => Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Order #${o.orderNumber}',
-                  style: AppTextStyles.titleMd.copyWith(
-                      fontSize: 16, fontWeight: FontWeight.w600)),
+              Text(
+                'Order #${o.orderNumber}',
+                style: AppTextStyles.titleMd.copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               if (o.placedAt != null)
                 Text(
                   'Placed on ${DateFormat('d MMM yyyy').format(o.placedAt!)}',
@@ -121,7 +113,6 @@ class OrderDetailScreen extends ConsumerWidget {
         data: (o) => _Body(
           order: o,
           onCancel: () => _showCancel(context, ref, o),
-          onInvoice: () => _downloadInvoice(context, ref, o.id),
           toTimeline: _toTimeline,
           canCancel: _cancellableStatuses.contains(o.status),
         ),
@@ -133,20 +124,22 @@ class OrderDetailScreen extends ConsumerWidget {
 class _Body extends StatelessWidget {
   final OrderDetail order;
   final VoidCallback onCancel;
-  final VoidCallback onInvoice;
   final TimelineStep Function(OrderTimelineStep) toTimeline;
   final bool canCancel;
   const _Body({
     required this.order,
     required this.onCancel,
-    required this.onInvoice,
     required this.toTimeline,
     required this.canCancel,
   });
 
   @override
   Widget build(BuildContext context) {
-    final canReturn = order.status == 'delivered';
+    // A declined return can be raised again; an open one cannot (the server
+    // enforces both, this just keeps the button honest).
+    final ret = order.returnRequest;
+    final canReturn =
+        order.status == 'delivered' && (ret == null || ret.isRejected);
     return Column(
       children: [
         Expanded(
@@ -166,34 +159,52 @@ class _Body extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('STATUS',
-                        style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 11,
-                            color:
-                                AppColors.textOnPrimary.withOpacity(0.7),
-                            letterSpacing: 0.6)),
+                    Text(
+                      'STATUS',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textOnPrimary.withOpacity(0.7),
+                        letterSpacing: 0.6,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(order.statusLabel,
-                        style: AppTextStyles.displayMd.copyWith(
-                          fontSize: 18,
-                          color: AppColors.textOnPrimary,
-                        )),
+                    Text(
+                      order.statusLabel,
+                      style: AppTextStyles.displayMd.copyWith(
+                        fontSize: 18,
+                        color: AppColors.textOnPrimary,
+                      ),
+                    ),
                     if (order.expectedDelivery != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                          'Expected ${DateFormat('EEEE, d MMM').format(order.expectedDelivery!)}',
-                          style: AppTextStyles.bodyMd.copyWith(
-                            fontSize: 12,
-                            color: AppColors.textOnPrimary.withOpacity(0.85),
-                          )),
+                        'Expected ${DateFormat('EEEE, d MMM').format(order.expectedDelivery!)}',
+                        style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textOnPrimary.withOpacity(0.85),
+                        ),
+                      ),
+                    ],
+                    if (order.courierLabel != null &&
+                        order.courierLabel!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'Courier: ${order.courierLabel}',
+                        style: AppTextStyles.bodyMd.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textOnPrimary.withOpacity(0.85),
+                        ),
+                      ),
                     ],
                     if (order.awb != null && order.awb!.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text('AWB: ${order.awb}',
-                          style: AppTextStyles.mono.copyWith(
-                            fontSize: 11.5,
-                            color: AppColors.textOnPrimary.withOpacity(0.85),
-                          )),
+                      Text(
+                        'AWB: ${order.awb}',
+                        style: AppTextStyles.mono.copyWith(
+                          fontSize: 11.5,
+                          color: AppColors.textOnPrimary.withOpacity(0.85),
+                        ),
+                      ),
                     ],
                     const SizedBox(height: 10),
                     SizedBox(
@@ -203,23 +214,31 @@ class _Body extends StatelessWidget {
                         label: 'Track Live',
                         size: AppButtonSize.small,
                         onTap: () => context.push(
-                            '${AppRoutes.orderTracking}?orderId=${order.id}'),
+                          '${AppRoutes.orderTracking}?orderId=${order.id}',
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+              if (ret != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                _ReturnStatusCard(ret: ret),
+              ],
               const SizedBox(height: AppSpacing.md),
               HhCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Order Timeline',
-                        style: AppTextStyles.titleMd.copyWith(
-                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    Text(
+                      'Order Timeline',
+                      style: AppTextStyles.titleMd.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.md + 2),
-                    HhTimeline(
-                        steps: order.timeline.map(toTimeline).toList()),
+                    HhTimeline(steps: order.timeline.map(toTimeline).toList()),
                   ],
                 ),
               ),
@@ -230,23 +249,24 @@ class _Body extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Text('Items (${order.items.length})',
-                            style: AppTextStyles.titleMd.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600)),
-                        const Spacer(),
-                        TextButton.icon(
-                          key: const Key('order_detail_invoice_btn'),
-                          onPressed: onInvoice,
-                          icon: const Icon(Icons.download_rounded,
-                              size: 14, color: AppColors.accent),
-                          label: Text('Invoice',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 12,
-                                color: AppColors.accent,
-                                fontWeight: FontWeight.w500,
-                              )),
+                        Text(
+                          'Items (${order.items.length})',
+                          style: AppTextStyles.titleMd.copyWith(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
+                        const Spacer(),
+                        if (order.invoiceAvailable)
+                          _InvoiceButton(order: order)
+                        else if (order.status != 'cancelled')
+                          Text(
+                            'Invoice after confirmation',
+                            style: AppTextStyles.bodySm.copyWith(
+                              fontSize: 11,
+                              color: AppColors.textTertiary,
+                            ),
+                          ),
                       ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -265,29 +285,37 @@ class _Body extends StatelessWidget {
                             const SizedBox(width: AppSpacing.md),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   if (order.items[i].brand != null)
-                                    Text(order.items[i].brand!.toUpperCase(),
-                                        style: AppTextStyles.bodySm.copyWith(
-                                          fontSize: 10.5,
-                                          letterSpacing: 0.4,
-                                        )),
+                                    Text(
+                                      order.items[i].brand!.toUpperCase(),
+                                      style: AppTextStyles.bodySm.copyWith(
+                                        fontSize: 10.5,
+                                        letterSpacing: 0.4,
+                                      ),
+                                    ),
                                   const SizedBox(height: 2),
-                                  Text(order.items[i].name,
-                                      style: AppTextStyles.labelMd
-                                          .copyWith(fontSize: 13)),
+                                  Text(
+                                    order.items[i].name,
+                                    style: AppTextStyles.labelMd.copyWith(
+                                      fontSize: 13,
+                                    ),
+                                  ),
                                   const SizedBox(height: 4),
                                   Row(
                                     children: [
-                                      Text('Qty: ${order.items[i].qty}',
-                                          style: AppTextStyles.bodySm
-                                              .copyWith(fontSize: 11)),
+                                      Text(
+                                        'Qty: ${order.items[i].qty}',
+                                        style: AppTextStyles.bodySm.copyWith(
+                                          fontSize: 11,
+                                        ),
+                                      ),
                                       const Spacer(),
                                       Text(
                                         CurrencyFormatter.format(
-                                            order.items[i].lineTotal),
+                                          order.items[i].lineTotal,
+                                        ),
                                         style: AppTextStyles.labelMd.copyWith(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w600,
@@ -313,24 +341,31 @@ class _Body extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('DELIVERING TO',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 11,
-                          color: AppColors.textTertiary,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: 0.5,
-                        )),
+                    Text(
+                      'DELIVERING TO',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textTertiary,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text('${order.address.name} · ${order.address.phone}',
-                        style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13, fontWeight: FontWeight.w600)),
+                    Text(
+                      '${order.address.name} · ${order.address.phone}',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 2),
                     Text(
                       [
-                        order.address.line1,
-                        if (order.address.line2 != null) order.address.line2,
-                        '${order.address.city} – ${order.address.pincode}',
-                      ]
+                            order.address.line1,
+                            if (order.address.line2 != null)
+                              order.address.line2,
+                            '${order.address.city} – ${order.address.pincode}',
+                          ]
                           .whereType<String>()
                           .where((e) => e.isNotEmpty)
                           .join(', '),
@@ -345,12 +380,15 @@ class _Body extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Payment Details',
-                        style: AppTextStyles.titleMd.copyWith(
-                            fontSize: 14, fontWeight: FontWeight.w600)),
+                    Text(
+                      'Payment Details',
+                      style: AppTextStyles.titleMd.copyWith(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    _row('Subtotal',
-                        CurrencyFormatter.format(order.subtotal)),
+                    _row('Subtotal', CurrencyFormatter.format(order.subtotal)),
                     _row(
                       'Delivery',
                       order.delivery == 0
@@ -365,24 +403,27 @@ class _Body extends StatelessWidget {
                       ),
                     const Divider(height: 18),
                     _row(
-                      order.payment.status == 'paid'
-                          ? 'Total Paid'
-                          : 'Total',
+                      order.payment.status == 'paid' ? 'Total Paid' : 'Total',
                       CurrencyFormatter.format(order.total),
                       bold: true,
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + 2, vertical: 6),
+                        horizontal: AppSpacing.sm + 2,
+                        vertical: 6,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.background,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.lock_outline_rounded,
-                              size: 12, color: AppColors.textPrimary),
+                          const Icon(
+                            Icons.lock_outline_rounded,
+                            size: 12,
+                            color: AppColors.textPrimary,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             '${order.payment.method.toUpperCase()} · ${order.payment.status.toUpperCase()}',
@@ -426,7 +467,8 @@ class _Body extends StatelessWidget {
                       label: 'Return Items',
                       variant: AppButtonVariant.secondary,
                       onTap: () => context.push(
-                          '${AppRoutes.returnRequest}?orderId=${order.id}'),
+                        '${AppRoutes.returnRequest}?orderId=${order.id}',
+                      ),
                     ),
                   ),
                 if (canReturn) const SizedBox(width: AppSpacing.sm),
@@ -445,23 +487,183 @@ class _Body extends StatelessWidget {
     );
   }
 
-  Widget _row(String k, String v, {Color? color, bool bold = false}) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            Text(k,
-                style: AppTextStyles.bodyMd.copyWith(
-                    fontSize: 12.5,
-                    fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
-            const Spacer(),
-            Text(v,
-                style: AppTextStyles.labelMd.copyWith(
-                  fontSize: 12.5,
-                  color: color ?? AppColors.textPrimary,
-                  fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
-                )),
-          ],
+  Widget _row(String k, String v, {Color? color, bool bold = false}) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Text(
+          k,
+          style: AppTextStyles.bodyMd.copyWith(
+            fontSize: 12.5,
+            fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
+          ),
         ),
-      );
+        const Spacer(),
+        Text(
+          v,
+          style: AppTextStyles.labelMd.copyWith(
+            fontSize: 12.5,
+            color: color ?? AppColors.textPrimary,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Downloads the invoice PDF through the authenticated API client, saves it in
+/// app storage and opens it in the device's PDF viewer.
+class _InvoiceButton extends ConsumerStatefulWidget {
+  final OrderDetail order;
+  const _InvoiceButton({required this.order});
+
+  @override
+  ConsumerState<_InvoiceButton> createState() => _InvoiceButtonState();
+}
+
+class _InvoiceButtonState extends ConsumerState<_InvoiceButton> {
+  bool _busy = false;
+
+  Future<void> _download() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    final res = await ref
+        .read(ordersRepositoryProvider)
+        .downloadInvoice(
+          widget.order.id,
+          orderNumber: widget.order.orderNumber,
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    await res.fold(
+      (f) async => messenger.showSnackBar(SnackBar(content: Text(f.message))),
+      (file) async {
+        final opened = await OpenFilex.open(file.path, type: 'application/pdf');
+        if (opened.type != ResultType.done) {
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                opened.type == ResultType.noAppToOpen
+                    ? 'Invoice saved. Install a PDF viewer to open it.'
+                    : 'Invoice saved to ${file.path}',
+              ),
+            ),
+          );
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton.icon(
+      key: const Key('order_detail_invoice_btn'),
+      onPressed: _busy ? null : _download,
+      icon: _busy
+          ? const SizedBox(
+              width: 12,
+              height: 12,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.8,
+                valueColor: AlwaysStoppedAnimation(AppColors.accent),
+              ),
+            )
+          : const Icon(
+              Icons.download_rounded,
+              size: 14,
+              color: AppColors.accent,
+            ),
+      label: Text(
+        _busy ? 'Downloading…' : 'Invoice',
+        style: AppTextStyles.labelMd.copyWith(
+          fontSize: 12,
+          color: AppColors.accent,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+}
+
+/// Progress of the return raised on this order.
+class _ReturnStatusCard extends StatelessWidget {
+  final OrderReturnSummary ret;
+  const _ReturnStatusCard({required this.ret});
+
+  static const _copy = {
+    'requested':
+        'We are reviewing your request. This usually takes 24–48 hours.',
+    'approved': 'Approved. Our courier partner will collect the items shortly.',
+    'picked': 'Items picked up. Your refund starts once they reach us.',
+    'received': 'Refund initiated. It usually reaches you in 5–7 working days.',
+    'refunded': 'Refund completed to your original payment method.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final rejected = ret.isRejected;
+    final done = ret.status == 'refunded';
+    final color = rejected
+        ? AppColors.error
+        : done
+        ? AppColors.success
+        : AppColors.accent;
+    final body = rejected
+        ? (ret.notes?.isNotEmpty == true
+              ? 'Reason: ${ret.notes}'
+              : 'Your return request could not be approved.')
+        : (_copy[ret.status] ?? '');
+    return HhCard(
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            rejected
+                ? Icons.cancel_outlined
+                : done
+                ? Icons.check_circle_outline_rounded
+                : Icons.assignment_return_outlined,
+            size: 20,
+            color: color,
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ret.statusLabel.isNotEmpty
+                      ? ret.statusLabel
+                      : 'Return ${ret.status}',
+                  style: AppTextStyles.titleMd.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Reason: ${ret.reason}',
+                  style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                ),
+                if (body.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    body,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

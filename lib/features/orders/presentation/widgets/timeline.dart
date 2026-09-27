@@ -42,37 +42,39 @@ class HhTimeline extends StatelessWidget {
                         color: steps[i].done
                             ? AppColors.primary
                             : steps[i].active
-                                ? AppColors.accent
-                                : AppColors.surface,
+                            ? AppColors.accent
+                            : AppColors.surface,
                         border: steps[i].upcoming
-                            ? Border.all(
-                                color: AppColors.stroke, width: 2)
+                            ? Border.all(color: AppColors.stroke, width: 2)
                             : null,
                         boxShadow: steps[i].active
                             ? [
                                 BoxShadow(
-                                    color: AppColors.accent.withOpacity(0.2),
-                                    blurRadius: 0,
-                                    spreadRadius: 6,
-                                  ),
+                                  color: AppColors.accent.withOpacity(0.2),
+                                  blurRadius: 0,
+                                  spreadRadius: 6,
+                                ),
                               ]
                             : null,
                       ),
                       child: steps[i].done
-                          ? const Icon(Icons.check_rounded,
-                              size: 12, color: AppColors.textOnPrimary)
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 12,
+                              color: AppColors.textOnPrimary,
+                            )
                           : steps[i].active
-                              ? Center(
-                                  child: Container(
-                                    width: 8,
-                                    height: 8,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: AppColors.textPrimary,
-                                    ),
-                                  ),
-                                )
-                              : null,
+                          ? Center(
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                            )
+                          : null,
                     ),
                     if (i < steps.length - 1)
                       Expanded(
@@ -89,7 +91,8 @@ class HhTimeline extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
-                        bottom: i < steps.length - 1 ? 18 : 0),
+                      bottom: i < steps.length - 1 ? 18 : 0,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -106,9 +109,10 @@ class HhTimeline extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(steps[i].date,
-                            style: AppTextStyles.bodySm
-                                .copyWith(fontSize: 11)),
+                        Text(
+                          steps[i].date,
+                          style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                        ),
                       ],
                     ),
                   ),

@@ -26,26 +26,30 @@ class OrderListItem {
   });
 
   factory OrderListItem.fromJson(Map<String, dynamic> j) => OrderListItem(
-        id: (j['id'] ?? j['_id']).toString(),
-        orderNumber: j['orderNumber']?.toString() ?? '',
-        thumbnails: (j['thumbnail'] as List?)
-                ?.map((e) => e.toString())
-                .toList() ??
-            const [],
-        itemCount: (j['items'] as num?)?.toInt() ?? 0,
-        total: (j['total'] as num?) ?? 0,
-        status: j['status']?.toString() ?? '',
-        statusLabel: j['statusLabel']?.toString() ?? '',
-        paymentMethod: j['paymentMethod']?.toString() ?? '',
-        placedAt: j['placedAt'] != null ? DateTime.tryParse(j['placedAt'].toString()) : null,
-        expectedDelivery: j['expectedDelivery'] != null
-            ? DateTime.tryParse(j['expectedDelivery'].toString())
-            : null,
-        active: j['active'] as bool? ?? false,
-      );
+    id: (j['id'] ?? j['_id']).toString(),
+    orderNumber: j['orderNumber']?.toString() ?? '',
+    thumbnails:
+        (j['thumbnail'] as List?)?.map((e) => e.toString()).toList() ??
+        const [],
+    itemCount: (j['items'] as num?)?.toInt() ?? 0,
+    total: (j['total'] as num?) ?? 0,
+    status: j['status']?.toString() ?? '',
+    statusLabel: j['statusLabel']?.toString() ?? '',
+    paymentMethod: j['paymentMethod']?.toString() ?? '',
+    placedAt: j['placedAt'] != null
+        ? DateTime.tryParse(j['placedAt'].toString())
+        : null,
+    expectedDelivery: j['expectedDelivery'] != null
+        ? DateTime.tryParse(j['expectedDelivery'].toString())
+        : null,
+    active: j['active'] as bool? ?? false,
+  );
 }
 
 class OrderItemLine {
+  /// Order line id (`orderItemId` on the backend). Identifies this line for
+  /// returns — a product can appear on two lines with different variants.
+  final String id;
   final String productId;
   final String? variantId;
   final String name;
@@ -58,6 +62,7 @@ class OrderItemLine {
   final num lineTotal;
 
   const OrderItemLine({
+    required this.id,
     required this.productId,
     required this.name,
     required this.unitPrice,
@@ -71,17 +76,18 @@ class OrderItemLine {
   });
 
   factory OrderItemLine.fromJson(Map<String, dynamic> j) => OrderItemLine(
-        productId: j['productId'].toString(),
-        variantId: j['variantId']?.toString(),
-        name: j['name']?.toString() ?? '',
-        variantLabel: j['variantLabel']?.toString(),
-        brand: j['brand']?.toString(),
-        thumbnail: j['thumbnail']?.toString(),
-        unitPrice: (j['unitPrice'] as num?) ?? 0,
-        mrp: (j['mrp'] as num?) ?? 0,
-        qty: (j['qty'] as num?)?.toInt() ?? 0,
-        lineTotal: (j['lineTotal'] as num?) ?? 0,
-      );
+    id: (j['id'] ?? j['_id'] ?? j['productId']).toString(),
+    productId: j['productId'].toString(),
+    variantId: j['variantId']?.toString(),
+    name: j['name']?.toString() ?? '',
+    variantLabel: j['variantLabel']?.toString(),
+    brand: j['brand']?.toString(),
+    thumbnail: j['thumbnail']?.toString(),
+    unitPrice: (j['unitPrice'] as num?) ?? 0,
+    mrp: (j['mrp'] as num?) ?? 0,
+    qty: (j['qty'] as num?)?.toInt() ?? 0,
+    lineTotal: (j['lineTotal'] as num?) ?? 0,
+  );
 }
 
 class OrderTimelineStep {
@@ -128,7 +134,8 @@ class OrderTimelineStep {
   /// the rendered list stays fixed-length and ordered.
   static List<OrderTimelineStep> normalize(List<OrderTimelineStep> raw) {
     final byCode = <String, OrderTimelineStep>{};
-    final extras = <OrderTimelineStep>[]; // codes outside the happy path (e.g. cancelled)
+    final extras =
+        <OrderTimelineStep>[]; // codes outside the happy path (e.g. cancelled)
     for (final step in raw) {
       if (!_order.contains(step.code)) {
         extras.add(step);
@@ -136,9 +143,12 @@ class OrderTimelineStep {
       }
       final existing = byCode[step.code];
       // Prefer the entry that has progressed furthest: done > has-timestamp > pending.
-      final better = existing == null ||
+      final better =
+          existing == null ||
           (step.done && !existing.done) ||
-          (step.done == existing.done && step.at != null && existing.at == null);
+          (step.done == existing.done &&
+              step.at != null &&
+              existing.at == null);
       if (better) byCode[step.code] = step;
     }
     final ordered = [
@@ -169,14 +179,14 @@ class OrderAddress {
   });
 
   factory OrderAddress.fromJson(Map<String, dynamic> j) => OrderAddress(
-        name: j['name']?.toString() ?? '',
-        phone: j['phone']?.toString() ?? '',
-        line1: j['line1']?.toString() ?? '',
-        line2: j['line2']?.toString(),
-        city: j['city']?.toString() ?? '',
-        state: j['state']?.toString() ?? '',
-        pincode: j['pincode']?.toString() ?? '',
-      );
+    name: j['name']?.toString() ?? '',
+    phone: j['phone']?.toString() ?? '',
+    line1: j['line1']?.toString() ?? '',
+    line2: j['line2']?.toString(),
+    city: j['city']?.toString() ?? '',
+    state: j['state']?.toString() ?? '',
+    pincode: j['pincode']?.toString() ?? '',
+  );
 }
 
 class OrderPayment {
@@ -197,17 +207,17 @@ class OrderPayment {
   });
 
   factory OrderPayment.fromJson(Map<String, dynamic> j) => OrderPayment(
-        method: j['method']?.toString() ?? '',
-        status: j['status']?.toString() ?? '',
-        razorpayOrderId: j['razorpayOrderId']?.toString(),
-        razorpayPaymentId: j['razorpayPaymentId']?.toString(),
-        paidAt: j['paidAt'] != null
-            ? DateTime.tryParse(j['paidAt'].toString())
-            : null,
-        refundedAt: j['refundedAt'] != null
-            ? DateTime.tryParse(j['refundedAt'].toString())
-            : null,
-      );
+    method: j['method']?.toString() ?? '',
+    status: j['status']?.toString() ?? '',
+    razorpayOrderId: j['razorpayOrderId']?.toString(),
+    razorpayPaymentId: j['razorpayPaymentId']?.toString(),
+    paidAt: j['paidAt'] != null
+        ? DateTime.tryParse(j['paidAt'].toString())
+        : null,
+    refundedAt: j['refundedAt'] != null
+        ? DateTime.tryParse(j['refundedAt'].toString())
+        : null,
+  );
 }
 
 class OrderDetail {
@@ -227,7 +237,22 @@ class OrderDetail {
   final List<OrderTimelineStep> timeline;
   final String? awb;
   final String? courier;
+
+  /// Display name for [courier] (e.g. "Shree Maruti Courier"), supplied by the
+  /// backend so the app never has to map internal courier keys to labels.
+  final String? courierLabel;
+
+  /// Public tracking page for this shipment, or null when the courier has no
+  /// linkable page or nothing has shipped yet. Never construct this in the app:
+  /// the URL shape differs per courier and a wrong link reads to the customer
+  /// as a lost parcel.
+  final String? trackingUrl;
   final String? invoiceUrl;
+
+  /// False until the order is confirmed (and for cancelled orders); the
+  /// invoice endpoint answers 409 in that state.
+  final bool invoiceAvailable;
+  final OrderReturnSummary? returnRequest;
   final DateTime? placedAt;
   final DateTime? expectedDelivery;
 
@@ -248,43 +273,103 @@ class OrderDetail {
     this.currency = 'INR',
     this.awb,
     this.courier,
+    this.courierLabel,
+    this.trackingUrl,
     this.invoiceUrl,
+    this.invoiceAvailable = false,
+    this.returnRequest,
     this.placedAt,
     this.expectedDelivery,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) => OrderDetail(
-        id: (j['id'] ?? j['_id']).toString(),
-        orderNumber: j['orderNumber']?.toString() ?? '',
+    id: (j['id'] ?? j['_id']).toString(),
+    orderNumber: j['orderNumber']?.toString() ?? '',
+    status: j['status']?.toString() ?? '',
+    statusLabel: j['statusLabel']?.toString() ?? '',
+    items:
+        (j['items'] as List?)
+            ?.map((e) => OrderItemLine.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const [],
+    subtotal: (j['subtotal'] as num?) ?? 0,
+    delivery: (j['delivery'] as num?) ?? 0,
+    discount: (j['discount'] as num?) ?? 0,
+    couponCode: j['couponCode']?.toString(),
+    total: (j['total'] as num?) ?? 0,
+    currency: j['currency']?.toString() ?? 'INR',
+    address: OrderAddress.fromJson(
+      (j['address'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    payment: OrderPayment.fromJson(
+      (j['payment'] as Map?)?.cast<String, dynamic>() ?? const {},
+    ),
+    timeline: OrderTimelineStep.normalize(
+      (j['timeline'] as List?)
+              ?.map(
+                (e) => OrderTimelineStep.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const [],
+    ),
+    awb: j['awb']?.toString(),
+    courier: j['courier']?.toString(),
+    courierLabel: j['courierLabel']?.toString(),
+    trackingUrl: j['trackingUrl']?.toString(),
+    invoiceUrl: j['invoiceUrl']?.toString(),
+    // Older backends omit the flag; fall back to the same status rule.
+    invoiceAvailable:
+        j['invoiceAvailable'] as bool? ??
+        !const {
+          'pending_payment',
+          'placed',
+          'cancelled',
+        }.contains(j['status']?.toString()),
+    returnRequest: j['returnRequest'] is Map
+        ? OrderReturnSummary.fromJson(
+            (j['returnRequest'] as Map).cast<String, dynamic>(),
+          )
+        : null,
+    placedAt: j['placedAt'] != null
+        ? DateTime.tryParse(j['placedAt'].toString())
+        : null,
+    expectedDelivery: j['expectedDelivery'] != null
+        ? DateTime.tryParse(j['expectedDelivery'].toString())
+        : null,
+  );
+}
+
+/// The latest return raised against an order.
+class OrderReturnSummary {
+  final String id;
+
+  /// requested | approved | picked | received | refunded | rejected
+  final String status;
+  final String statusLabel;
+  final String reason;
+  final String? notes;
+  final DateTime? requestedAt;
+
+  const OrderReturnSummary({
+    required this.id,
+    required this.status,
+    required this.statusLabel,
+    required this.reason,
+    this.notes,
+    this.requestedAt,
+  });
+
+  bool get isRejected => status == 'rejected';
+
+  factory OrderReturnSummary.fromJson(Map<String, dynamic> j) =>
+      OrderReturnSummary(
+        id: j['id']?.toString() ?? '',
         status: j['status']?.toString() ?? '',
         statusLabel: j['statusLabel']?.toString() ?? '',
-        items: (j['items'] as List?)
-                ?.map((e) => OrderItemLine.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const [],
-        subtotal: (j['subtotal'] as num?) ?? 0,
-        delivery: (j['delivery'] as num?) ?? 0,
-        discount: (j['discount'] as num?) ?? 0,
-        couponCode: j['couponCode']?.toString(),
-        total: (j['total'] as num?) ?? 0,
-        currency: j['currency']?.toString() ?? 'INR',
-        address: OrderAddress.fromJson(
-            (j['address'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        payment: OrderPayment.fromJson(
-            (j['payment'] as Map?)?.cast<String, dynamic>() ?? const {}),
-        timeline: OrderTimelineStep.normalize((j['timeline'] as List?)
-                ?.map((e) =>
-                    OrderTimelineStep.fromJson(e as Map<String, dynamic>))
-                .toList() ??
-            const []),
-        awb: j['awb']?.toString(),
-        courier: j['courier']?.toString(),
-        invoiceUrl: j['invoiceUrl']?.toString(),
-        placedAt: j['placedAt'] != null
-            ? DateTime.tryParse(j['placedAt'].toString())
-            : null,
-        expectedDelivery: j['expectedDelivery'] != null
-            ? DateTime.tryParse(j['expectedDelivery'].toString())
+        reason: j['reason']?.toString() ?? '',
+        notes: j['notes']?.toString(),
+        requestedAt: j['requestedAt'] != null
+            ? DateTime.tryParse(j['requestedAt'].toString())
             : null,
       );
 }
@@ -294,8 +379,7 @@ class OrderPage {
   final String? cursor;
   final bool hasMore;
 
-  const OrderPage(
-      {required this.items, this.cursor, this.hasMore = false});
+  const OrderPage({required this.items, this.cursor, this.hasMore = false});
 }
 
 class PlaceOrderRequest {
@@ -310,10 +394,10 @@ class PlaceOrderRequest {
   });
 
   Map<String, dynamic> toJson() => {
-        'addressId': addressId,
-        if (couponCode != null) 'couponCode': couponCode,
-        'payment': {'method': paymentMethod},
-      };
+    'addressId': addressId,
+    if (couponCode != null) 'couponCode': couponCode,
+    'payment': {'method': paymentMethod},
+  };
 }
 
 class RazorpayCheckout {

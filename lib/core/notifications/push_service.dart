@@ -6,11 +6,14 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/home/data/notifications_repository.dart';
 import '../network/api_endpoints.dart';
 import '../network/network_providers.dart';
+import '../router/app_router.dart';
+import '../router/app_routes.dart';
 
 /// FCM background handler. Must be a top-level function. The OS renders the
 /// notification tray entry itself; we don't need to do work here.
@@ -34,6 +37,11 @@ class PushService {
   bool _available = false;
   bool _localNotificationsReady = false;
   String? _registeredToken;
+
+  /// Deep link from a tapped notification that arrived before the router left
+  /// the splash/onboarding screens. Opened as soon as it does.
+  String? _pendingLink;
+  VoidCallback? _routerListener;
 
   static const _androidChannel = AndroidNotificationChannel(
     'carnet_orders',
@@ -132,7 +140,18 @@ class PushService {
       unawaited(_showForegroundNotification(message));
       _refreshFeed();
     });
-    FirebaseMessaging.onMessageOpenedApp.listen((_) => _refreshFeed());
+    // Tapping a notification opens what it is about (order detail/tracking)
+    // instead of just launching the app on the home screen.
+    FirebaseMessaging.onMessageOpenedApp.listen((message) {
+      _refreshFeed();
+      _openDeepLink(message.data['deepLink']?.toString());
+    });
+    try {
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) _openDeepLink(initial.data['deepLink']?.toString());
+    } catch (e) {
+      debugPrint('PushService: getInitialMessage failed ($e)');
+    }
 
     await syncToken();
   }
@@ -211,7 +230,11 @@ class PushService {
           requestSoundPermission: false,
         ),
       );
-      await _localNotifications.initialize(settings);
+      await _localNotifications.initialize(
+        settings,
+        onDidReceiveNotificationResponse: (response) =>
+            _openDeepLink(response.payload),
+      );
       await _localNotifications
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin
@@ -237,7 +260,9 @@ class PushService {
 
     try {
       await _localNotifications.show(
-        message.messageId?.hashCode ?? DateTime.now().microsecondsSinceEpoch,
+        // 32-bit id: Android rejects anything larger.
+        (message.messageId?.hashCode ?? DateTime.now().millisecondsSinceEpoch) &
+            0x7fffffff,
         title,
         body,
         const NotificationDetails(
@@ -257,10 +282,45 @@ class PushService {
             presentList: true,
           ),
         ),
+        payload: message.data['deepLink']?.toString(),
       );
     } catch (e) {
       debugPrint('PushService: failed to show foreground notification ($e)');
     }
+  }
+
+  /// Navigate to an in-app route carried by a notification (`/order/<id>`,
+  /// `/order/track?orderId=<id>`). Anything that is not an app path is ignored.
+  void _openDeepLink(String? link) {
+    if (link == null || !link.startsWith('/')) return;
+    final GoRouter router;
+    try {
+      router = _ref.read(appRouterProvider);
+    } catch (_) {
+      return;
+    }
+    if (_isBooting(router)) {
+      // Splash would replace anything pushed now with its own `go(home)`.
+      _pendingLink = link;
+      _routerListener ??= () {
+        final pending = _pendingLink;
+        if (pending == null || _isBooting(router)) return;
+        _pendingLink = null;
+        router.routerDelegate.removeListener(_routerListener!);
+        _routerListener = null;
+        router.push(pending);
+      };
+      router.routerDelegate.addListener(_routerListener!);
+      return;
+    }
+    router.push(link);
+  }
+
+  bool _isBooting(GoRouter router) {
+    final path = router.routerDelegate.currentConfiguration.uri.path;
+    return path.isEmpty ||
+        path == AppRoutes.splash ||
+        path == AppRoutes.onboarding;
   }
 
   void _refreshFeed() {
