@@ -253,9 +253,13 @@ class OrderDetail {
   final String? trackingUrl;
   final String? invoiceUrl;
 
-  /// False until the order is confirmed (and for cancelled orders); the
-  /// invoice endpoint answers 409 in that state.
+  /// False until the order is confirmed AND paid (and for cancelled orders);
+  /// the invoice endpoint answers 409 in that state.
   final bool invoiceAvailable;
+
+  /// Why the invoice is locked: `NOT_CONFIRMED`, `PAYMENT_PENDING` or
+  /// `CANCELLED`. Null when [invoiceAvailable].
+  final String? invoiceUnavailableReason;
   final OrderReturnSummary? returnRequest;
   final DateTime? placedAt;
   final DateTime? expectedDelivery;
@@ -282,6 +286,7 @@ class OrderDetail {
     this.trackingUrl,
     this.invoiceUrl,
     this.invoiceAvailable = false,
+    this.invoiceUnavailableReason,
     this.returnRequest,
     this.placedAt,
     this.expectedDelivery,
@@ -323,14 +328,19 @@ class OrderDetail {
     courierLabel: j['courierLabel']?.toString(),
     trackingUrl: j['trackingUrl']?.toString(),
     invoiceUrl: j['invoiceUrl']?.toString(),
-    // Older backends omit the flag; fall back to the same status rule.
+    // Older backends omit the flag; fall back to the same rule: confirmed
+    // (not pending/placed/cancelled) and paid.
     invoiceAvailable:
         j['invoiceAvailable'] as bool? ??
-        !const {
-          'pending_payment',
-          'placed',
-          'cancelled',
-        }.contains(j['status']?.toString()),
+        (!const {
+              'pending_payment',
+              'placed',
+              'cancelled',
+            }.contains(j['status']?.toString()) &&
+            const {'paid', 'refunded'}.contains(
+              (j['payment'] as Map?)?['status']?.toString(),
+            )),
+    invoiceUnavailableReason: j['invoiceUnavailableReason']?.toString(),
     returnRequest: j['returnRequest'] is Map
         ? OrderReturnSummary.fromJson(
             (j['returnRequest'] as Map).cast<String, dynamic>(),

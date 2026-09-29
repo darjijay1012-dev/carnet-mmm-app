@@ -264,7 +264,9 @@ class _Body extends StatelessWidget {
                           _InvoiceButton(order: order)
                         else if (order.status != 'cancelled')
                           Text(
-                            'Invoice after confirmation',
+                            order.invoiceUnavailableReason == 'PAYMENT_PENDING'
+                                ? 'Invoice after payment'
+                                : 'Invoice after confirmation',
                             style: AppTextStyles.bodySm.copyWith(
                               fontSize: 11,
                               color: AppColors.textTertiary,
