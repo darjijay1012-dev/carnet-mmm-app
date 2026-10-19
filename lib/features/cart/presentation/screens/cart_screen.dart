@@ -505,6 +505,14 @@ class _PriceCard extends StatelessWidget {
               '− ${CurrencyFormatter.format(summary.discount)}',
               color: AppColors.success,
             ),
+            // GST is inside the total, not added to it — so this reads as
+            // information, in the muted style, not as another charge.
+            if (summary.tax.isVisible)
+              _row(
+                summary.tax.label,
+                CurrencyFormatter.format(summary.tax.amount),
+                color: AppColors.textTertiary,
+              ),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
             child: Divider(height: 1),

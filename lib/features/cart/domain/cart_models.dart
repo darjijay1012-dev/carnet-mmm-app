@@ -1,3 +1,5 @@
+import '../../../core/models/tax_line.dart';
+
 class CartLine {
   final String id;
   final String productId;
@@ -70,6 +72,9 @@ class CartSummary {
   final num subtotal;
   final num delivery;
   final num discount;
+
+  /// GST already contained in [total], as the backend computed it.
+  final TaxLine tax;
   final String? appliedCouponCode;
   final num total;
   final String currency;
@@ -80,6 +85,7 @@ class CartSummary {
     required this.subtotal,
     required this.delivery,
     required this.discount,
+    this.tax = TaxLine.none,
     required this.total,
     this.appliedCouponCode,
     this.currency = 'INR',
@@ -91,6 +97,7 @@ class CartSummary {
     subtotal: (j['subtotal'] as num?) ?? 0,
     delivery: (j['delivery'] as num?) ?? 0,
     discount: (j['discount'] as num?) ?? 0,
+    tax: TaxLine.fromJson((j['tax'] as Map?)?.cast<String, dynamic>()),
     appliedCouponCode: j['appliedCouponCode']?.toString(),
     total: (j['total'] as num?) ?? 0,
     currency: j['currency']?.toString() ?? 'INR',

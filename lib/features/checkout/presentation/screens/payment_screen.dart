@@ -1,3 +1,4 @@
+import '../../../../core/models/tax_line.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -336,7 +337,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   /// Totals to show and charge. The address-specific quote wins: delivery is
   /// priced by the delivery state, so the cart's default-address estimate can
   /// differ from what the order will actually cost.
-  ({num subtotal, num delivery, num discount, num total, String? coupon})
+  ({num subtotal, num delivery, num discount, num total, String? coupon, TaxLine tax})
   _totals(CheckoutState checkout, CartData? cart) {
     final hasQuote = checkout.total > 0 || checkout.subtotal > 0;
     if (hasQuote || cart == null) {
@@ -346,6 +347,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         discount: checkout.discount,
         total: checkout.total,
         coupon: checkout.couponCode,
+        tax: checkout.tax,
       );
     }
     return (
@@ -354,6 +356,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       discount: cart.summary.discount,
       total: cart.summary.total,
       coupon: cart.summary.appliedCouponCode,
+      tax: cart.summary.tax,
     );
   }
 
@@ -619,6 +622,14 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                             '− ${CurrencyFormatter.format(totals.discount)}',
                             color: AppColors.success,
                           ),
+                          // Inside the total, not added to it — the figure the
+                          // invoice will print and the amount Razorpay charges.
+                          if (totals.tax.isVisible)
+                            _line(
+                              totals.tax.label,
+                              CurrencyFormatter.format(totals.tax.amount),
+                              color: AppColors.textTertiary,
+                            ),
                         const Padding(
                           padding: EdgeInsets.symmetric(
                             vertical: AppSpacing.xs + 2,
