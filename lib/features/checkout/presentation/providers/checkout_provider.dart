@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../profile/domain/address_models.dart';
 
 enum PaymentMethod { online, cod }
@@ -54,25 +55,28 @@ class CheckoutState {
     String? placedOrderId,
     String? error,
     bool clearError = false,
-  }) =>
-      CheckoutState(
-        address: address ?? this.address,
-        couponCode: clearCoupon ? null : (couponCode ?? this.couponCode),
-        method: method ?? this.method,
-        subtotal: subtotal ?? this.subtotal,
-        delivery: delivery ?? this.delivery,
-        discount: discount ?? this.discount,
-        total: total ?? this.total,
-        estimatedDelivery: estimatedDelivery ?? this.estimatedDelivery,
-        placing: placing ?? this.placing,
-        placedOrderId: placedOrderId ?? this.placedOrderId,
-        error: clearError ? null : (error ?? this.error),
-      );
+  }) => CheckoutState(
+    address: address ?? this.address,
+    couponCode: clearCoupon ? null : (couponCode ?? this.couponCode),
+    method: method ?? this.method,
+    subtotal: subtotal ?? this.subtotal,
+    delivery: delivery ?? this.delivery,
+    discount: discount ?? this.discount,
+    total: total ?? this.total,
+    estimatedDelivery: estimatedDelivery ?? this.estimatedDelivery,
+    placing: placing ?? this.placing,
+    placedOrderId: placedOrderId ?? this.placedOrderId,
+    error: clearError ? null : (error ?? this.error),
+  );
 }
 
 class CheckoutNotifier extends Notifier<CheckoutState> {
   @override
-  CheckoutState build() => const CheckoutState();
+  CheckoutState build() {
+    // A checkout in progress belongs to the account that started it.
+    ref.watch(sessionUserIdProvider);
+    return const CheckoutState();
+  }
 
   void selectAddress(Address addr) {
     state = state.copyWith(address: addr, clearError: true);
@@ -105,10 +109,12 @@ class CheckoutNotifier extends Notifier<CheckoutState> {
     state = state.copyWith(placedOrderId: orderId, placing: false);
   }
 
-  void setError(String msg) => state = state.copyWith(error: msg, placing: false);
+  void setError(String msg) =>
+      state = state.copyWith(error: msg, placing: false);
 
   void reset() => state = const CheckoutState();
 }
 
-final checkoutProvider =
-    NotifierProvider<CheckoutNotifier, CheckoutState>(CheckoutNotifier.new);
+final checkoutProvider = NotifierProvider<CheckoutNotifier, CheckoutState>(
+  CheckoutNotifier.new,
+);

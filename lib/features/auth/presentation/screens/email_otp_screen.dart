@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_back_button.dart';
-import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_form_widgets.dart';
 import '../widgets/otp_input_row.dart';
 
 /// Enter the 6-digit code that was emailed.
@@ -68,28 +67,10 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
     if (!mounted) return;
     setState(() => _verifying = false);
 
-    res.fold(
-      (f) {
-        // A lockout carries the time it lifts; showing it beats "try again later".
-        setState(() => _error = f.message);
-      },
-      (result) async {
-        // Fold the on-device guest cart into the server cart before leaving the
-        // auth flow, so items added while browsing anonymously survive sign-in.
-        await ref.read(cartProvider.notifier).mergeFromGuest();
-        if (!mounted) return;
-        context.go(AppRoutes.home);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result.isNewUser
-                  ? 'Welcome to Carnet MMM!'
-                  : 'Signed in as ${result.user.email}',
-            ),
-          ),
-        );
-      },
-    );
+    res.fold((f) {
+      // A lockout carries the time it lifts; showing it beats "try again later".
+      setState(() => _error = f.message);
+    }, (result) => finishSignIn(context, ref, result));
   }
 
   Future<void> _resend() async {
@@ -129,9 +110,13 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
-        title: Text(isSignup ? 'Verify email' : 'Enter code',
-            style: AppTextStyles.titleLg),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
+        title: Text(
+          isSignup ? 'Verify email' : 'Enter code',
+          style: AppTextStyles.titleLg,
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -141,16 +126,15 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
             children: [
               const SizedBox(height: AppSpacing.md),
               Text(
-                isSignup
-                    ? 'Check your inbox'
-                    : 'We sent you a code',
+                isSignup ? 'Check your inbox' : 'We sent you a code',
                 style: AppTextStyles.titleMd,
               ),
               const SizedBox(height: 6),
               RichText(
                 text: TextSpan(
-                  style: AppTextStyles.bodyMd
-                      .copyWith(color: AppColors.textSecondary),
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
                   children: [
                     const TextSpan(text: 'Enter the 6-digit code sent to '),
                     TextSpan(
@@ -182,8 +166,10 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
                   ),
                   child: Text(
                     _error!,
-                    style: AppTextStyles.bodySm
-                        .copyWith(color: AppColors.error, fontSize: 12.5),
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.error,
+                      fontSize: 12.5,
+                    ),
                   ),
                 ),
               ],
@@ -199,8 +185,9 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
                 child: _resendIn > 0
                     ? Text(
                         'Resend code in ${_resendIn}s',
-                        style: AppTextStyles.bodyMd
-                            .copyWith(color: AppColors.textTertiary),
+                        style: AppTextStyles.bodyMd.copyWith(
+                          color: AppColors.textTertiary,
+                        ),
                       )
                     : TextButton(
                         key: const Key('auth_resendCodeBtn'),
@@ -220,8 +207,9 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
                   onPressed: () => context.pop(),
                   child: Text(
                     isSignup ? 'Use a different email' : 'Wrong email?',
-                    style: AppTextStyles.labelMd
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ),

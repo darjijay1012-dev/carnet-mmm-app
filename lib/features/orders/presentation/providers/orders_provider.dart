@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/network/api_failure.dart';
+
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/orders_repository.dart';
 import '../../domain/order_models.dart';
 
@@ -25,16 +28,22 @@ extension OrdersFilterApi on OrdersFilter {
   }
 }
 
-final ordersFilterProvider = StateProvider<OrdersFilter>(
-  (ref) => OrdersFilter.all,
-);
+final ordersFilterProvider = StateProvider<OrdersFilter>((ref) {
+  // A new account starts on the "All" tab, not the previous account's filter.
+  ref.watch(sessionUserIdProvider);
+  return OrdersFilter.all;
+});
 
 class OrdersListNotifier extends AsyncNotifier<OrderPage> {
   OrdersRepository get _repo => ref.read(ordersRepositoryProvider);
 
   @override
   Future<OrderPage> build() async {
+    // Per-account data: rebuilt on sign-out / account switch (see
+    // sessionUserIdProvider) instead of showing the previous account's orders.
+    final userId = ref.watch(sessionUserIdProvider);
     final filter = ref.watch(ordersFilterProvider);
+    if (userId == null) return const OrderPage(items: []);
     final res = await _repo.list(status: filter.apiValue);
     return res.fold((f) => throw f, (d) => d);
   }
@@ -77,6 +86,11 @@ final ordersListProvider = AsyncNotifierProvider<OrdersListNotifier, OrderPage>(
 class OrderDetailNotifier extends FamilyAsyncNotifier<OrderDetail, String> {
   @override
   Future<OrderDetail> build(String orderId) async {
+    // Cached per order id, so it must also be dropped when the account
+    // changes — otherwise a cached order outlives the session that fetched it.
+    if (ref.watch(sessionUserIdProvider) == null) {
+      throw const UnauthorizedFailure('Sign in to view this order.');
+    }
     final res = await ref.read(ordersRepositoryProvider).detail(orderId);
     return res.fold((f) => throw f, (d) => d);
   }
@@ -104,6 +118,9 @@ class OrderDetailPollingNotifier
   @override
   Future<OrderDetail> build(String orderId) async {
     ref.onDispose(() => _timer?.cancel());
+    if (ref.watch(sessionUserIdProvider) == null) {
+      throw const UnauthorizedFailure('Sign in to view this order.');
+    }
     _scheduleNext(orderId);
     final res = await ref.read(ordersRepositoryProvider).detail(orderId);
     return res.fold((f) => throw f, (d) => d);

@@ -9,16 +9,21 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/carnet_wordmark.dart';
+import '../../../../core/widgets/hh_back_button.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_form_widgets.dart';
 import '../widgets/auth_validators.dart';
 
-/// Sign-in: email address only.
+/// Sign in with a one-time email code instead of a password.
 ///
-/// There is no password field and no phone field. The customer receives a code
-/// at this address and enters it on the next screen.
+/// The fallback for accounts that never set a password, and for anyone who'd
+/// rather not type one. The customer receives a code at this address and
+/// enters it on the next screen.
 class EmailEntryScreen extends ConsumerStatefulWidget {
-  const EmailEntryScreen({super.key});
+  /// Pre-fills the address typed on the password login screen.
+  final String? initialEmail;
+  const EmailEntryScreen({super.key, this.initialEmail});
 
   @override
   ConsumerState<EmailEntryScreen> createState() => _EmailEntryScreenState();
@@ -26,7 +31,7 @@ class EmailEntryScreen extends ConsumerStatefulWidget {
 
 class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailCtrl = TextEditingController();
+  late final _emailCtrl = TextEditingController(text: widget.initialEmail);
   bool _sending = false;
   String? _error;
 
@@ -43,32 +48,38 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
       _error = null;
     });
 
-    final res = await ref.read(authProvider.notifier).requestOtp(
-          email: _emailCtrl.text,
-          purpose: AuthPurpose.login,
-        );
+    final res = await ref
+        .read(authProvider.notifier)
+        .requestOtp(email: _emailCtrl.text, purpose: AuthPurpose.login);
     if (!mounted) return;
     setState(() => _sending = false);
 
-    res.fold(
-      (f) {
-        // The backend distinguishes "no account here" from a generic failure so
-        // the customer is pointed at signup instead of retyping a correct address.
-        if (f.code == 'ACCOUNT_NOT_FOUND') {
-          setState(() => _error =
-              'No account found for this email. Create one to continue.');
-          return;
-        }
-        setState(() => _error = f.message);
-      },
-      (_) => context.push(AppRoutes.verifyEmail),
-    );
+    res.fold((f) {
+      // The backend distinguishes "no account here" from a generic failure so
+      // the customer is pointed at signup instead of retyping a correct address.
+      if (f.code == 'ACCOUNT_NOT_FOUND') {
+        setState(
+          () => _error =
+              'No account found for this email. Create one to continue.',
+        );
+        return;
+      }
+      setState(() => _error = f.message);
+    }, (_) => context.push(AppRoutes.verifyEmail));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
+      appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        leading: const Padding(
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(fallback: AppRoutes.login),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -78,17 +89,17 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const SizedBox(height: AppSpacing.xxl),
                   const Center(
                     child: CarnetWordmark(size: 32, color: AppColors.primary),
                   ),
                   const SizedBox(height: AppSpacing.xxl),
-                  Text('Welcome back', style: AppTextStyles.titleLg),
+                  Text('Sign in with a code', style: AppTextStyles.titleLg),
                   const SizedBox(height: 6),
                   Text(
                     'Enter your email and we\'ll send you a sign-in code.',
-                    style: AppTextStyles.bodyMd
-                        .copyWith(color: AppColors.textSecondary),
+                    style: AppTextStyles.bodyMd.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.xl),
                   AppTextField(
@@ -103,7 +114,7 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: AppSpacing.md),
-                    _ErrorBanner(message: _error!),
+                    AuthErrorBanner(message: _error!),
                   ],
                   const SizedBox(height: AppSpacing.xl),
                   AppButton(
@@ -116,9 +127,12 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('New here?',
-                          style: AppTextStyles.bodyMd
-                              .copyWith(color: AppColors.textSecondary)),
+                      Text(
+                        'New here?',
+                        style: AppTextStyles.bodyMd.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
                       TextButton(
                         key: const Key('auth_goToSignupBtn'),
                         onPressed: () => context.push(AppRoutes.signup),
@@ -132,7 +146,21 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.sm),
+                  Center(
+                    child: TextButton(
+                      key: const Key('auth_usePasswordBtn'),
+                      onPressed: () => context.canPop()
+                          ? context.pop()
+                          : context.go(AppRoutes.login),
+                      child: Text(
+                        'Log in with password instead',
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                   // Browsing never requires an account — the way back out has to
                   // be visible, or this screen reads as a wall.
                   Center(
@@ -141,8 +169,9 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
                       onPressed: () => context.go(AppRoutes.home),
                       child: Text(
                         'Continue as guest',
-                        style: AppTextStyles.labelMd
-                            .copyWith(color: AppColors.textSecondary),
+                        style: AppTextStyles.labelMd.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
                       ),
                     ),
                   ),
@@ -151,28 +180,6 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _ErrorBanner extends StatelessWidget {
-  final String message;
-  const _ErrorBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.sm + 2),
-      decoration: BoxDecoration(
-        color: AppColors.errorSurface,
-        borderRadius: BorderRadius.circular(AppRadius.sm),
-      ),
-      child: Text(
-        message,
-        style: AppTextStyles.bodySm
-            .copyWith(color: AppColors.error, fontSize: 12.5),
       ),
     );
   }

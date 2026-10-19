@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,7 @@ import '../../../../core/widgets/hh_checkout_stepper.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../app_config/domain/app_config_models.dart';
 import '../../../app_config/presentation/providers/app_config_provider.dart';
+import '../../../cart/domain/cart_models.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../orders/data/orders_repository.dart';
 import '../../../orders/domain/order_models.dart';
@@ -30,9 +33,43 @@ class PaymentScreen extends ConsumerStatefulWidget {
 
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   bool _placing = false;
+  bool _verifying = false;
   String? _errorMessage;
+
+  /// Set once an online order exists server-side but isn't paid yet. From
+  /// then on the order is retried, never placed again: placing emptied the
+  /// server cart, so a second "Place order" could only fail with CART_EMPTY.
   RazorpayCheckout? _pendingCheckout;
   String? _pendingOrderId;
+
+  /// True once Razorpay reported success for [_pendingOrderId].
+  bool _paid = false;
+
+  // Captured up front: they're used from dispose(), where `ref` is gone.
+  late final OrdersRepository _orders;
+  late final CartNotifier _cart;
+
+  @override
+  void initState() {
+    super.initState();
+    _orders = ref.read(ordersRepositoryProvider);
+    _cart = ref.read(cartProvider.notifier);
+  }
+
+  @override
+  void dispose() {
+    // Leaving checkout with an unpaid online order (back button, or the
+    // Razorpay sheet dismissed and the customer walked away): cancel it now so
+    // its stock and coupon are released and the items return to the cart,
+    // instead of sitting in "Pending payment" until the 30-minute expiry job.
+    final orderId = _pendingOrderId;
+    if (orderId != null && !_paid) {
+      _orders
+          .cancelPayment(orderId, reason: 'Customer left checkout')
+          .then((_) => _cart.refresh());
+    }
+    super.dispose();
+  }
 
   /// Move the selection off a method the store no longer accepts.
   ///
@@ -70,17 +107,20 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       setState(() => _errorMessage = 'Your cart is empty');
       return;
     }
+    final total = _totals(checkout, cart).total;
     final cfg = ref.read(appConfigProvider).valueOrNull;
     final pay = cfg?.payments;
     if (pay != null) {
-      if (checkout.method == PaymentMethod.cod &&
-          !pay.codAllowedFor(cart.summary.total)) {
-        setState(() => _errorMessage = pay.codReasonFor(cart.summary.total));
+      if (checkout.method == PaymentMethod.cod && !pay.codAllowedFor(total)) {
+        setState(() => _errorMessage = pay.codReasonFor(total));
         return;
       }
       if (checkout.method == PaymentMethod.online && !pay.onlineEnabled) {
-        setState(() => _errorMessage = pay.onlineDisabledMessage ??
-            'Online payment is unavailable right now.');
+        setState(
+          () => _errorMessage =
+              pay.onlineDisabledMessage ??
+              'Online payment is unavailable right now.',
+        );
         return;
       }
     }
@@ -89,11 +129,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       _errorMessage = null;
     });
     ref.read(checkoutProvider.notifier).setPlacing(true);
-    final res = await ref.read(ordersRepositoryProvider).placeOrder(
+    final res = await ref
+        .read(ordersRepositoryProvider)
+        .placeOrder(
           PlaceOrderRequest(
             addressId: address.id,
             couponCode: checkout.couponCode,
-            paymentMethod: checkout.method == PaymentMethod.cod ? 'cod' : 'online',
+            paymentMethod: checkout.method == PaymentMethod.cod
+                ? 'cod'
+                : 'online',
           ),
         );
     if (!mounted) return;
@@ -107,14 +151,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
         // The store owner can flip payment modes between this screen loading
         // and the order being submitted. Re-read /config so the cards reflect
         // what the server just enforced instead of showing a stale option.
-        if (f.code == 'COD_UNAVAILABLE' || f.code == 'ONLINE_PAYMENT_UNAVAILABLE') {
+        if (f.code == 'COD_UNAVAILABLE' ||
+            f.code == 'ONLINE_PAYMENT_UNAVAILABLE') {
           ref.invalidate(appConfigProvider);
         }
       },
       (placed) {
         if (placed.razorpay != null) {
-          _pendingCheckout = placed.razorpay;
-          _pendingOrderId = placed.order.id;
+          setState(() {
+            _pendingCheckout = placed.razorpay;
+            _pendingOrderId = placed.order.id;
+          });
           _openRazorpay(placed.razorpay!, placed.order.id);
         } else {
           // COD path — cart is already cleared server-side.
@@ -127,24 +174,81 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   void _openRazorpay(RazorpayCheckout co, String orderId) {
+    if (co.keyId.isEmpty) {
+      setState(() {
+        _placing = false;
+        _errorMessage =
+            "Online payment isn't set up correctly right now. Please try again later.";
+      });
+      return;
+    }
     final svc = ref.read(razorpayServiceProvider);
-    svc.open(
-      co,
-      onSuccess: (resp) => _onRzpSuccess(resp, orderId),
-      onError: _onRzpError,
-      onWallet: _onRzpWallet,
-      description: 'Order $orderId',
-    );
+    try {
+      svc.open(
+        co,
+        onSuccess: (resp) => _onRzpSuccess(resp, orderId),
+        onError: _onRzpError,
+        onWallet: _onRzpWallet,
+        description: 'Order $orderId',
+      );
+    } catch (_) {
+      setState(() {
+        _placing = false;
+        _errorMessage =
+            "Couldn't open the payment page. Tap Retry payment to try again.";
+      });
+      return;
+    }
     // Show processing screen with order id while Razorpay is open
     context.push('${AppRoutes.processing}?orderId=$orderId');
   }
 
-  void _onRzpSuccess(PaymentSuccessResponse resp, String orderId) {
+  Future<void> _onRzpSuccess(
+    PaymentSuccessResponse resp,
+    String orderId,
+  ) async {
+    // Razorpay has taken the money; from here the order must never be
+    // cancelled by this screen, whatever happens with verification.
+    _paid = true;
     if (!mounted) return;
-    ref.read(cartProvider.notifier).refresh();
+    setState(() => _verifying = true);
+
+    // Tell the backend. It checks Razorpay's signature and marks the order
+    // paid — previously nothing did, unless the webhook was configured.
+    final res = await _orders.verifyPayment(
+      orderId: orderId,
+      razorpayOrderId: resp.orderId ?? _pendingCheckout?.orderId ?? '',
+      razorpayPaymentId: resp.paymentId ?? '',
+      razorpaySignature: resp.signature ?? '',
+    );
+    if (!mounted) return;
+
+    final failure = res.fold((f) => f, (_) => null);
+    if (failure?.code == 'INVALID_SIGNATURE' ||
+        failure?.code == 'INVALID_ORDER') {
+      // The response did not come from Razorpay for this order. Don't show a
+      // success screen for a payment the server refuses to trust.
+      setState(() {
+        _verifying = false;
+        _placing = false;
+        _errorMessage =
+            'We couldn\'t confirm this payment. If money was deducted, it will be '
+            'confirmed or refunded automatically. Contact support if it isn\'t.';
+      });
+      if (context.canPop()) context.pop();
+      return;
+    }
+    // Any other failure (usually the network) is not fatal: the payment went
+    // through at Razorpay, the webhook settles it server-side, and the
+    // confirmation screen polls the order until it shows as paid.
+
+    _cart.refresh();
     ref.read(checkoutProvider.notifier).setPlacedOrder(orderId);
-    setState(() => _placing = false);
-    // Navigate to confirmation; processing screen will be replaced.
+    setState(() {
+      _placing = false;
+      _verifying = false;
+    });
+    // Replaces the whole stack, including the processing screen.
     context.go('${AppRoutes.confirmation}?orderId=$orderId');
   }
 
@@ -152,17 +256,104 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     if (!mounted) return;
     setState(() {
       _placing = false;
-      _errorMessage = resp.message ?? 'Payment failed. Please try again.';
+      _errorMessage = _paymentErrorMessage(resp);
     });
     ref.read(checkoutProvider.notifier).setError(_errorMessage!);
     // Pop the processing screen and remain on payment screen for retry.
     if (context.canPop()) context.pop();
   }
 
+  /// Razorpay's failure `message` is often a raw JSON error body; turn it
+  /// into a sentence a customer can act on.
+  String _paymentErrorMessage(PaymentFailureResponse resp) {
+    if (resp.code == Razorpay.PAYMENT_CANCELLED) {
+      return 'Payment cancelled. Your order is saved for a few minutes — '
+          'tap Retry payment to pay, or cancel to return the items to your cart.';
+    }
+    if (resp.code == Razorpay.NETWORK_ERROR) {
+      return 'The payment couldn\'t reach the bank. Check your connection and '
+          'tap Retry payment.';
+    }
+    String? detail;
+    final raw = resp.message;
+    if (raw != null && raw.trim().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(raw);
+        final err = decoded is Map ? decoded['error'] : null;
+        if (err is Map) detail = err['description']?.toString();
+      } catch (_) {}
+    } else if (raw != null && raw.trim().isNotEmpty) {
+      detail = raw.trim();
+    }
+    return detail == null || detail.isEmpty
+        ? 'Payment failed. No money was taken — tap Retry payment to try again.'
+        : '$detail Tap Retry payment to try again.';
+  }
+
+  /// Explicit "cancel and return to cart": releases the order right away and
+  /// shows the restored cart.
+  Future<void> _abandonPendingOrder() async {
+    final orderId = _pendingOrderId;
+    if (orderId == null) return;
+    setState(() => _placing = true);
+    final res = await _orders.cancelPayment(
+      orderId,
+      reason: 'Customer cancelled payment',
+    );
+    if (!mounted) return;
+    // Handled here, so dispose() must not cancel again.
+    _pendingOrderId = null;
+    _pendingCheckout = null;
+    await _cart.refresh();
+    if (!mounted) return;
+    setState(() => _placing = false);
+    final paidMeanwhile = res.fold(
+      (_) => false,
+      (d) => (d['order'] as Map?)?['paymentStatus'] == 'paid',
+    );
+    if (paidMeanwhile) {
+      // The payment completed after all (e.g. confirmed by the webhook).
+      context.go('${AppRoutes.confirmation}?orderId=$orderId');
+      return;
+    }
+    context.go(AppRoutes.cart);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Order cancelled. Your items are back in your cart.'),
+        ),
+      );
+  }
+
   void _onRzpWallet(ExternalWalletResponse resp) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Opening ${resp.walletName ?? 'wallet'}…')),
+    );
+  }
+
+  /// Totals to show and charge. The address-specific quote wins: delivery is
+  /// priced by the delivery state, so the cart's default-address estimate can
+  /// differ from what the order will actually cost.
+  ({num subtotal, num delivery, num discount, num total, String? coupon})
+  _totals(CheckoutState checkout, CartData? cart) {
+    final hasQuote = checkout.total > 0 || checkout.subtotal > 0;
+    if (hasQuote || cart == null) {
+      return (
+        subtotal: checkout.subtotal,
+        delivery: checkout.delivery,
+        discount: checkout.discount,
+        total: checkout.total,
+        coupon: checkout.couponCode,
+      );
+    }
+    return (
+      subtotal: cart.summary.subtotal,
+      delivery: cart.summary.delivery,
+      discount: cart.summary.discount,
+      total: cart.summary.total,
+      coupon: cart.summary.appliedCouponCode,
     );
   }
 
@@ -183,7 +374,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final checkout = ref.watch(checkoutProvider);
     final cfg = ref.watch(appConfigProvider).valueOrNull;
     final addr = checkout.address;
-    final total = cart?.summary.total ?? 0;
+    final totals = _totals(checkout, cart);
+    final total = totals.total;
+    final hasPendingOrder = _pendingCheckout != null && !_paid;
 
     // Absent config = both methods offered. A failed /config must never leave
     // the customer unable to order.
@@ -202,14 +395,20 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('Payment', style: AppTextStyles.titleLg),
       ),
       bottomNavigationBar: SafeArea(
         child: Container(
           color: AppColors.surface,
           padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.md),
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -223,41 +422,61 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   ),
                   child: Text(
                     _errorMessage!,
-                    style: AppTextStyles.bodySm
-                        .copyWith(color: AppColors.error, fontSize: 12),
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.error,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
               ],
-              if (_pendingCheckout != null && _errorMessage != null) ...[
-                AppButton(
-                  key: const Key('payment_retry_btn'),
-                  label: 'Retry Payment',
-                  variant: AppButtonVariant.secondary,
-                  onTap: _retryRazorpay,
-                ),
-                const SizedBox(height: 6),
-              ],
+
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.lock_outline_rounded,
-                      size: 12, color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.lock_outline_rounded,
+                    size: 12,
+                    color: AppColors.textSecondary,
+                  ),
                   const SizedBox(width: 4),
-                  Text('Secure Checkout',
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+                  Text(
+                    'Secure Checkout',
+                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              AppButton(
-                key: const Key('payment_place_order_btn'),
-                label: _placing
-                    ? 'Placing…'
-                    : 'Place Order — ${CurrencyFormatter.format(total)}',
-                onTap: (_placing || addr == null || total <= 0)
-                    ? null
-                    : _placeOrder,
-              ),
+              if (hasPendingOrder) ...[
+                AppButton(
+                  key: const Key('payment_retry_btn'),
+                  label: 'Retry payment — ${CurrencyFormatter.format(total)}',
+                  isLoading: _placing || _verifying,
+                  onTap: (_placing || _verifying) ? null : _retryRazorpay,
+                ),
+                TextButton(
+                  key: const Key('payment_cancel_pending_btn'),
+                  onPressed: (_placing || _verifying)
+                      ? null
+                      : _abandonPendingOrder,
+                  child: Text(
+                    'Cancel and return to cart',
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ] else
+                AppButton(
+                  key: const Key('payment_place_order_btn'),
+                  label: _placing
+                      ? 'Placing…'
+                      : 'Place Order — ${CurrencyFormatter.format(total)}',
+                  onTap: (_placing || addr == null || total <= 0)
+                      ? null
+                      : _placeOrder,
+                ),
             ],
           ),
         ),
@@ -289,24 +508,33 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                             const Spacer(),
                             TextButton(
                               onPressed: () => context.pop(),
-                              child: Text('Change',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    fontSize: 12,
-                                    color: AppColors.accent,
-                                    fontWeight: FontWeight.w600,
-                                  )),
+                              child: Text(
+                                'Change',
+                                style: AppTextStyles.labelMd.copyWith(
+                                  fontSize: 12,
+                                  color: AppColors.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 6),
-                        Text('${addr.name} · ${addr.type}',
-                            style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 13, fontWeight: FontWeight.w600)),
+                        Text(
+                          '${addr.name} · ${addr.type}',
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                         const SizedBox(height: 2),
                         Text(
-                          [addr.line1, addr.city, addr.pincode, addr.state]
-                              .where((e) => e.isNotEmpty)
-                              .join(', '),
+                          [
+                            addr.line1,
+                            addr.city,
+                            addr.pincode,
+                            addr.state,
+                          ].where((e) => e.isNotEmpty).join(', '),
                           style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
                         ),
                       ],
@@ -325,9 +553,11 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               height: 40,
                               child: Stack(
                                 children: [
-                                  for (var i = 0;
-                                      i < cart.items.length.clamp(0, 3);
-                                      i++)
+                                  for (
+                                    var i = 0;
+                                    i < cart.items.length.clamp(0, 3);
+                                    i++
+                                  )
                                     Positioned(
                                       left: i * 30.0,
                                       child: Container(
@@ -335,17 +565,20 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                                         height: 40,
                                         decoration: BoxDecoration(
                                           border: Border.all(
-                                              color: AppColors.surface,
-                                              width: 2),
+                                            color: AppColors.surface,
+                                            width: 2,
+                                          ),
                                           borderRadius: BorderRadius.circular(
-                                              AppRadius.sm),
+                                            AppRadius.sm,
+                                          ),
                                         ),
                                         child: HhProductPlaceholder(
                                           label: cart.items[i].brand,
                                           imageUrl: cart.items[i].thumbnail,
                                           labelFontSize: 6,
                                           borderRadius: BorderRadius.circular(
-                                              AppRadius.sm - 2),
+                                            AppRadius.sm - 2,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -353,47 +586,60 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                               ),
                             ),
                             const SizedBox(width: AppSpacing.sm + 2),
-                            Text('${cart.itemCount} item(s)',
-                                style: AppTextStyles.labelMd
-                                    .copyWith(fontSize: 12)),
+                            Text(
+                              '${cart.itemCount} item(s)',
+                              style: AppTextStyles.labelMd.copyWith(
+                                fontSize: 12,
+                              ),
+                            ),
                           ],
                         ),
                         const Padding(
-                          padding:
-                              EdgeInsets.symmetric(vertical: AppSpacing.md),
+                          padding: EdgeInsets.symmetric(
+                            vertical: AppSpacing.md,
+                          ),
                           child: Divider(height: 1),
                         ),
-                        _line('Subtotal',
-                            CurrencyFormatter.format(cart.summary.subtotal)),
+                        _line(
+                          'Subtotal',
+                          CurrencyFormatter.format(totals.subtotal),
+                        ),
                         _line(
                           'Delivery',
-                          cart.summary.delivery == 0
+                          totals.delivery == 0
                               ? 'FREE'
-                              : CurrencyFormatter.format(cart.summary.delivery),
-                          color: cart.summary.delivery == 0
+                              : CurrencyFormatter.format(totals.delivery),
+                          color: totals.delivery == 0
                               ? AppColors.success
                               : null,
                         ),
-                        if (cart.summary.discount > 0)
+                        if (totals.discount > 0)
                           _line(
-                            'Coupon${cart.summary.appliedCouponCode != null ? ' (${cart.summary.appliedCouponCode})' : ''}',
-                            '− ${CurrencyFormatter.format(cart.summary.discount)}',
+                            'Coupon${totals.coupon != null ? ' (${totals.coupon})' : ''}',
+                            '− ${CurrencyFormatter.format(totals.discount)}',
                             color: AppColors.success,
                           ),
                         const Padding(
                           padding: EdgeInsets.symmetric(
-                              vertical: AppSpacing.xs + 2),
+                            vertical: AppSpacing.xs + 2,
+                          ),
                           child: Divider(height: 1),
                         ),
                         Row(
                           children: [
-                            Text('Total',
-                                style: AppTextStyles.labelLg
-                                    .copyWith(fontSize: 14)),
+                            Text(
+                              'Total',
+                              style: AppTextStyles.labelLg.copyWith(
+                                fontSize: 14,
+                              ),
+                            ),
                             const Spacer(),
-                            Text(CurrencyFormatter.format(cart.summary.total),
-                                style: AppTextStyles.priceMd
-                                    .copyWith(fontSize: 17)),
+                            Text(
+                              CurrencyFormatter.format(totals.total),
+                              style: AppTextStyles.priceMd.copyWith(
+                                fontSize: 17,
+                              ),
+                            ),
                           ],
                         ),
                       ],
@@ -401,131 +647,169 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   ),
                 const SizedBox(height: AppSpacing.xl),
                 Text(
-                    showCod && showOnline
-                        ? 'Select Payment Method'
-                        : 'Payment Method',
-                    style: AppTextStyles.titleMd.copyWith(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
+                  showCod && showOnline
+                      ? 'Select Payment Method'
+                      : 'Payment Method',
+                  style: AppTextStyles.titleMd.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 if (!showOnline && pay.onlineDisabledMessage != null) ...[
                   const SizedBox(height: 6),
-                  Text(pay.onlineDisabledMessage!,
-                      style: AppTextStyles.bodyMd.copyWith(
-                          fontSize: 11.5, color: AppColors.textSecondary)),
+                  Text(
+                    pay.onlineDisabledMessage!,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ],
                 if (!showCod && pay.codDisabledMessage != null) ...[
                   const SizedBox(height: 6),
-                  Text(pay.codDisabledMessage!,
-                      style: AppTextStyles.bodyMd.copyWith(
-                          fontSize: 11.5, color: AppColors.textSecondary)),
+                  Text(
+                    pay.codDisabledMessage!,
+                    style: AppTextStyles.bodyMd.copyWith(
+                      fontSize: 11.5,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: AppSpacing.sm + 2),
                 if (showOnline)
                   _PaymentOption(
-                  key: const Key('payment_online_option'),
-                  selected: checkout.method == PaymentMethod.online,
-                  onTap: () => ref
-                      .read(checkoutProvider.notifier)
-                      .selectMethod(PaymentMethod.online),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text('Online Payment',
+                    key: const Key('payment_online_option'),
+                    selected: checkout.method == PaymentMethod.online,
+                    onTap: () => ref
+                        .read(checkoutProvider.notifier)
+                        .selectMethod(PaymentMethod.online),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'Online Payment',
                               style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 14, fontWeight: FontWeight.w600)),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.successSurface,
-                              borderRadius:
-                                  BorderRadius.circular(AppRadius.full),
-                            ),
-                            child: Text(
-                              'SECURE & FAST',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 9.5,
-                                color: AppColors.success,
+                                fontSize: 14,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text('UPI, Cards, Net Banking, Wallets',
-                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5)),
-                      const SizedBox(height: AppSpacing.sm + 2),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final m in ['UPI', 'VISA', 'Mastercard', 'RuPay', 'Wallet'])
+                            const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 3),
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: AppColors.background,
-                                borderRadius: BorderRadius.circular(4),
+                                color: AppColors.successSurface,
+                                borderRadius: BorderRadius.circular(
+                                  AppRadius.full,
+                                ),
                               ),
                               child: Text(
-                                m,
-                                style: AppTextStyles.mono.copyWith(
-                                  fontSize: 9,
-                                  color: AppColors.primary,
+                                'SECURE & FAST',
+                                style: AppTextStyles.labelMd.copyWith(
+                                  fontSize: 9.5,
+                                  color: AppColors.success,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
                             ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'UPI, Cards, Net Banking, Wallets',
+                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5),
+                        ),
+                        const SizedBox(height: AppSpacing.sm + 2),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final m in [
+                              'UPI',
+                              'VISA',
+                              'Mastercard',
+                              'RuPay',
+                              'Wallet',
+                            ])
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.background,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                                child: Text(
+                                  m,
+                                  style: AppTextStyles.mono.copyWith(
+                                    fontSize: 9,
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
-                ),
                 if (showOnline && showCod)
                   const SizedBox(height: AppSpacing.sm + 2),
                 if (showCod)
                   _PaymentOption(
-                  key: const Key('payment_cod_option'),
-                  selected: checkout.method == PaymentMethod.cod,
-                  onTap: codAllowed
-                      ? () => ref
-                          .read(checkoutProvider.notifier)
-                          .selectMethod(PaymentMethod.cod)
-                      : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.inventory_2_outlined,
-                              size: 16, color: AppColors.accent),
-                          const SizedBox(width: 6),
-                          Text('Cash on Delivery',
+                    key: const Key('payment_cod_option'),
+                    selected: checkout.method == PaymentMethod.cod,
+                    onTap: codAllowed
+                        ? () => ref
+                              .read(checkoutProvider.notifier)
+                              .selectMethod(PaymentMethod.cod)
+                        : null,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.inventory_2_outlined,
+                              size: 16,
+                              color: AppColors.accent,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Cash on Delivery',
                               style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 14, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
                           'Pay ${CurrencyFormatter.format(total)} when your order arrives',
-                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5)),
-                      const SizedBox(height: 6),
-                      Text(
+                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
                           codAllowed
                               ? '✓ Available for this order'
                               : '✗ ${codReason ?? 'Not available for this order'}',
                           style: AppTextStyles.labelMd.copyWith(
                             fontSize: 11,
-                            color:
-                                codAllowed ? AppColors.success : AppColors.error,
+                            color: codAllowed
+                                ? AppColors.success
+                                : AppColors.error,
                             fontWeight: FontWeight.w500,
-                          )),
-                    ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -535,20 +819,22 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   }
 
   Widget _line(String k, String v, {Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 12.5)),
-            const Spacer(),
-            Text(v,
-                style: AppTextStyles.labelMd.copyWith(
-                  fontSize: 12.5,
-                  color: color ?? AppColors.textPrimary,
-                  fontWeight: FontWeight.w500,
-                )),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 12.5)),
+        const Spacer(),
+        Text(
+          v,
+          style: AppTextStyles.labelMd.copyWith(
+            fontSize: 12.5,
+            color: color ?? AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _PaymentOption extends StatelessWidget {
@@ -569,8 +855,9 @@ class _PaymentOption extends StatelessWidget {
       child: HhCard(
         onTap: onTap,
         padding: const EdgeInsets.all(AppSpacing.md + 2),
-        border:
-            selected ? Border.all(color: AppColors.primary, width: 2) : null,
+        border: selected
+            ? Border.all(color: AppColors.primary, width: 2)
+            : null,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/network/api_failure.dart';
+import '../../../../core/notifications/push_service.dart';
 import '../../../../core/storage/app_prefs.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/auth_models.dart';
@@ -25,7 +26,7 @@ class AuthState {
   /// Session id returned by request-otp; required by verify-otp.
   final String? sessionId;
 
-  /// Whether the in-flight verification is a signup or a sign-in.
+  /// Whether the in-flight code is for a signup, a sign-in or a password reset.
   final AuthPurpose purpose;
 
   /// Seconds the current OTP remains valid.
@@ -62,17 +63,16 @@ class AuthState {
     int? otpExpiresIn,
     int? resendAfter,
     String? maskedEmail,
-  }) =>
-      AuthState(
-        status: status ?? this.status,
-        user: user ?? this.user,
-        email: email ?? this.email,
-        sessionId: sessionId ?? this.sessionId,
-        purpose: purpose ?? this.purpose,
-        otpExpiresIn: otpExpiresIn ?? this.otpExpiresIn,
-        resendAfter: resendAfter ?? this.resendAfter,
-        maskedEmail: maskedEmail ?? this.maskedEmail,
-      );
+  }) => AuthState(
+    status: status ?? this.status,
+    user: user ?? this.user,
+    email: email ?? this.email,
+    sessionId: sessionId ?? this.sessionId,
+    purpose: purpose ?? this.purpose,
+    otpExpiresIn: otpExpiresIn ?? this.otpExpiresIn,
+    resendAfter: resendAfter ?? this.resendAfter,
+    maskedEmail: maskedEmail ?? this.maskedEmail,
+  );
 }
 
 class AuthNotifier extends Notifier<AuthState> {
@@ -100,11 +100,15 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Sends a code and, on success, stores the session for verification.
+  ///
+  /// [password] is only sent for signup: it is held server-side (hashed) and
+  /// set on the account once the emailed code proves the address.
   Future<Either<Failure, EmailOtpSession>> requestOtp({
     required String email,
     required AuthPurpose purpose,
     String? name,
     String? phone,
+    String? password,
   }) async {
     state = state.copyWith(email: email, purpose: purpose);
     final res = await _repo.requestEmailOtp(
@@ -112,25 +116,79 @@ class AuthNotifier extends Notifier<AuthState> {
       purpose: purpose,
       name: name,
       phone: phone,
+      password: password,
     );
-    res.fold(
-      (_) {},
-      (s) => state = state.copyWith(
-        sessionId: s.sessionId,
-        otpExpiresIn: s.expiresIn,
-        resendAfter: s.resendAfter,
-        maskedEmail: s.maskedEmail,
-        purpose: s.purpose,
-      ),
-    );
+    res.fold((_) {}, _storeSession);
     return res;
   }
+
+  void _storeSession(EmailOtpSession s) => state = state.copyWith(
+    sessionId: s.sessionId,
+    otpExpiresIn: s.expiresIn,
+    resendAfter: s.resendAfter,
+    maskedEmail: s.maskedEmail,
+    purpose: s.purpose,
+  );
+
+  /// Email + password sign-in.
+  Future<Either<Failure, AuthResult>> loginWithPassword({
+    required String email,
+    required String password,
+  }) async {
+    final res = await _repo.loginWithPassword(email: email, password: password);
+    res.fold((_) {}, _signedIn);
+    return res;
+  }
+
+  /// "Forgot password" step 1: mails a reset code and remembers its session.
+  Future<Either<Failure, EmailOtpSession>> requestPasswordReset({
+    required String email,
+  }) async {
+    state = state.copyWith(email: email, purpose: AuthPurpose.reset);
+    final res = await _repo.requestPasswordReset(email: email);
+    res.fold((_) {}, _storeSession);
+    return res;
+  }
+
+  /// "Forgot password" step 2: sets the new password and signs in.
+  Future<Either<Failure, AuthResult>> resetPassword({
+    required String otp,
+    required String newPassword,
+  }) async {
+    final email = state.email;
+    final sessionId = state.sessionId;
+    if (email == null ||
+        sessionId == null ||
+        state.purpose != AuthPurpose.reset) {
+      return Left(
+        const UnknownFailure(
+          'Your reset session expired. Please request a new code.',
+        ),
+      );
+    }
+    final res = await _repo.resetPassword(
+      sessionId: sessionId,
+      email: email,
+      otp: otp,
+      newPassword: newPassword,
+    );
+    res.fold((_) {}, _signedIn);
+    return res;
+  }
+
+  void _signedIn(AuthResult r) => state = AuthState(
+    status: AuthStatus.authenticated,
+    user: r.user,
+    email: r.user.email,
+  );
 
   Future<Either<Failure, EmailOtpSession>> resendOtp() async {
     final sessionId = state.sessionId;
     if (sessionId == null) {
       return Left(
-        const UnknownFailure('Your verification session expired. Please start again.'),
+        const UnknownFailure(
+          'Your verification session expired. Please start again.',
+        ),
       );
     }
     final res = await _repo.resendEmailOtp(sessionId: sessionId);
@@ -150,7 +208,9 @@ class AuthNotifier extends Notifier<AuthState> {
     final sessionId = state.sessionId;
     if (email == null || sessionId == null) {
       return Left(
-        const UnknownFailure('Your verification session expired. Please request a new code.'),
+        const UnknownFailure(
+          'Your verification session expired. Please request a new code.',
+        ),
       );
     }
     final res = await _repo.verifyEmailOtp(
@@ -158,13 +218,7 @@ class AuthNotifier extends Notifier<AuthState> {
       email: email,
       otp: otp,
     );
-    res.fold(
-      (_) {},
-      (r) => state = state.copyWith(
-        status: AuthStatus.authenticated,
-        user: r.user,
-      ),
-    );
+    res.fold((_) {}, _signedIn);
     return res;
   }
 
@@ -180,13 +234,19 @@ class AuthNotifier extends Notifier<AuthState> {
     );
     res.fold(
       (_) {},
-      (user) => state = state.copyWith(status: AuthStatus.authenticated, user: user),
+      (user) =>
+          state = state.copyWith(status: AuthStatus.authenticated, user: user),
     );
     return res;
   }
 
+  /// Signs out on this device. The push token is detached inside the same
+  /// authenticated logout call — doing it afterwards (as the auth listener in
+  /// app.dart used to) runs with the tokens already cleared, the request is
+  /// rejected, and the phone keeps receiving the previous account's pushes.
   Future<void> signOut() async {
-    await _repo.logout();
+    final pushToken = await ref.read(pushServiceProvider).takeTokenForLogout();
+    await _repo.logout(pushToken: pushToken);
     state = const AuthState(status: AuthStatus.guest);
   }
 
@@ -194,7 +254,21 @@ class AuthNotifier extends Notifier<AuthState> {
   void onSessionExpired() => state = const AuthState(status: AuthStatus.guest);
 }
 
-final authProvider = NotifierProvider<AuthNotifier, AuthState>(AuthNotifier.new);
+final authProvider = NotifierProvider<AuthNotifier, AuthState>(
+  AuthNotifier.new,
+);
+
+/// The signed-in account's id, or null for a guest or while booting.
+///
+/// Every provider that holds per-account data (orders, notifications,
+/// addresses, wishlist, coupons, checkout) watches this, so signing out or
+/// switching accounts rebuilds it from scratch. Without it those providers
+/// kept the previous account's data in memory until the app was restarted.
+final sessionUserIdProvider = Provider<String?>((ref) {
+  return ref.watch(
+    authProvider.select((s) => s.isAuthenticated ? s.user?.id : null),
+  );
+});
 
 class OnboardingState {
   final bool isCompleted;
@@ -215,4 +289,6 @@ class OnboardingNotifier extends Notifier<OnboardingState> {
 }
 
 final onboardingProvider =
-    NotifierProvider<OnboardingNotifier, OnboardingState>(OnboardingNotifier.new);
+    NotifierProvider<OnboardingNotifier, OnboardingState>(
+      OnboardingNotifier.new,
+    );

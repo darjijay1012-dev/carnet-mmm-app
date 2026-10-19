@@ -1,10 +1,21 @@
 /// Which flow an OTP belongs to. Sent to the backend on request-otp so it can
 /// reject a signup on an address that already exists, and a login on one that
 /// doesn't, before the customer waits on an email that was never going to help.
-enum AuthPurpose { login, signup }
+/// [reset] codes come from "Forgot password" and can only replace a password.
+enum AuthPurpose { login, signup, reset }
 
 extension AuthPurposeWire on AuthPurpose {
-  String get wire => this == AuthPurpose.signup ? 'signup' : 'login';
+  String get wire => switch (this) {
+    AuthPurpose.signup => 'signup',
+    AuthPurpose.reset => 'reset',
+    AuthPurpose.login => 'login',
+  };
+
+  static AuthPurpose parse(String? raw) => switch (raw) {
+    'signup' => AuthPurpose.signup,
+    'reset' => AuthPurpose.reset,
+    _ => AuthPurpose.login,
+  };
 }
 
 /// Result of `POST /v1/auth/email/request-otp`.
@@ -29,14 +40,13 @@ class EmailOtpSession {
     required this.purpose,
   });
 
-  factory EmailOtpSession.fromJson(Map<String, dynamic> json) => EmailOtpSession(
+  factory EmailOtpSession.fromJson(Map<String, dynamic> json) =>
+      EmailOtpSession(
         sessionId: json['sessionId'].toString(),
         expiresIn: (json['expiresIn'] as num?)?.toInt() ?? 600,
         maskedEmail: json['maskedEmail']?.toString() ?? '',
         resendAfter: (json['resendAfter'] as num?)?.toInt() ?? 60,
-        purpose: json['purpose']?.toString() == 'signup'
-            ? AuthPurpose.signup
-            : AuthPurpose.login,
+        purpose: AuthPurposeWire.parse(json['purpose']?.toString()),
       );
 }
 
@@ -52,6 +62,10 @@ class AuthUser {
   final String? name;
   final String? phone;
   final bool isProfileComplete;
+
+  /// Whether the account can sign in with a password. Accounts created before
+  /// passwords existed sign in by email code until they set one.
+  final bool hasPassword;
   final String? pincode;
   final String? city;
   final String? state;
@@ -64,6 +78,7 @@ class AuthUser {
     this.name,
     this.phone,
     this.isProfileComplete = false,
+    this.hasPassword = false,
     this.pincode,
     this.city,
     this.state,
@@ -71,22 +86,23 @@ class AuthUser {
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'].toString(),
-        email: json['email']?.toString() ?? '',
-        emailVerified: json['emailVerified'] as bool? ?? false,
-        name: json['name']?.toString(),
-        phone: json['phone']?.toString(),
-        isProfileComplete: json['isProfileComplete'] as bool? ?? false,
-        pincode: json['pincode']?.toString(),
-        city: json['city']?.toString(),
-        state: json['state']?.toString(),
-        avatarUrl: json['avatarUrl']?.toString(),
-      );
+    id: json['id'].toString(),
+    email: json['email']?.toString() ?? '',
+    emailVerified: json['emailVerified'] as bool? ?? false,
+    name: json['name']?.toString(),
+    phone: json['phone']?.toString(),
+    isProfileComplete: json['isProfileComplete'] as bool? ?? false,
+    hasPassword: json['hasPassword'] as bool? ?? false,
+    pincode: json['pincode']?.toString(),
+    city: json['city']?.toString(),
+    state: json['state']?.toString(),
+    avatarUrl: json['avatarUrl']?.toString(),
+  );
 }
 
-/// Result of a successful `verify-otp`. [isNewUser] tells the caller whether an
-/// account was just created, so the app can show a welcome rather than a
-/// "welcome back".
+/// Result of a successful sign-in (`verify-otp`, password login or password
+/// reset). [isNewUser] tells the caller whether an account was just created,
+/// so the app can show a welcome rather than a "welcome back".
 class AuthResult {
   final AuthUser user;
   final bool isNewUser;

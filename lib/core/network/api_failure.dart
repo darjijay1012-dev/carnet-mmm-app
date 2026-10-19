@@ -10,7 +10,8 @@ sealed class Failure {
 
 class NetworkFailure extends Failure {
   const NetworkFailure([
-    String message = 'No internet connection. Check your network and try again.',
+    String message =
+        'No internet connection. Check your network and try again.',
   ]) : super(message, code: 'NETWORK');
 }
 
@@ -88,6 +89,12 @@ Failure mapError(Object error) {
     'MAIL_SEND_FAILED',
     'COD_UNAVAILABLE',
     'ONLINE_PAYMENT_UNAVAILABLE',
+    // Password sign-in: a wrong password is a 401 but NOT an expired
+    // session, so it must keep its code instead of becoming
+    // UnauthorizedFailure("Your session has expired").
+    'INVALID_CREDENTIALS',
+    'PASSWORD_NOT_SET',
+    'ACCOUNT_BLOCKED',
   };
   if (code != null && actionable.contains(code)) {
     return ServerFailure(
@@ -114,19 +121,19 @@ Failure mapError(Object error) {
 }
 
 String _fallbackFor(String code) => switch (code) {
-      'ACCOUNT_NOT_FOUND' =>
-        'No account found for this email. Create one to continue.',
-      'EMAIL_IN_USE' => 'This email already has an account. Sign in instead.',
-      'PHONE_IN_USE' =>
-        'This mobile number is already linked to another account.',
-      'OTP_COOLDOWN' => 'Please wait a moment before requesting another code.',
-      'MAX_ATTEMPTS_EXCEEDED' =>
-        'Too many wrong codes. Please try again later.',
-      'INVALID_OTP' => 'That code is incorrect or has expired.',
-      'MAIL_SEND_FAILED' =>
-        "We couldn't send the email. Please try again shortly.",
-      'COD_UNAVAILABLE' => 'Cash on Delivery is not available for this order.',
-      'ONLINE_PAYMENT_UNAVAILABLE' =>
-        'Online payment is unavailable right now.',
-      _ => 'Something went wrong. Please try again.',
-    };
+  'ACCOUNT_NOT_FOUND' =>
+    'No account found for this email. Create one to continue.',
+  'EMAIL_IN_USE' => 'This email already has an account. Sign in instead.',
+  'PHONE_IN_USE' => 'This mobile number is already linked to another account.',
+  'OTP_COOLDOWN' => 'Please wait a moment before requesting another code.',
+  'MAX_ATTEMPTS_EXCEEDED' => 'Too many wrong codes. Please try again later.',
+  'INVALID_OTP' => 'That code is incorrect or has expired.',
+  'MAIL_SEND_FAILED' => "We couldn't send the email. Please try again shortly.",
+  'COD_UNAVAILABLE' => 'Cash on Delivery is not available for this order.',
+  'ONLINE_PAYMENT_UNAVAILABLE' => 'Online payment is unavailable right now.',
+  'INVALID_CREDENTIALS' => 'Incorrect email or password.',
+  'PASSWORD_NOT_SET' =>
+    'This account signs in with an email code. Use a code, or set a password with Forgot password.',
+  'ACCOUNT_BLOCKED' => 'This account has been suspended.',
+  _ => 'Something went wrong. Please try again.',
+};

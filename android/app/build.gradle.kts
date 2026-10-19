@@ -60,6 +60,13 @@ android {
 
     buildTypes {
         release {
+            // Keep rules for reflection-based SDKs (Razorpay). R8 shrinking is
+            // on by default for Flutter release builds; listing the file here
+            // makes the dependency explicit rather than relying on the plugin.
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             // Falls back to the debug key when key.properties is absent, so local
             // `flutter run --release` still works. That fallback is LOUD on purpose:
             // a debug-signed APK installs fine and looks completely normal, but Play

@@ -120,22 +120,23 @@ class _CartBody extends ConsumerWidget {
   final CartData data;
   const _CartBody({required this.data});
 
-  Future<void> _onUpdate(WidgetRef ref, BuildContext context, String itemId,
-      int qty) async {
+  Future<void> _onUpdate(
+    WidgetRef ref,
+    BuildContext context,
+    String itemId,
+    int qty,
+  ) async {
     final res = await ref.read(cartProvider.notifier).updateQty(itemId, qty);
-    res.fold(
-      (f) => _toast(context, f.message),
-      (_) {},
-    );
+    res.fold((f) => _toast(context, f.message), (_) {});
   }
 
   Future<void> _onRemove(
-      WidgetRef ref, BuildContext context, String itemId) async {
+    WidgetRef ref,
+    BuildContext context,
+    String itemId,
+  ) async {
     final res = await ref.read(cartProvider.notifier).remove(itemId);
-    res.fold(
-      (f) => _toast(context, f.message),
-      (_) {},
-    );
+    res.fold((f) => _toast(context, f.message), (_) {});
   }
 
   Future<void> _removeCoupon(WidgetRef ref, BuildContext context) async {
@@ -170,8 +171,12 @@ class _CartBody extends ConsumerWidget {
                     key: Key('cart_item_${i}_tile'),
                     item: data.items[i],
                     index: i,
-                    onInc: () =>
-                        _onUpdate(ref, context, data.items[i].id, data.items[i].qty + 1),
+                    onInc: () => _onUpdate(
+                      ref,
+                      context,
+                      data.items[i].id,
+                      data.items[i].qty + 1,
+                    ),
                     onDec: () {
                       // At qty 1 the minus button removes the line entirely
                       // (so the last item can empty the cart); otherwise it
@@ -193,6 +198,7 @@ class _CartBody extends ConsumerWidget {
                     const SizedBox(height: AppSpacing.sm),
                 ],
                 const SizedBox(height: AppSpacing.md),
+                const _CouponNoticeBanner(),
                 _CouponRow(
                   appliedCode: data.summary.appliedCouponCode,
                   onRemove: () => _removeCoupon(ref, context),
@@ -324,6 +330,80 @@ class _CartTile extends StatelessWidget {
   }
 }
 
+/// Shown when a coupon the customer had applied stopped qualifying (e.g. they
+/// lowered a quantity below its minimum order) and the server removed it.
+/// Stays until dismissed or another coupon is applied.
+class _CouponNoticeBanner extends ConsumerWidget {
+  const _CouponNoticeBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notice = ref.watch(couponNoticeProvider);
+    if (notice == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      child: Container(
+        key: const Key('cart_coupon_notice'),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm + 2,
+          AppSpacing.xs,
+          AppSpacing.sm + 2,
+        ),
+        decoration: BoxDecoration(
+          color: AppColors.warningSurface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: AppColors.warning.withValues(alpha: 0.5)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(top: 1),
+              child: Icon(
+                Icons.info_outline_rounded,
+                size: 18,
+                color: AppColors.warning,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${notice.code} was removed',
+                    style: AppTextStyles.labelLg.copyWith(fontSize: 13),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    notice.message,
+                    style: AppTextStyles.bodySm.copyWith(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              visualDensity: VisualDensity.compact,
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: AppColors.textTertiary,
+              ),
+              onPressed: () =>
+                  ref.read(cartProvider.notifier).dismissCouponNotice(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CouponRow extends StatelessWidget {
   final String? appliedCode;
   final VoidCallback onRemove;
@@ -375,8 +455,10 @@ class _CouponRow extends StatelessWidget {
               onPressed: onRemove,
               child: Text(
                 'Remove',
-                style: AppTextStyles.labelMd
-                    .copyWith(color: AppColors.error, fontSize: 12),
+                style: AppTextStyles.labelMd.copyWith(
+                  color: AppColors.error,
+                  fontSize: 12,
+                ),
               ),
             )
           else
@@ -484,22 +566,22 @@ class _PriceCard extends StatelessWidget {
   }
 
   Widget _row(String k, String v, {Color? color}) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
-            const Spacer(),
-            Text(
-              v,
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 13,
-                color: color ?? AppColors.textPrimary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 4),
+    child: Row(
+      children: [
+        Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
+        const Spacer(),
+        Text(
+          v,
+          style: AppTextStyles.labelMd.copyWith(
+            fontSize: 13,
+            color: color ?? AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 class _BottomBar extends StatelessWidget {
@@ -512,9 +594,7 @@ class _BottomBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.divider, width: 1),
-        ),
+        border: Border(top: BorderSide(color: AppColors.divider, width: 1)),
       ),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
@@ -528,10 +608,7 @@ class _BottomBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'Total',
-                style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-              ),
+              Text('Total', style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
               Text(
                 CurrencyFormatter.format(total),
                 style: AppTextStyles.priceMd.copyWith(fontSize: 18),

@@ -8,7 +8,18 @@ import '../../data/cart_repository.dart';
 import '../../data/guest_cart_service.dart';
 import '../../domain/cart_models.dart';
 
-final guestCartServiceProvider = Provider<GuestCartService>((_) => GuestCartService());
+final guestCartServiceProvider = Provider<GuestCartService>(
+  (_) => GuestCartService(),
+);
+
+/// The most recent "your coupon was removed" message, kept until the customer
+/// dismisses it or applies another coupon. The server reports a dropped coupon
+/// only once — on the response in which it stopped qualifying — so the cart
+/// screen reads it from here rather than from the latest [CartData].
+final couponNoticeProvider = StateProvider<CouponNotice?>((ref) {
+  ref.watch(sessionUserIdProvider);
+  return null;
+});
 
 /// Auth-aware cart notifier. Switches its source between the local Hive cart
 /// (guest) and the backend cart (authenticated). On the auth transition from
@@ -20,10 +31,13 @@ class CartNotifier extends AsyncNotifier<CartData> {
 
   @override
   Future<CartData> build() async {
-    final auth = ref.watch(authProvider);
-    if (auth.isAuthenticated) {
+    // Keyed on the account id rather than the whole auth state: the cart must
+    // reload on sign-in / sign-out / account switch, but not every time the
+    // auth screens update their in-progress email or code session.
+    final userId = ref.watch(sessionUserIdProvider);
+    if (userId != null) {
       final res = await _repo.getCart();
-      return res.fold((f) => throw f, (d) => d);
+      return res.fold((f) => throw f, _track);
     }
     return _guest.asCartData();
   }
@@ -43,7 +57,11 @@ class CartNotifier extends AsyncNotifier<CartData> {
       },
       (data) async {
         await _guest.clear();
-        state = AsyncData(data);
+        _apply(data);
+        // The sign-in that preceded this merge also rebuilt the cart, and that
+        // fetch may still be in flight with the pre-merge contents. Rebuilding
+        // now discards it, so a stale response can't overwrite the merge.
+        ref.invalidateSelf();
         return Right(data);
       },
     );
@@ -81,7 +99,8 @@ class CartNotifier extends AsyncNotifier<CartData> {
         name: product.name,
         brand: product.brand,
         variantLabel: variantLabel,
-        thumbnail: product.imageUrl ??
+        thumbnail:
+            product.imageUrl ??
             (product.images.isNotEmpty ? product.images.first : null),
         unitPrice: unitPrice ?? product.salePrice,
         mrp: product.mrp,
@@ -101,7 +120,7 @@ class CartNotifier extends AsyncNotifier<CartData> {
       variantId: variantId,
       qty: qty,
     );
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, _apply);
     return res;
   }
 
@@ -113,14 +132,16 @@ class CartNotifier extends AsyncNotifier<CartData> {
       // (e.g. `p_01H8...`) and already contain underscores.
       final parts = itemId.split('|');
       final productId = parts.first;
-      final variantId = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null;
+      final variantId = parts.length > 1 && parts[1].isNotEmpty
+          ? parts[1]
+          : null;
       await _guest.updateQty(productId, variantId, qty);
       final data = _guest.asCartData();
       state = AsyncData(data);
       return Right(data);
     }
     final res = await _repo.updateItem(itemId, qty);
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, _apply);
     return res;
   }
 
@@ -128,14 +149,16 @@ class CartNotifier extends AsyncNotifier<CartData> {
     if (ref.read(authProvider).isGuest) {
       final parts = itemId.split('|');
       final productId = parts.first;
-      final variantId = parts.length > 1 && parts[1].isNotEmpty ? parts[1] : null;
+      final variantId = parts.length > 1 && parts[1].isNotEmpty
+          ? parts[1]
+          : null;
       await _guest.remove(productId, variantId);
       final data = _guest.asCartData();
       state = AsyncData(data);
       return Right(data);
     }
     final res = await _repo.removeItem(itemId);
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, _apply);
     return res;
   }
 
@@ -149,7 +172,7 @@ class CartNotifier extends AsyncNotifier<CartData> {
       return const Right(empty);
     }
     final res = await _repo.clear();
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, _apply);
     return res;
   }
 
@@ -158,7 +181,10 @@ class CartNotifier extends AsyncNotifier<CartData> {
       return const Left(UnknownFailure('Sign in to apply a coupon.'));
     }
     final res = await _repo.applyCoupon(code);
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, (d) {
+      dismissCouponNotice();
+      _apply(d);
+    });
     return res;
   }
 
@@ -167,29 +193,46 @@ class CartNotifier extends AsyncNotifier<CartData> {
       return Right(state.value ?? CartData.empty());
     }
     final res = await _repo.removeCoupon();
-    res.fold((_) {}, (d) => state = AsyncData(d));
+    res.fold((_) {}, (d) {
+      dismissCouponNotice();
+      _apply(d);
+    });
     return res;
   }
+
+  void dismissCouponNotice() =>
+      ref.read(couponNoticeProvider.notifier).state = null;
+
+  /// Records a coupon the server just dropped (see [couponNoticeProvider]).
+  CartData _track(CartData data) {
+    final notice = data.summary.couponNotice;
+    if (notice != null) {
+      ref.read(couponNoticeProvider.notifier).state = notice;
+    }
+    return data;
+  }
+
+  void _apply(CartData data) => state = AsyncData(_track(data));
 
   Future<void> refresh() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
       if (ref.read(authProvider).isAuthenticated) {
         final res = await _repo.getCart();
-        return res.fold((f) => throw f, (d) => d);
+        return res.fold((f) => throw f, _track);
       }
       return _guest.asCartData();
     });
   }
 }
 
-final cartProvider =
-    AsyncNotifierProvider<CartNotifier, CartData>(CartNotifier.new);
+final cartProvider = AsyncNotifierProvider<CartNotifier, CartData>(
+  CartNotifier.new,
+);
 
 /// Number of items currently in the cart — handy for the home/profile badges.
 final cartItemCountProvider = Provider<int>((ref) {
-  return ref.watch(cartProvider).maybeWhen(
-        data: (d) => d.itemCount,
-        orElse: () => 0,
-      );
+  return ref
+      .watch(cartProvider)
+      .maybeWhen(data: (d) => d.itemCount, orElse: () => 0);
 });

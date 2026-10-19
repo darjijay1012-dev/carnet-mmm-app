@@ -183,8 +183,27 @@ class PushService {
     }
   }
 
-  /// Remove the current device token on logout so a signed-out phone stops
-  /// receiving this account's pushes.
+  /// Hands this device's token to the logout call, which detaches it from the
+  /// account while the session is still valid, and forgets it locally so the
+  /// next sign-in registers it afresh for the new account. (Keeping it made
+  /// [_registerToken] skip the new account as "already registered".)
+  Future<String?> takeTokenForLogout() async {
+    var token = _registeredToken;
+    _registeredToken = null;
+    if (token == null && _available) {
+      try {
+        token = await FirebaseMessaging.instance.getToken();
+      } catch (_) {
+        // No token to detach; the backend also moves a token to whichever
+        // account registers it next.
+      }
+    }
+    return token;
+  }
+
+  /// Remove the current device token when the session ends without an
+  /// explicit logout (e.g. it expired). Best-effort: normal logout detaches
+  /// the token through [takeTokenForLogout] instead.
   Future<void> unregister() async {
     final token = _registeredToken;
     _registeredToken = null;

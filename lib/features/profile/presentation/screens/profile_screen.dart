@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/config/support_contact.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -19,6 +21,15 @@ class _MenuItem {
   final bool badgeHighlight;
   final String? route;
   final bool divider;
+
+  /// Takes precedence over [route] when set — for rows that do something other
+  /// than navigate (Delete Account opens the deletion page in a browser).
+  final VoidCallback? onTap;
+
+  /// Tints the row red. Used for the destructive row so it reads as such
+  /// without being buried.
+  final bool destructive;
+
   const _MenuItem({
     this.icon = Icons.circle_outlined,
     this.label = '',
@@ -26,7 +37,62 @@ class _MenuItem {
     this.badgeHighlight = false,
     this.route,
     this.divider = false,
+    this.onTap,
+    this.destructive = false,
   });
+}
+
+/// Google Play requires an in-app path to account deletion for any app that
+/// lets users create an account. A full in-app flow is preferred but not
+/// mandatory — a link to the deletion web resource satisfies the policy, and
+/// is what this does. See:
+/// https://support.google.com/googleplay/android-developer/answer/13327111
+Future<void> _confirmDeleteAccount(BuildContext context) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Delete your account?'),
+      content: const Text(
+        'This removes your Carnet account and the personal data linked to it '
+        '— your name, email, phone, and saved addresses.\n\n'
+        'Past orders are kept for 72 months because Indian GST law requires '
+        'it. They are detached from your account and cannot be used to sign '
+        'in.\n\n'
+        'You will be taken to our deletion page to confirm the request from '
+        'your registered email address.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(
+            'Continue',
+            style: AppTextStyles.labelMd.copyWith(color: AppColors.error),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (go != true) return;
+
+  final fallback = SnackBar(
+    content: Text(
+      "Couldn't open the deletion page. Email ${SupportContact.email} instead.",
+    ),
+  );
+  try {
+    final ok = await launchUrl(
+      Uri.parse(SupportContact.deleteAccountUrl),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) messenger.showSnackBar(fallback);
+  } catch (_) {
+    messenger.showSnackBar(fallback);
+  }
 }
 
 class ProfileScreen extends ConsumerWidget {
@@ -37,51 +103,63 @@ class ProfileScreen extends ConsumerWidget {
     final user = ref.watch(authProvider).user;
     final name = user?.name ?? 'Welcome';
     final phone = user?.phone ?? '';
-    final wishlistCount = ref.watch(wishlistProvider).maybeWhen(
-          data: (l) => l.length,
-          orElse: () => 0,
-        );
-    final addressCount = ref.watch(addressesProvider).maybeWhen(
-          data: (l) => l.length,
-          orElse: () => 0,
-        );
+    final wishlistCount = ref
+        .watch(wishlistProvider)
+        .maybeWhen(data: (l) => l.length, orElse: () => 0);
+    final addressCount = ref
+        .watch(addressesProvider)
+        .maybeWhen(data: (l) => l.length, orElse: () => 0);
     final cartCount = ref.watch(cartItemCountProvider);
     final unread = ref.watch(unreadNotificationCountProvider);
 
     final menu = <_MenuItem>[
       _MenuItem(
-          icon: Icons.inventory_2_outlined,
-          label: 'My Orders',
-          route: AppRoutes.orders),
+        icon: Icons.inventory_2_outlined,
+        label: 'My Orders',
+        route: AppRoutes.orders,
+      ),
       _MenuItem(
-          icon: Icons.favorite_border,
-          label: 'Wishlist',
-          badge: wishlistCount > 0 ? '$wishlistCount' : null,
-          route: AppRoutes.wishlist),
+        icon: Icons.favorite_border,
+        label: 'Wishlist',
+        badge: wishlistCount > 0 ? '$wishlistCount' : null,
+        route: AppRoutes.wishlist,
+      ),
       _MenuItem(
-          icon: Icons.location_on_outlined,
-          label: 'Saved Addresses',
-          badge: addressCount > 0 ? '$addressCount' : null,
-          route: AppRoutes.addresses),
+        icon: Icons.location_on_outlined,
+        label: 'Saved Addresses',
+        badge: addressCount > 0 ? '$addressCount' : null,
+        route: AppRoutes.addresses,
+      ),
       _MenuItem(
-          icon: Icons.notifications_outlined,
-          label: 'Notifications',
-          badge: unread > 0 ? '$unread' : null,
-          badgeHighlight: unread > 0,
-          route: AppRoutes.notifications),
+        icon: Icons.notifications_outlined,
+        label: 'Notifications',
+        badge: unread > 0 ? '$unread' : null,
+        badgeHighlight: unread > 0,
+        route: AppRoutes.notifications,
+      ),
       _MenuItem(
-          icon: Icons.inventory_outlined,
-          label: 'Bulk Order Inquiry',
-          route: AppRoutes.bulkOrder),
+        icon: Icons.inventory_outlined,
+        label: 'Bulk Order Inquiry',
+        route: AppRoutes.bulkOrder,
+      ),
       const _MenuItem(divider: true),
       const _MenuItem(
-          icon: Icons.help_outline_rounded,
-          label: 'Help & Support',
-          route: AppRoutes.help),
+        icon: Icons.help_outline_rounded,
+        label: 'Help & Support',
+        route: AppRoutes.help,
+      ),
       const _MenuItem(
-          icon: Icons.info_outline_rounded,
-          label: 'About Carnet',
-          route: AppRoutes.about),
+        icon: Icons.info_outline_rounded,
+        label: 'About Carnet',
+        route: AppRoutes.about,
+      ),
+      const _MenuItem(divider: true),
+      _MenuItem(
+        icon: Icons.person_remove_outlined,
+        label: 'Delete Account',
+        destructive: true,
+        onTap: () => _confirmDeleteAccount(context),
+      ),
     ];
 
     final initials = name
@@ -195,8 +273,7 @@ class ProfileScreen extends ConsumerWidget {
             Transform.translate(
               offset: const Offset(0, -36),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Container(
                   decoration: BoxDecoration(
                     color: AppColors.surface,
@@ -213,16 +290,22 @@ class ProfileScreen extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                          child: _StatCell(
-                              value: '$cartCount', label: 'In Cart')),
+                        child: _StatCell(value: '$cartCount', label: 'In Cart'),
+                      ),
                       const _StatVDivider(),
                       Expanded(
-                          child: _StatCell(
-                              value: '$wishlistCount', label: 'Wishlist')),
+                        child: _StatCell(
+                          value: '$wishlistCount',
+                          label: 'Wishlist',
+                        ),
+                      ),
                       const _StatVDivider(),
                       Expanded(
-                          child: _StatCell(
-                              value: '$addressCount', label: 'Saved')),
+                        child: _StatCell(
+                          value: '$addressCount',
+                          label: 'Saved',
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -231,8 +314,7 @@ class ProfileScreen extends ConsumerWidget {
             Transform.translate(
               offset: const Offset(0, -20),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Container(
                   decoration: BoxDecoration(
                     color: AppColors.surface,
@@ -256,8 +338,8 @@ class ProfileScreen extends ConsumerWidget {
                             _MenuRow(
                               key: Key('profile_menu_${i}_row'),
                               item: menu[i],
-                              showDivider: i < menu.length - 1 &&
-                                  !menu[i + 1].divider,
+                              showDivider:
+                                  i < menu.length - 1 && !menu[i + 1].divider,
                             ),
                       ],
                     ),
@@ -279,18 +361,21 @@ class ProfileScreen extends ConsumerWidget {
                           builder: (ctx) => AlertDialog(
                             title: const Text('Log out?'),
                             content: const Text(
-                                "You'll be signed out of Carnet on this device."),
+                              "You'll be signed out of Carnet on this device.",
+                            ),
                             actions: [
                               TextButton(
-                                  onPressed: () =>
-                                      Navigator.of(ctx).pop(false),
-                                  child: const Text('Cancel')),
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: const Text('Cancel'),
+                              ),
                               TextButton(
-                                onPressed: () =>
-                                    Navigator.of(ctx).pop(true),
-                                child: Text('Log Out',
-                                    style: AppTextStyles.labelMd.copyWith(
-                                        color: AppColors.error)),
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: Text(
+                                  'Log Out',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    color: AppColors.error,
+                                  ),
+                                ),
                               ),
                             ],
                           ),
@@ -366,11 +451,7 @@ class _StatVDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
-        width: 1,
-        height: 36,
-        color: AppColors.divider,
-      ),
+      child: Container(width: 1, height: 36, color: AppColors.divider),
     );
   }
 }
@@ -382,8 +463,11 @@ class _MenuRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tint = item.destructive ? AppColors.error : AppColors.accent;
     return InkWell(
-      onTap: item.route != null ? () => context.push(item.route!) : null,
+      onTap:
+          item.onTap ??
+          (item.route != null ? () => context.push(item.route!) : null),
       child: Column(
         children: [
           Padding(
@@ -397,10 +481,12 @@ class _MenuRow extends StatelessWidget {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: AppColors.accentSurface,
+                    color: item.destructive
+                        ? AppColors.errorSurface
+                        : AppColors.accentSurface,
                     borderRadius: BorderRadius.circular(AppRadius.sm),
                   ),
-                  child: Icon(item.icon, size: 18, color: AppColors.accent),
+                  child: Icon(item.icon, size: 18, color: tint),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -409,6 +495,7 @@ class _MenuRow extends StatelessWidget {
                     style: AppTextStyles.labelMd.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
+                      color: item.destructive ? AppColors.error : null,
                     ),
                   ),
                 ),

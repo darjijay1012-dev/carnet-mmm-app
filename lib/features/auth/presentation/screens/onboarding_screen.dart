@@ -76,10 +76,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
   }
 
-  Future<void> _finish() async {
+  /// "Get Started" / "Skip": browse as a guest. Unchanged guest-first flow —
+  /// the sign-in sheet appears only when a protected action needs it.
+  Future<void> _finish() => _completeAndGo(AppRoutes.home);
+
+  Future<void> _openLogin() => _completeAndGo(AppRoutes.login);
+
+  Future<void> _openRegister() => _completeAndGo(AppRoutes.signup);
+
+  /// Onboarding is marked seen whichever way the customer leaves it, so the
+  /// carousel never comes back on the next launch.
+  Future<void> _completeAndGo(String route) async {
     await ref.read(onboardingProvider.notifier).complete();
     if (!mounted) return;
-    context.go(AppRoutes.home);
+    context.go(route);
   }
 
   @override
@@ -105,7 +115,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               onNext: _next,
               onBack: _back,
               onSkip: _finish,
-              onLogin: _finish,
+              onLogin: _openLogin,
+              onRegister: _openRegister,
             ),
           ],
         ),
@@ -123,48 +134,54 @@ class _OnboardPageView extends StatelessWidget {
     final pad = Responsive.horizontalPadding(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(pad - 8, AppSpacing.sm, pad - 8, 0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AspectRatio(
-            aspectRatio: 1.05,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.xl),
-              child: page.illustration,
+      // Scrollable so a short screen clips nothing: the last page's footer
+      // (Get Started + Log in / Create account) is taller than the others.
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1.05,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.xl),
+                child: page.illustration,
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.xl),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  page.title,
-                  style: AppTextStyles.displayLg.copyWith(
-                    letterSpacing: -0.5,
-                    height: 1.25,
-                  ),
-                )
-                    .animate(key: ValueKey('t-${page.title}'))
-                    .fadeIn(duration: 380.ms)
-                    .slideY(begin: 0.15, end: 0, duration: 380.ms),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  page.body,
-                  style: AppTextStyles.bodyLg.copyWith(height: 1.6),
-                )
-                    .animate(key: ValueKey('b-${page.title}'))
-                    .fadeIn(delay: 100.ms, duration: 380.ms)
-                    .slideY(
+            const SizedBox(height: AppSpacing.xl),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                        page.title,
+                        style: AppTextStyles.displayLg.copyWith(
+                          letterSpacing: -0.5,
+                          height: 1.25,
+                        ),
+                      )
+                      .animate(key: ValueKey('t-${page.title}'))
+                      .fadeIn(duration: 380.ms)
+                      .slideY(begin: 0.15, end: 0, duration: 380.ms),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                        page.body,
+                        style: AppTextStyles.bodyLg.copyWith(height: 1.6),
+                      )
+                      .animate(key: ValueKey('b-${page.title}'))
+                      .fadeIn(delay: 100.ms, duration: 380.ms)
+                      .slideY(
                         begin: 0.15,
                         end: 0,
                         delay: 100.ms,
-                        duration: 380.ms),
-              ],
+                        duration: 380.ms,
+                      ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -178,6 +195,7 @@ class _Footer extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onSkip;
   final VoidCallback onLogin;
+  final VoidCallback onRegister;
   const _Footer({
     required this.index,
     required this.total,
@@ -186,6 +204,7 @@ class _Footer extends StatelessWidget {
     required this.onBack,
     required this.onSkip,
     required this.onLogin,
+    required this.onRegister,
   });
 
   @override
@@ -221,33 +240,52 @@ class _Footer extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xxl),
           if (isLast) ...[
-            AppButton(key: const Key('onboarding_get_started_btn'), label: 'Get Started', onTap: onNext),
-            const SizedBox(height: AppSpacing.md),
-            Text.rich(
-              TextSpan(
-                text: 'Already have an account? ',
-                style: AppTextStyles.bodyMd.copyWith(
-                  fontSize: 13,
-                  color: AppColors.textTertiary,
-                ),
-                children: [
-                  TextSpan(
-                    text: 'Log in',
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: AppColors.accent,
-                      fontSize: 13,
-                    ),
-                    recognizer: null,
-                  ),
-                ],
+            AppButton(
+              key: const Key('onboarding_get_started_btn'),
+              label: 'Get Started',
+              onTap: onNext,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Browse as a guest, or sign in to track orders and save addresses.',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.bodySm.copyWith(
+                fontSize: 11.5,
+                color: AppColors.textTertiary,
               ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              children: [
+                Expanded(
+                  child: AppButton(
+                    key: const Key('onboarding_login_btn'),
+                    label: 'Log in',
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.medium,
+                    onTap: onLogin,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: AppButton(
+                    key: const Key('onboarding_register_btn'),
+                    label: 'Create account',
+                    variant: AppButtonVariant.secondary,
+                    size: AppButtonSize.medium,
+                    onTap: onRegister,
+                  ),
+                ),
+              ],
             ),
           ] else
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 TextButton(
-                  key: Key(index == 0 ? 'onboarding_skip_btn' : 'onboarding_back_btn'),
+                  key: Key(
+                    index == 0 ? 'onboarding_skip_btn' : 'onboarding_back_btn',
+                  ),
                   onPressed: index == 0 ? onSkip : onBack,
                   child: Text(
                     index == 0 ? 'Skip' : '← Back',
@@ -392,11 +430,7 @@ class _DeliveryIllustration extends StatelessWidget {
         // Pin
         const Align(
           alignment: Alignment(0, -0.4),
-          child: Icon(
-            Icons.location_on,
-            size: 36,
-            color: AppColors.error,
-          ),
+          child: Icon(Icons.location_on, size: 36, color: AppColors.error),
         ),
         // Delivery box
         Center(
@@ -408,9 +442,10 @@ class _DeliveryIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.sm),
               boxShadow: const [
                 BoxShadow(
-                    color: Color(0x2E000000),
-                    blurRadius: 32,
-                    offset: Offset(0, 12)),
+                  color: Color(0x2E000000),
+                  blurRadius: 32,
+                  offset: Offset(0, 12),
+                ),
               ],
             ),
             child: Column(
@@ -435,14 +470,16 @@ class _DeliveryIllustration extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Container(
-                    width: 110,
-                    height: 3,
-                    color: Colors.black.withOpacity(0.15)),
+                  width: 110,
+                  height: 3,
+                  color: Colors.black.withOpacity(0.15),
+                ),
                 const SizedBox(height: 3),
                 Container(
-                    width: 80,
-                    height: 3,
-                    color: Colors.black.withOpacity(0.15)),
+                  width: 80,
+                  height: 3,
+                  color: Colors.black.withOpacity(0.15),
+                ),
               ],
             ),
           ),
@@ -461,16 +498,20 @@ class _DeliveryIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(AppRadius.full),
               boxShadow: const [
                 BoxShadow(
-                    color: Color(0x141C2951),
-                    blurRadius: 8,
-                    offset: Offset(0, 2)),
+                  color: Color(0x141C2951),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
               ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.local_shipping_outlined,
-                    size: 14, color: AppColors.accent),
+                const Icon(
+                  Icons.local_shipping_outlined,
+                  size: 14,
+                  color: AppColors.accent,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Godhra · Panchmahal',
@@ -572,9 +613,10 @@ class _PaymentIllustration extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               boxShadow: const [
                 BoxShadow(
-                    color: Color(0x401C2951),
-                    blurRadius: 40,
-                    offset: Offset(0, 16)),
+                  color: Color(0x401C2951),
+                  blurRadius: 40,
+                  offset: Offset(0, 16),
+                ),
               ],
             ),
             child: Container(
@@ -611,22 +653,22 @@ class _PaymentIllustration extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                   Container(
-                      height: 2,
-                      width: double.infinity,
-                      color: AppColors.surfaceVariant),
+                    height: 2,
+                    width: double.infinity,
+                    color: AppColors.surfaceVariant,
+                  ),
                   const SizedBox(height: 4),
                   Container(
-                      height: 2, width: 70, color: AppColors.surfaceVariant),
+                    height: 2,
+                    width: 70,
+                    color: AppColors.surfaceVariant,
+                  ),
                 ],
               ),
             ),
           ),
           // Floating chips
-          const Positioned(
-            top: 20,
-            left: 20,
-            child: _PayChip(label: 'UPI'),
-          ),
+          const Positioned(top: 20, left: 20, child: _PayChip(label: 'UPI')),
           const Positioned(
             top: 50,
             right: 16,
@@ -659,8 +701,8 @@ class _PayChip extends StatelessWidget {
     final bg = dark
         ? AppColors.primary
         : gold
-            ? AppColors.accent
-            : AppColors.surface;
+        ? AppColors.accent
+        : AppColors.surface;
     final fg = dark ? AppColors.textOnPrimary : AppColors.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -671,9 +713,10 @@ class _PayChip extends StatelessWidget {
             ? null
             : const [
                 BoxShadow(
-                    color: Color(0x141C2951),
-                    blurRadius: 8,
-                    offset: Offset(0, 2)),
+                  color: Color(0x141C2951),
+                  blurRadius: 8,
+                  offset: Offset(0, 2),
+                ),
               ],
       ),
       child: Text(

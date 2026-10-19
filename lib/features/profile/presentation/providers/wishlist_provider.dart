@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/models/product.dart';
 import '../../../../core/network/api_failure.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/wishlist_repository.dart';
 
 class WishlistNotifier extends AsyncNotifier<List<Product>> {
@@ -10,6 +11,8 @@ class WishlistNotifier extends AsyncNotifier<List<Product>> {
 
   @override
   Future<List<Product>> build() async {
+    // Per-account data — rebuilt when the signed-in account changes.
+    if (ref.watch(sessionUserIdProvider) == null) return const [];
     final res = await _repo.list();
     return res.fold((f) => throw f, (d) => d);
   }

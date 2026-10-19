@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/config/support_contact.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -35,6 +37,27 @@ const _legalDocs = [
   ]),
 ];
 
+/// Hands [url] to the system (dialler, maps, browser) and says so plainly when
+/// nothing on the device can take it, rather than failing silently.
+Future<void> _openUrl(
+  BuildContext context,
+  String url, {
+  required String failureMessage,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final ok = await launchUrl(
+      Uri.parse(url),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
+    }
+  } catch (_) {
+    messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
+  }
+}
+
 void _openLegalRow(BuildContext context, int index) {
   if (index == _legalRowTitles.length - 1) {
     showLicensePage(
@@ -44,9 +67,11 @@ void _openLegalRow(BuildContext context, int index) {
     );
     return;
   }
-  Navigator.of(context).push(MaterialPageRoute(
-    builder: (_) => _LegalDetailScreen(doc: _legalDocs[index]),
-  ));
+  Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => _LegalDetailScreen(doc: _legalDocs[index]),
+    ),
+  );
 }
 
 class AboutScreen extends StatelessWidget {
@@ -58,7 +83,9 @@ class AboutScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('About Carnet', style: AppTextStyles.titleLg),
       ),
       body: ListView(
@@ -66,7 +93,9 @@ class AboutScreen extends StatelessWidget {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.lg, vertical: AppSpacing.xxl),
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.xxl,
+            ),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [AppColors.primary, AppColors.primaryLight],
@@ -85,38 +114,48 @@ class AboutScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.xxl),
                   ),
                   alignment: Alignment.center,
-                  child: Text('H',
-                      style: AppTextStyles.displayXl.copyWith(
-                        fontSize: 38,
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                      )),
+                  child: Text(
+                    'H',
+                    style: AppTextStyles.displayXl.copyWith(
+                      fontSize: 38,
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.md),
-                Text('Carnet',
-                    style: AppTextStyles.titleLg.copyWith(
-                      color: AppColors.textOnPrimary,
-                      fontSize: 20,
-                    )),
-                Text('Your Stationery, Delivered Smart.',
-                    style: AppTextStyles.bodyMd.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textOnPrimary.withOpacity(0.7),
-                    )),
+                Text(
+                  'Carnet',
+                  style: AppTextStyles.titleLg.copyWith(
+                    color: AppColors.textOnPrimary,
+                    fontSize: 20,
+                  ),
+                ),
+                Text(
+                  'Your Stationery, Delivered Smart.',
+                  style: AppTextStyles.bodyMd.copyWith(
+                    fontSize: 12,
+                    color: AppColors.textOnPrimary.withOpacity(0.7),
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 12, vertical: 4),
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.textOnPrimary.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(AppRadius.full),
                   ),
-                  child: Text('v1.0.0',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 11,
-                        color: AppColors.textOnPrimary,
-                        fontWeight: FontWeight.w500,
-                      )),
+                  child: Text(
+                    'v1.0.0',
+                    style: AppTextStyles.labelMd.copyWith(
+                      fontSize: 11,
+                      color: AppColors.textOnPrimary,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -127,17 +166,23 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('STORE',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textTertiary,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.5,
-                    )),
+                Text(
+                  'STORE',
+                  style: AppTextStyles.labelMd.copyWith(
+                    fontSize: 11,
+                    color: AppColors.textTertiary,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  ),
+                ),
                 const SizedBox(height: 6),
-                Text('Carnet MMM',
-                    style: AppTextStyles.titleMd.copyWith(
-                        fontSize: 16, fontWeight: FontWeight.w600)),
+                Text(
+                  'Carnet MMM',
+                  style: AppTextStyles.titleMd.copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 _IconLine(
                   icon: Icons.location_on_outlined,
@@ -146,17 +191,30 @@ class AboutScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _IconLine(
-                    icon: Icons.phone_outlined, text: '+91 98765 43210'),
+                  icon: Icons.phone_outlined,
+                  text: SupportContact.phoneDisplay,
+                  onTap: () => _openUrl(
+                    context,
+                    SupportContact.telUrl,
+                    failureMessage: 'No dialler on this device.',
+                  ),
+                ),
                 const SizedBox(height: AppSpacing.md),
                 _IconLine(
-                    icon: Icons.calendar_today_outlined,
-                    text: 'Mon – Sat · 10 AM – 9 PM'),
+                  icon: Icons.calendar_today_outlined,
+                  text: SupportContact.hours,
+                ),
                 const SizedBox(height: AppSpacing.md),
                 AppButton(
                   key: const Key('about_get_directions_btn'),
                   label: 'Get Directions',
                   variant: AppButtonVariant.secondary,
                   leadingIcon: const Icon(Icons.location_on_outlined),
+                  onTap: () => _openUrl(
+                    context,
+                    SupportContact.directionsUrl,
+                    failureMessage: "Couldn't open Maps.",
+                  ),
                 ),
               ],
             ),
@@ -175,28 +233,40 @@ class AboutScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           Expanded(
-                            child: Text(_legalRowTitles[li],
-                                style: AppTextStyles.labelMd.copyWith(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w500)),
+                            child: Text(
+                              _legalRowTitles[li],
+                              style: AppTextStyles.labelMd.copyWith(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
                           ),
-                          const Icon(Icons.chevron_right_rounded,
-                              size: 16, color: AppColors.textTertiary),
+                          const Icon(
+                            Icons.chevron_right_rounded,
+                            size: 16,
+                            color: AppColors.textTertiary,
+                          ),
                         ],
                       ),
                     ),
                   ),
                   if (li < 3)
                     const Divider(
-                        color: Color(0xFFEFEEEA), height: 1, indent: 14, endIndent: 14),
+                      color: Color(0xFFEFEEEA),
+                      height: 1,
+                      indent: 14,
+                      endIndent: 14,
+                    ),
                 ],
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.xl),
           Center(
-            child: Text('Made with care in Godhra · © 2026 Carnet',
-                style: AppTextStyles.bodySm.copyWith(fontSize: 11)),
+            child: Text(
+              'Made with care in Godhra · © 2026 Carnet',
+              style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+            ),
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
@@ -215,15 +285,19 @@ class _LegalDetailScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text(doc.title, style: AppTextStyles.titleLg),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           for (final p in doc.paragraphs) ...[
-            Text(p,
-                style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5, height: 1.6)),
+            Text(
+              p,
+              style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5, height: 1.6),
+            ),
             const SizedBox(height: AppSpacing.md),
           ],
         ],
@@ -235,20 +309,33 @@ class _LegalDetailScreen extends StatelessWidget {
 class _IconLine extends StatelessWidget {
   final IconData icon;
   final String text;
-  const _IconLine({required this.icon, required this.text});
+
+  /// When set, the line becomes tappable and the text is tinted to say so.
+  final VoidCallback? onTap;
+
+  const _IconLine({required this.icon, required this.text, this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 18, color: AppColors.accent),
         const SizedBox(width: 10),
         Expanded(
-          child: Text(text,
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13, height: 1.5)),
+          child: Text(
+            text,
+            style: AppTextStyles.bodyMd.copyWith(
+              fontSize: 13,
+              height: 1.5,
+              color: onTap == null ? null : AppColors.primary,
+              fontWeight: onTap == null ? null : FontWeight.w500,
+            ),
+          ),
         ),
       ],
     );
+    if (onTap == null) return row;
+    return InkWell(onTap: onTap, child: row);
   }
 }

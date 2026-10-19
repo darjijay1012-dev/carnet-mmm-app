@@ -1,13 +1,19 @@
 class AppRoutes {
   AppRoutes._();
 
-  // Auth — email OTP only. `login` collects an email, `signup` also collects a
-  // name and mobile number, and both land on `verifyEmail` for the code.
+  // Auth. `login` is email + password; `loginWithCode` signs in with a mailed
+  // code instead. `signup` collects name, email, mobile and password, and both
+  // it and `loginWithCode` land on `verifyEmail` for the code. "Forgot
+  // password" is `forgotPassword` (email) → `resetPassword` (code + new
+  // password).
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
+  static const String loginWithCode = '/login/code';
   static const String signup = '/signup';
   static const String verifyEmail = '/verify-email';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
   static const String profileSetup = '/profile-setup';
 
   // Tabs

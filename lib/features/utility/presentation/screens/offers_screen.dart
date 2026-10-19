@@ -40,8 +40,18 @@ const _couponPalette = <(Color, Color)>[
 ];
 
 const _months = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
 ];
 
 /// Maps a backend [AvailableCoupon] into the visual [_Coupon] card model.
@@ -72,29 +82,42 @@ class OffersScreen extends ConsumerWidget {
   const OffersScreen({super.key});
 
   Future<void> _applyCoupon(
-      BuildContext context, WidgetRef ref, String code) async {
+    BuildContext context,
+    WidgetRef ref,
+    String code,
+  ) async {
     final res = await ref.read(cartProvider.notifier).applyCoupon(code);
     if (!context.mounted) return;
     res.fold(
       (failure) => ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          content: Text(failure.message,
-              style: AppTextStyles.bodyMd
-                  .copyWith(color: AppColors.textOnPrimary)),
-        )),
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              failure.message,
+              style: AppTextStyles.bodyMd.copyWith(
+                color: AppColors.textOnPrimary,
+              ),
+            ),
+          ),
+        ),
       (_) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            backgroundColor: AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            content: Text('Coupon $code applied',
-                style: AppTextStyles.bodyMd
-                    .copyWith(color: AppColors.textOnPrimary)),
-          ));
+          ..showSnackBar(
+            SnackBar(
+              backgroundColor: AppColors.primary,
+              behavior: SnackBarBehavior.floating,
+              content: Text(
+                'Coupon $code applied',
+                style: AppTextStyles.bodyMd.copyWith(
+                  color: AppColors.textOnPrimary,
+                ),
+              ),
+            ),
+          );
         context.go(AppRoutes.cart);
       },
     );
@@ -102,7 +125,11 @@ class OffersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final couponsAsync = ref.watch(availableCouponsProvider);
+    // A coupon the customer has already used can't be applied again, so it
+    // has no place under "Active Coupons".
+    final couponsAsync = ref
+        .watch(availableCouponsProvider)
+        .whenData((all) => all.where((c) => !c.isUsed).toList());
     final collections = ref.watch(homeCollectionsProvider);
     final loadingCombos = collections.isLoading;
     final List<Product> combos = () {
@@ -187,10 +214,13 @@ class OffersScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       HhSectionHeader(
-                          title: 'Active Coupons', actionLabel: null),
+                        title: 'Active Coupons',
+                        actionLabel: null,
+                      ),
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg),
+                          horizontal: AppSpacing.lg,
+                        ),
                         child: Column(
                           children: [
                             for (var ci = 0; ci < coupons.length; ci++) ...[
@@ -198,7 +228,10 @@ class OffersScreen extends ConsumerWidget {
                                 key: Key('offers_coupon_${ci}_row'),
                                 c: _toDisplayCoupon(coupons[ci], ci),
                                 onApply: () => _applyCoupon(
-                                    context, ref, coupons[ci].code),
+                                  context,
+                                  ref,
+                                  coupons[ci].code,
+                                ),
                               ),
                               const SizedBox(height: AppSpacing.sm + 2),
                             ],
@@ -231,8 +264,9 @@ class OffersScreen extends ConsumerWidget {
                 if (loadingCombos && combos.isEmpty) {
                   return const HhShimmerBox(
                     height: double.infinity,
-                    borderRadius:
-                        BorderRadius.all(Radius.circular(AppRadius.lg)),
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(AppRadius.lg),
+                    ),
                   );
                 }
                 final p = combos[i];
@@ -373,7 +407,9 @@ class _CouponRow extends StatelessWidget {
                             color: AppColors.primary,
                             borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: InkWell(
-                              key: Key('offers_${c.code.toLowerCase()}_apply_btn'),
+                              key: Key(
+                                'offers_${c.code.toLowerCase()}_apply_btn',
+                              ),
                               onTap: onApply,
                               borderRadius: BorderRadius.circular(AppRadius.sm),
                               child: Container(

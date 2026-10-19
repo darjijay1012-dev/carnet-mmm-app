@@ -18,19 +18,15 @@ class DioClient {
 
   late final Dio dio;
 
-  DioClient({
-    required TokenStorage tokenStorage,
-    this.onSessionExpired,
-  }) : _tokenStorage = tokenStorage {
+  DioClient({required TokenStorage tokenStorage, this.onSessionExpired})
+    : _tokenStorage = tokenStorage {
     dio = Dio(
       BaseOptions(
         baseUrl: ApiEndpoints.baseUrl,
         connectTimeout: const Duration(seconds: 20),
         receiveTimeout: const Duration(seconds: 20),
         contentType: Headers.jsonContentType,
-        headers: const {
-          'x-platform': 'mobile',
-        },
+        headers: const {'x-platform': 'mobile'},
       ),
     );
 
@@ -72,9 +68,13 @@ class DioClient {
     final path = error.requestOptions.path;
     // A 401 from the auth endpoints themselves means bad credentials, not an
     // expired session — retrying them through the refresh path would loop.
-    final isAuthCall = path.contains(ApiEndpoints.refresh) ||
+    final isAuthCall =
+        path.contains(ApiEndpoints.refresh) ||
         path.contains(ApiEndpoints.emailVerifyOtp) ||
-        path.contains(ApiEndpoints.emailRequestOtp);
+        path.contains(ApiEndpoints.emailRequestOtp) ||
+        path.contains(ApiEndpoints.passwordLogin) ||
+        path.contains(ApiEndpoints.passwordForgot) ||
+        path.contains(ApiEndpoints.passwordReset);
     final alreadyRetried = error.requestOptions.extra['__retried'] == true;
 
     if (status == 401 && !isAuthCall && !alreadyRetried) {

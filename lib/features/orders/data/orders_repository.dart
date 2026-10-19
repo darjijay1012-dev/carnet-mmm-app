@@ -73,6 +73,50 @@ class OrdersRepository {
     }
   }
 
+  /// `POST /v1/payments/verify` — hands Razorpay's success callback to the
+  /// backend, which checks the signature and marks the order paid. Without
+  /// this the order stayed "pending payment" unless the Razorpay webhook was
+  /// configured, and the 30-minute expiry job then cancelled a paid order.
+  Future<Either<Failure, Map<String, dynamic>>> verifyPayment({
+    required String orderId,
+    required String razorpayOrderId,
+    required String razorpayPaymentId,
+    required String razorpaySignature,
+  }) async {
+    try {
+      final resp = await _dio.post<dynamic>(
+        ApiEndpoints.paymentVerify,
+        data: {
+          'orderId': orderId,
+          'razorpayOrderId': razorpayOrderId,
+          'razorpayPaymentId': razorpayPaymentId,
+          'razorpaySignature': razorpaySignature,
+        },
+      );
+      return Right((resp.data as Map).cast<String, dynamic>());
+    } catch (e) {
+      return Left(mapError(e));
+    }
+  }
+
+  /// `POST /v1/payments/cancel` — the customer left checkout without paying.
+  /// Cancels the unpaid order, restocks it, returns its coupon and puts the
+  /// items back in the cart. A no-op for an order that is already paid.
+  Future<Either<Failure, Map<String, dynamic>>> cancelPayment(
+    String orderId, {
+    String? reason,
+  }) async {
+    try {
+      final resp = await _dio.post<dynamic>(
+        ApiEndpoints.paymentCancel,
+        data: {'orderId': orderId, if (reason != null) 'reason': reason},
+      );
+      return Right((resp.data as Map).cast<String, dynamic>());
+    } catch (e) {
+      return Left(mapError(e));
+    }
+  }
+
   Future<Either<Failure, Map<String, dynamic>>> quote({
     required String addressId,
     String? couponCode,

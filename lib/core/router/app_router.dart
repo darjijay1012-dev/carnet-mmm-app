@@ -5,8 +5,11 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/email_entry_screen.dart';
 import '../../features/auth/presentation/screens/email_otp_screen.dart';
+import '../../features/auth/presentation/screens/forgot_password_screen.dart';
+import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/profile_setup_screen.dart';
+import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
@@ -164,7 +167,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (_, s) => _fadeSlide(const EmailEntryScreen(), s),
+        pageBuilder: (_, s) => _fadeSlide(const LoginScreen(), s),
+      ),
+      // `extra` carries the email already typed on the login screen.
+      GoRoute(
+        path: AppRoutes.loginWithCode,
+        pageBuilder: (_, s) => _fadeSlide(
+          EmailEntryScreen(
+            initialEmail: s.extra is String ? s.extra as String : null,
+          ),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        pageBuilder: (_, s) => _fadeSlide(
+          ForgotPasswordScreen(
+            initialEmail: s.extra is String ? s.extra as String : null,
+          ),
+          s,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.resetPassword,
+        pageBuilder: (_, s) => _fadeSlide(const ResetPasswordScreen(), s),
       ),
       GoRoute(
         path: AppRoutes.signup,
@@ -277,23 +303,20 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.processing,
-        pageBuilder: (_, __) => const NoTransitionPage(child: ProcessingScreen()),
+        pageBuilder: (_, __) =>
+            const NoTransitionPage(child: ProcessingScreen()),
       ),
       GoRoute(
         path: AppRoutes.confirmation,
         pageBuilder: (_, s) => _fade(
-          ConfirmationScreen(
-            orderId: s.uri.queryParameters['orderId'] ?? '',
-          ),
+          ConfirmationScreen(orderId: s.uri.queryParameters['orderId'] ?? ''),
           s,
         ),
       ),
       GoRoute(
         path: AppRoutes.codConfirm,
         pageBuilder: (_, s) => _fadeSlide(
-          CodConfirmScreen(
-            orderId: s.uri.queryParameters['orderId'] ?? '',
-          ),
+          CodConfirmScreen(orderId: s.uri.queryParameters['orderId'] ?? ''),
           s,
         ),
       ),
@@ -307,18 +330,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.orderTracking,
         pageBuilder: (_, s) => _fadeSlide(
-          OrderTrackingScreen(
-            orderId: s.uri.queryParameters['orderId'] ?? '',
-          ),
+          OrderTrackingScreen(orderId: s.uri.queryParameters['orderId'] ?? ''),
           s,
         ),
       ),
       GoRoute(
         path: AppRoutes.returnRequest,
         pageBuilder: (_, s) => _fadeSlide(
-          ReturnScreen(
-            orderId: s.uri.queryParameters['orderId'] ?? '',
-          ),
+          ReturnScreen(orderId: s.uri.queryParameters['orderId'] ?? ''),
           s,
         ),
       ),
@@ -367,10 +386,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.error,
-        pageBuilder: (_, s) => _fade(
-          ErrorScreen(message: s.uri.queryParameters['message']),
-          s,
-        ),
+        pageBuilder: (_, s) =>
+            _fade(ErrorScreen(message: s.uri.queryParameters['message']), s),
       ),
     ],
   );

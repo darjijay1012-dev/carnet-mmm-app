@@ -11,6 +11,8 @@ import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
+import '../../../cart/domain/cart_models.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../orders/data/orders_repository.dart';
 import '../../../profile/domain/address_models.dart';
 import '../../../profile/presentation/providers/address_provider.dart';
@@ -22,21 +24,42 @@ class AddressSelectScreen extends ConsumerWidget {
   Future<void> _continue(BuildContext context, WidgetRef ref) async {
     final addr = ref.read(checkoutProvider).address;
     if (addr == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select an address')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please select an address')));
       return;
     }
     // Fetch a fresh quote against the selected address.
     final quoteRes = await ref
         .read(ordersRepositoryProvider)
-        .quote(addressId: addr.id, couponCode: ref.read(checkoutProvider).couponCode);
+        .quote(
+          addressId: addr.id,
+          couponCode: ref.read(checkoutProvider).couponCode,
+        );
+    if (!context.mounted) return;
     quoteRes.fold(
-      (f) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(f.message)),
-      ),
+      (f) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(f.message))),
       (q) {
         ref.read(checkoutProvider.notifier).applyQuote(q);
+        // A coupon that no longer applies is removed by the server rather than
+        // blocking checkout (it used to fail here with "Minimum order ₹499
+        // required"). Say so, and re-sync the cart, which lost it too.
+        final notice = CouponNotice.fromJson(q['couponNotice']);
+        if (notice != null) {
+          ref.read(couponNoticeProvider.notifier).state = notice;
+          // invalidate (not refresh) keeps the current cart visible while it
+          // reloads, so the payment screen never flashes an empty cart.
+          ref.invalidate(cartProvider);
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                content: Text('${notice.code} removed: ${notice.message}'),
+              ),
+            );
+        }
         context.push(AppRoutes.payment);
       },
     );
@@ -51,7 +74,9 @@ class AddressSelectScreen extends ConsumerWidget {
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('Select Delivery Address', style: AppTextStyles.titleLg),
       ),
       bottomNavigationBar: SafeArea(
@@ -95,8 +120,10 @@ class AddressSelectScreen extends ConsumerWidget {
                     (a) => a.isDefault,
                     orElse: () => list.first,
                   );
-                  WidgetsBinding.instance.addPostFrameCallback((_) =>
-                      ref.read(checkoutProvider.notifier).selectAddress(def));
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) =>
+                        ref.read(checkoutProvider.notifier).selectAddress(def),
+                  );
                 }
                 return ListView(
                   padding: const EdgeInsets.all(AppSpacing.lg),
@@ -122,16 +149,19 @@ class AddressSelectScreen extends ConsumerWidget {
                           padding: const EdgeInsets.all(AppSpacing.md + 2),
                           decoration: BoxDecoration(
                             border: Border.all(
-                                color: AppColors.primary,
-                                width: 1.5),
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.lg),
+                              color: AppColors.primary,
+                              width: 1.5,
+                            ),
+                            borderRadius: BorderRadius.circular(AppRadius.lg),
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.add_rounded,
-                                  size: 20, color: AppColors.accent),
+                              const Icon(
+                                Icons.add_rounded,
+                                size: 20,
+                                color: AppColors.accent,
+                              ),
                               const SizedBox(width: 6),
                               Text(
                                 'Add New Address',
@@ -169,9 +199,12 @@ class _AddressTile extends StatelessWidget {
   });
 
   String get _fullAddress {
-    final parts = [a.line1, if (a.line2 != null) a.line2, '${a.city} – ${a.pincode}', a.state]
-        .where((e) => (e ?? '').isNotEmpty)
-        .join(', ');
+    final parts = [
+      a.line1,
+      if (a.line2 != null) a.line2,
+      '${a.city} – ${a.pincode}',
+      a.state,
+    ].where((e) => (e ?? '').isNotEmpty).join(', ');
     return parts;
   }
 
@@ -221,13 +254,14 @@ class _AddressTile extends StatelessWidget {
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + 2, vertical: 3),
+                        horizontal: AppSpacing.sm + 2,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: selected
                             ? AppColors.primary
                             : AppColors.surfaceVariant,
-                        borderRadius:
-                            BorderRadius.circular(AppRadius.full),
+                        borderRadius: BorderRadius.circular(AppRadius.full),
                       ),
                       child: Text(
                         a.type,
@@ -244,17 +278,21 @@ class _AddressTile extends StatelessWidget {
                     if (a.estimatedDelivery != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.sm + 2, vertical: 3),
+                          horizontal: AppSpacing.sm + 2,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.successSurface,
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.full),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.local_shipping_outlined,
-                                size: 10, color: AppColors.success),
+                            const Icon(
+                              Icons.local_shipping_outlined,
+                              size: 10,
+                              color: AppColors.success,
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               a.estimatedDelivery!,
@@ -274,22 +312,27 @@ class _AddressTile extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                          text: a.name,
-                          style: AppTextStyles.labelMd.copyWith(
-                              fontSize: 14, fontWeight: FontWeight.w600)),
+                        text: a.name,
+                        style: AppTextStyles.labelMd.copyWith(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                       TextSpan(
-                          text: '   •  ${a.phone}',
-                          style:
-                              AppTextStyles.bodyMd.copyWith(fontSize: 13)),
+                        text: '   •  ${a.phone}',
+                        style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+                      ),
                     ],
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(_fullAddress,
-                    style: AppTextStyles.bodyMd.copyWith(
-                      fontSize: 13,
-                      height: 1.5,
-                    )),
+                Text(
+                  _fullAddress,
+                  style: AppTextStyles.bodyMd.copyWith(
+                    fontSize: 13,
+                    height: 1.5,
+                  ),
+                ),
               ],
             ),
           ),

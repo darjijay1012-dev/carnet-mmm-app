@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/config/support_contact.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -7,6 +10,9 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
+import '../../data/support_repository.dart';
 
 class _Faq {
   final String q;
@@ -15,14 +21,20 @@ class _Faq {
   const _Faq(this.q, {this.a, this.open = false});
 }
 
-class HelpScreen extends StatelessWidget {
+class HelpScreen extends ConsumerStatefulWidget {
   const HelpScreen({super.key});
 
+  @override
+  ConsumerState<HelpScreen> createState() => _HelpScreenState();
+}
+
+class _HelpScreenState extends ConsumerState<HelpScreen> {
   static const _faqs = [
-    _Faq('How can I track my order?',
-        a:
-            "Go to My Orders, tap the order, and tap \"Track Live\" to see real-time delivery status with your delivery agent's location.",
-        open: true),
+    _Faq(
+      'How can I track my order?',
+      a: "Go to My Orders, tap the order, and tap \"Track Live\" to see real-time delivery status with your delivery agent's location.",
+      open: true,
+    ),
     _Faq('What is your return policy?'),
     _Faq('How long does delivery take?'),
     _Faq('Can I cancel an order after placing it?'),
@@ -30,20 +42,100 @@ class HelpScreen extends StatelessWidget {
     _Faq('Which payment methods do you accept?'),
   ];
 
+  final _formKey = GlobalKey<FormState>();
+  final _subject = TextEditingController();
+  final _orderId = TextEditingController();
+  final _description = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    _orderId.dispose();
+    _description.dispose();
+    super.dispose();
+  }
+
+  /// Hands [url] to WhatsApp / the dialler / the mail app, and says so plainly
+  /// when nothing on the device can take it.
+  Future<void> _openUrl(String url, String failureMessage) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final ok = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!ok) {
+        messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
+      }
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failureMessage)));
+    }
+  }
+
+  /// `POST /support/tickets` needs a signed-in user, so a guest is offered the
+  /// sign-in sheet first rather than being handed a 401.
+  Future<void> _raiseTicket() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    if (!ref.read(authProvider).isAuthenticated) {
+      final signedIn = await AuthInterceptSheet.show(
+        context,
+        heading: 'Sign in to raise a ticket',
+      );
+      if (!signedIn || !mounted) return;
+    }
+
+    setState(() => _busy = true);
+    final res = await ref
+        .read(supportRepositoryProvider)
+        .createTicket(
+          SupportTicketDraft(
+            subject: _subject.text.trim(),
+            message: _description.text.trim(),
+            orderId: _orderId.text.trim().isEmpty ? null : _orderId.text.trim(),
+          ),
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+
+    res.fold(
+      (f) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(f.message))),
+      (_) {
+        _formKey.currentState?.reset();
+        _subject.clear();
+        _orderId.clear();
+        _description.clear();
+        FocusScope.of(context).unfocus();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("Ticket raised — we'll reply within 24 hours."),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
+          padding: EdgeInsets.all(10),
+          child: HhBackButton(),
+        ),
         title: Text('Help & Support', style: AppTextStyles.titleLg),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
-          Text('Get in touch with our customer support team',
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13)),
+          Text(
+            'Get in touch with our customer support team',
+            style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+          ),
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
@@ -55,6 +147,10 @@ class HelpScreen extends StatelessWidget {
                   sub: 'Chat with us',
                   tint: AppColors.tintMint,
                   color: AppColors.success,
+                  onTap: () => _openUrl(
+                    SupportContact.whatsAppUrl,
+                    'WhatsApp is not installed on this device.',
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm + 2),
@@ -66,6 +162,10 @@ class HelpScreen extends StatelessWidget {
                   sub: '10am – 9pm',
                   tint: AppColors.accentSurface,
                   color: AppColors.accent,
+                  onTap: () => _openUrl(
+                    SupportContact.telUrl,
+                    'No dialler on this device.',
+                  ),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm + 2),
@@ -77,14 +177,22 @@ class HelpScreen extends StatelessWidget {
                   sub: 'Within 24h',
                   tint: AppColors.primarySurface,
                   color: AppColors.primary,
+                  onTap: () => _openUrl(
+                    SupportContact.mailtoUrl(subject: 'Carnet app support'),
+                    'No mail app set up on this device.',
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xxl),
-          Text('Frequently Asked Questions',
-              style: AppTextStyles.titleMd
-                  .copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+          Text(
+            'Frequently Asked Questions',
+            style: AppTextStyles.titleMd.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm + 2),
           HhCard(
             padding: EdgeInsets.zero,
@@ -121,42 +229,90 @@ class HelpScreen extends StatelessWidget {
                         ),
                         if (_faqs[i].open && _faqs[i].a != null) ...[
                           const SizedBox(height: AppSpacing.sm),
-                          Text(_faqs[i].a!,
-                              style: AppTextStyles.bodyMd.copyWith(
-                                  fontSize: 12.5, height: 1.55)),
+                          Text(
+                            _faqs[i].a!,
+                            style: AppTextStyles.bodyMd.copyWith(
+                              fontSize: 12.5,
+                              height: 1.55,
+                            ),
+                          ),
                         ],
                       ],
                     ),
                   ),
                   if (i < _faqs.length - 1)
                     const Divider(
-                        color: Color(0xFFEFEEEA), height: 1, indent: 14, endIndent: 14),
+                      color: Color(0xFFEFEEEA),
+                      height: 1,
+                      indent: 14,
+                      endIndent: 14,
+                    ),
                 ],
               ],
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          Text('Still need help?',
-              style: AppTextStyles.titleMd
-                  .copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+          Text(
+            'Still need help?',
+            style: AppTextStyles.titleMd.copyWith(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm + 2),
           HhCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                AppTextField(key: const Key('help_subject_field'), label: 'Subject', hint: "What's your concern?"),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(key: const Key('help_order_id_field'), label: 'Order ID (Optional)', hint: 'CN-XXXXXX'),
-                const SizedBox(height: AppSpacing.md),
-                AppTextField(
-                  key: const Key('help_description_field'),
-                  label: 'Describe Your Issue',
-                  hint: 'Tell us more...',
-                  maxLines: 4,
-                ),
-                const SizedBox(height: AppSpacing.md + 2),
-                AppButton(key: const Key('help_raise_ticket_btn'), label: 'Raise a Ticket', onTap: () {}),
-              ],
+            child: Form(
+              key: _formKey,
+              // Without this, an error stays red after the user has fixed the
+              // field — it would only clear on the next submit.
+              autovalidateMode: AutovalidateMode.onUserInteraction,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppTextField(
+                    key: const Key('help_subject_field'),
+                    label: 'Subject',
+                    hint: "What's your concern?",
+                    controller: _subject,
+                    validator: (v) {
+                      final s = v?.trim() ?? '';
+                      // Matches the backend's createTicketSchema (3–160).
+                      if (s.length < 3) return 'Give it a short title.';
+                      if (s.length > 160) return 'Max 160 characters.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppTextField(
+                    key: const Key('help_order_id_field'),
+                    label: 'Order ID (Optional)',
+                    hint: 'CN-XXXXXX',
+                    controller: _orderId,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  AppTextField(
+                    key: const Key('help_description_field'),
+                    label: 'Describe Your Issue',
+                    hint: 'Tell us more...',
+                    maxLines: 4,
+                    controller: _description,
+                    textInputAction: TextInputAction.newline,
+                    validator: (v) {
+                      final s = v?.trim() ?? '';
+                      if (s.length < 2) return 'Tell us what went wrong.';
+                      if (s.length > 4000) return 'Max 4000 characters.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md + 2),
+                  AppButton(
+                    key: const Key('help_raise_ticket_btn'),
+                    label: 'Raise a Ticket',
+                    isLoading: _busy,
+                    onTap: _busy ? null : _raiseTicket,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -171,6 +327,7 @@ class _ContactCard extends StatelessWidget {
   final String sub;
   final Color tint;
   final Color color;
+  final VoidCallback? onTap;
   const _ContactCard({
     super.key,
     required this.icon,
@@ -178,11 +335,13 @@ class _ContactCard extends StatelessWidget {
     required this.sub,
     required this.tint,
     required this.color,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return HhCard(
+      onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.md + 2),
       child: Column(
         children: [
@@ -196,12 +355,15 @@ class _ContactCard extends StatelessWidget {
             child: Icon(icon, size: 20, color: color),
           ),
           const SizedBox(height: 8),
-          Text(label,
-              style: AppTextStyles.labelMd
-                  .copyWith(fontSize: 12.5, fontWeight: FontWeight.w600)),
+          Text(
+            label,
+            style: AppTextStyles.labelMd.copyWith(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
           const SizedBox(height: 2),
-          Text(sub,
-              style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
+          Text(sub, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
         ],
       ),
     );

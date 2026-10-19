@@ -33,11 +33,16 @@ class ApiEndpoints {
   static String get baseUrl => '$host$apiPrefix/';
 
   // ── Auth (Module 1) ──
-  // Email OTP is the only authentication factor. Signup and login share these
-  // endpoints and differ only by the `purpose` field in the request body.
+  // Email codes: signup verification and code sign-in share these endpoints
+  // and differ only by the `purpose` field. Reset codes are resent through
+  // `emailResendOtp` too.
   static const String emailRequestOtp = 'auth/email/request-otp';
   static const String emailResendOtp = 'auth/email/resend-otp';
   static const String emailVerifyOtp = 'auth/email/verify-otp';
+  // Email + password sign-in, and "Forgot password".
+  static const String passwordLogin = 'auth/login';
+  static const String passwordForgot = 'auth/password/forgot';
+  static const String passwordReset = 'auth/password/reset';
   static const String refresh = 'auth/refresh';
   static const String logout = 'auth/logout';
   static const String authMe = 'auth/me';
@@ -83,6 +88,10 @@ class ApiEndpoints {
   static String wishlistItem(String productId) => 'wishlist/$productId';
   static const String wishlistMoveAll = 'wishlist/move-all-to-cart';
 
+  // ── Payments ──
+  static const String paymentVerify = 'payments/verify';
+  static const String paymentCancel = 'payments/cancel';
+
   // ── Checkout / Orders (Modules 6, 7) ──
   static const String checkoutQuote = 'checkout/quote';
   static const String orders = 'orders';
@@ -109,6 +118,11 @@ class ApiEndpoints {
   // ── Bulk Inquiry ──
   static const String bulkInquiries = 'bulk-inquiries';
   static const String bulkInquiriesMine = 'bulk-inquiries/me';
+
+  // ── Support (Help & Support → "Raise a Ticket") ──
+  // `supportTickets` requires a signed-in user; `supportChannels` is public.
+  static const String supportTickets = 'support/tickets';
+  static const String supportChannels = 'support/channels';
 
   // ── Search ──
   static const String search = 'search';
