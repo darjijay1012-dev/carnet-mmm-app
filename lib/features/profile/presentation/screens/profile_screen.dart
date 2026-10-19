@@ -12,6 +12,7 @@ import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../../home/data/notifications_repository.dart';
 import '../providers/address_provider.dart';
+import '../providers/support_provider.dart';
 import '../providers/wishlist_provider.dart';
 
 class _MenuItem {
@@ -111,6 +112,8 @@ class ProfileScreen extends ConsumerWidget {
         .maybeWhen(data: (l) => l.length, orElse: () => 0);
     final cartCount = ref.watch(cartItemCountProvider);
     final unread = ref.watch(unreadNotificationCountProvider);
+    final supportUnread =
+        ref.watch(supportUnreadCountProvider).valueOrNull ?? 0;
 
     final menu = <_MenuItem>[
       _MenuItem(
@@ -147,6 +150,15 @@ class ProfileScreen extends ConsumerWidget {
         icon: Icons.help_outline_rounded,
         label: 'Help & Support',
         route: AppRoutes.help,
+      ),
+      _MenuItem(
+        icon: Icons.confirmation_number_outlined,
+        label: 'My Tickets',
+        // Badged when support has replied to something the customer has
+        // not opened yet.
+        badge: supportUnread > 0 ? '$supportUnread' : null,
+        badgeHighlight: supportUnread > 0,
+        route: AppRoutes.tickets,
       ),
       const _MenuItem(
         icon: Icons.info_outline_rounded,

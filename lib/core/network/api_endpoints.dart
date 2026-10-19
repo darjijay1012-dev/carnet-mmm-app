@@ -122,6 +122,8 @@ class ApiEndpoints {
   // ── Support (Help & Support → "Raise a Ticket") ──
   // `supportTickets` requires a signed-in user; `supportChannels` is public.
   static const String supportTickets = 'support/tickets';
+  static String supportTicket(String id) => 'support/tickets/$id';
+  static String supportTicketMessages(String id) => 'support/tickets/$id/messages';
   static const String supportChannels = 'support/channels';
 
   // ── Search ──
