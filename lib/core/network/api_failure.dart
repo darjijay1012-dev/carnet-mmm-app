@@ -38,6 +38,12 @@ class ServerFailure extends Failure {
   const ServerFailure(super.message, {super.code, this.field});
 }
 
+/// True when the failure means the device could not reach us at all, as
+/// opposed to the server answering with a problem. Screens use it to choose
+/// between the offline state and a generic retry state.
+bool isConnectivityFailure(Failure f) =>
+    f is NetworkFailure || f is TimeoutFailure;
+
 class UnknownFailure extends Failure {
   const UnknownFailure([
     String message = 'Something went wrong. Please try again.',
@@ -112,6 +118,14 @@ Failure mapError(Object error) {
   if (status == 429) {
     return RateLimitFailure(
       message ?? 'Too many attempts. Please wait a moment and try again.',
+    );
+  }
+  // A 5xx body is written for operators, not customers — it can carry stack
+  // frames or driver text. Never show it; say something true and useful.
+  if (status != null && status >= 500) {
+    return ServerFailure(
+      "We're having trouble reaching the store. Please try again in a moment.",
+      code: code ?? 'SERVER_ERROR',
     );
   }
   if (message != null && message.isNotEmpty) {
