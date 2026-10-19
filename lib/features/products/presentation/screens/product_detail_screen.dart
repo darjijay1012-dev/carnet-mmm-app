@@ -116,6 +116,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   Widget _content(BuildContext context, ProductDetail detail) {
     final p = detail.card;
+    final outOfStock = p.stockState() == StockState.outOfStock;
     // Default the selected variant to the first available option once loaded.
     if (_variant.isEmpty && p.variants.isNotEmpty) {
       _variant = p.variants.first;
@@ -149,7 +150,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '${p.brand} ${p.name}',
+                          p.displayTitle,
                           style: AppTextStyles.titleLg.copyWith(
                             fontSize: 20,
                             fontWeight: FontWeight.w600,
@@ -215,6 +216,8 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               ),
                           ],
                         ),
+                        const SizedBox(height: AppSpacing.sm),
+                        _StockBadge(state: p.stockState(), stock: p.stock),
                         const Padding(
                           padding: EdgeInsets.symmetric(
                               vertical: AppSpacing.xl),
@@ -383,9 +386,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     Expanded(
                       child: AppButton(
                         key: const Key('product_detail_add_to_cart_btn'),
-                        label: 'Add to Cart',
+                        label: outOfStock ? 'Out of Stock' : 'Add to Cart',
                         variant: AppButtonVariant.secondary,
-                        onTap: () {
+                        onTap: outOfStock
+                            ? null
+                            : () {
                           final sel = _selectedVariant(detail);
                           showModalBottomSheet<bool>(
                             context: context,
@@ -409,7 +414,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         key: const Key('product_detail_buy_now_btn'),
                         label: 'Buy Now',
                         isLoading: _isBuying,
-                        onTap: () => _buyNow(detail),
+                        onTap: outOfStock ? null : () => _buyNow(detail),
                       ),
                     ),
                   ],
@@ -1059,6 +1064,63 @@ class _GalleryViewerState extends State<_GalleryViewer> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Availability line under the price: reassures when stock is healthy, creates
+/// urgency when it is low, and is the signal that disables the CTAs when the
+/// product cannot be bought.
+class _StockBadge extends StatelessWidget {
+  final StockState state;
+  final int stock;
+  const _StockBadge({required this.state, required this.stock});
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, fg, bg, icon) = switch (state) {
+      StockState.inStock => (
+          'In stock',
+          AppColors.success,
+          AppColors.successSurface,
+          Icons.check_circle_outline_rounded,
+        ),
+      StockState.low => (
+          stock == 1 ? 'Only 1 left' : 'Only $stock left',
+          AppColors.warning,
+          AppColors.warningSurface,
+          Icons.bolt_rounded,
+        ),
+      StockState.outOfStock => (
+          'Out of stock',
+          AppColors.error,
+          AppColors.errorSurface,
+          Icons.remove_shopping_cart_outlined,
+        ),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.xs),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: AppTextStyles.labelMd.copyWith(
+              fontSize: 12,
+              color: fg,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
