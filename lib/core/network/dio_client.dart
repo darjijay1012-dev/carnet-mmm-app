@@ -4,6 +4,7 @@ import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
 import '../storage/token_storage.dart';
 import 'api_endpoints.dart';
+import 'retry_interceptor.dart';
 
 /// Builds the app's [Dio] instance with:
 ///  - a Bearer-token request interceptor (token read from [TokenStorage]),
@@ -16,15 +17,27 @@ class DioClient {
   /// to the unauthenticated state and route back to login.
   final void Function()? onSessionExpired;
 
+  /// Called when a request is being retried because the API is slow to answer,
+  /// so the UI can explain the wait instead of showing a dead spinner.
+  final void Function()? onApiWaking;
+
   late final Dio dio;
 
-  DioClient({required TokenStorage tokenStorage, this.onSessionExpired})
+  DioClient({
+    required TokenStorage tokenStorage,
+    this.onSessionExpired,
+    this.onApiWaking,
+  })
     : _tokenStorage = tokenStorage {
     dio = Dio(
       BaseOptions(
         baseUrl: ApiEndpoints.baseUrl,
-        connectTimeout: const Duration(seconds: 20),
-        receiveTimeout: const Duration(seconds: 20),
+        // Render's free tier sleeps; the first request after that can take
+        // 20–50s while the instance boots. A 20s timeout turned a cold start
+        // into an error the customer could do nothing about.
+        connectTimeout: const Duration(seconds: 30),
+        receiveTimeout: const Duration(seconds: 60),
+        sendTimeout: const Duration(seconds: 30),
         contentType: Headers.jsonContentType,
         headers: const {'x-platform': 'mobile'},
       ),
@@ -32,6 +45,19 @@ class DioClient {
 
     dio.interceptors.add(
       InterceptorsWrapper(onRequest: _onRequest, onError: _onError),
+    );
+
+    // Retries idempotent requests that failed for a reason worth retrying —
+    // a sleeping server, a dropped mobile connection. Never retries a POST.
+    dio.interceptors.add(
+      RetryInterceptor(
+        dio: dio,
+        onRetryScheduled: (attempt) {
+          // Second attempt onwards means the server is slow rather than gone;
+          // screens use this to say "Waking things up…".
+          if (attempt >= 1) onApiWaking?.call();
+        },
+      ),
     );
 
     if (kDebugMode) {

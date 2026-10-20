@@ -1,7 +1,7 @@
 name: carnet
 description: Carnet - Premium Stationery E-Commerce App
 publish_to: 'none'
-version: 1.0.1+5
+version: 1.0.1+6
 
 environment:
   sdk: ^3.11.5
@@ -48,6 +48,11 @@ dependencies:
   # through Dio, written to app storage, and handed to the system PDF viewer.
   path_provider: ^2.1.4
   open_filex: ^4.5.0
+
+  # Connectivity. The OS signal alone is not enough — "connected to wifi" and
+  # "wifi has internet" are different things — so this is paired with a real
+  # reachability probe in core/network/connectivity_service.dart.
+  connectivity_plus: ^6.0.5
 
   # Payments
   razorpay_flutter: ^1.3.7

@@ -410,7 +410,7 @@ class _Body extends StatelessWidget {
                       if (order.tax.isVisible)
                         _row(
                           order.tax.label,
-                          CurrencyFormatter.format(order.tax.amount),
+                          CurrencyFormatter.precise(order.tax.amount),
                           color: AppColors.textTertiary,
                         ),
                     const Divider(height: 18),

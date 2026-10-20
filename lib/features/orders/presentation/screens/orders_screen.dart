@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -33,7 +34,7 @@ class OrdersScreen extends ConsumerWidget {
         ),
         title: Text('My Orders', style: AppTextStyles.titleLg),
       ),
-      body: Column(
+      body: HhNetworkAware(child: Column(
         children: [
           Container(
             color: AppColors.surface,
@@ -134,7 +135,7 @@ class OrdersScreen extends ConsumerWidget {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

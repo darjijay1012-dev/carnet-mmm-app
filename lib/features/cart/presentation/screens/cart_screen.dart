@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -55,7 +56,7 @@ class CartScreen extends ConsumerWidget {
           ),
         ),
       ),
-      body: AsyncStateView<CartData>(
+      body: HhNetworkAware(child: AsyncStateView<CartData>(
         value: cart,
         loading: (_) => const _CartShimmer(),
         onRetry: () => ref.read(cartProvider.notifier).refresh(),
@@ -69,7 +70,7 @@ class CartScreen extends ConsumerWidget {
           onTap: () => context.go(AppRoutes.home),
         ),
         data: (data) => _CartBody(data: data),
-      ),
+      )),
     );
   }
 }
@@ -510,7 +511,7 @@ class _PriceCard extends StatelessWidget {
             if (summary.tax.isVisible)
               _row(
                 summary.tax.label,
-                CurrencyFormatter.format(summary.tax.amount),
+                CurrencyFormatter.precise(summary.tax.amount),
                 color: AppColors.textTertiary,
               ),
           const Padding(

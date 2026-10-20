@@ -1,4 +1,5 @@
 import '../../../../core/models/tax_line.dart';
+import '../../../../core/widgets/hh_network_banner.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -484,7 +485,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           ),
         ),
       ),
-      body: Column(
+      body: HhNetworkAware(child: Column(
         children: [
           const HhCheckoutStepper(activeIndex: 1),
           Expanded(
@@ -627,7 +628,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                           if (totals.tax.isVisible)
                             _line(
                               totals.tax.label,
-                              CurrencyFormatter.format(totals.tax.amount),
+                              CurrencyFormatter.precise(totals.tax.amount),
                               color: AppColors.textTertiary,
                             ),
                         const Padding(
@@ -825,7 +826,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

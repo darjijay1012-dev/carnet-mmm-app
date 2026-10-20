@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -129,7 +130,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
         ),
         title: Text('Help & Support', style: AppTextStyles.titleLg),
       ),
-      body: ListView(
+      body: HhNetworkAware(child: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         children: [
           Text(
@@ -316,7 +317,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }
