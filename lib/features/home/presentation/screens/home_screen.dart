@@ -6,6 +6,8 @@ import '../../../../core/constants/app_assets.dart';
 import '../../../../core/models/product.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/network/api_failure.dart';
+import '../../../../core/widgets/hh_connection_state.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
@@ -102,6 +104,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final bestSellers = _collection(collections, 'best_sellers', 0);
     final newArrivals = _collection(collections, 'new_arrivals', 1);
     final specialOffers = _collection(collections, 'back_to_school', 2);
+
+    // With no cached collections and a failed load, every section below would
+    // render as a bare header over empty space — which is how the feed looked
+    // in airplane mode. Show why instead, and let the customer retry.
+    final nothingToShow = collections.hasError &&
+        bestSellers.isEmpty &&
+        newArrivals.isEmpty &&
+        specialOffers.isEmpty;
+    if (nothingToShow) {
+      final failure = collections.error;
+      final offline = failure is Failure && isConnectivityFailure(failure);
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              SizedBox(
+                height: 64,
+                child: _TopBarDelegate(cartCount: cartCount, isAuthed: isAuthed)
+                    .build(context, 0, false),
+              ),
+              Expanded(
+                child: HhConnectionState(
+                  issue: offline
+                      ? ConnectionIssue.offline
+                      : ConnectionIssue.serverDown,
+                  onRetry: () async {
+                    ref.invalidate(homeCollectionsProvider);
+                    ref.invalidate(categoriesListProvider);
+                    await ref.read(homeCollectionsProvider.future);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(

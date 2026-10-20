@@ -1,3 +1,4 @@
+import '../../../../core/models/tax_line.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -15,6 +16,9 @@ class CheckoutState {
   final num subtotal;
   final num delivery;
   final num discount;
+
+  /// GST already inside [total], from the server's quote.
+  final TaxLine tax;
   final num total;
   final String? estimatedDelivery;
 
@@ -34,6 +38,7 @@ class CheckoutState {
     this.subtotal = 0,
     this.delivery = 0,
     this.discount = 0,
+    this.tax = TaxLine.none,
     this.total = 0,
     this.estimatedDelivery,
     this.placing = false,
@@ -49,6 +54,7 @@ class CheckoutState {
     num? subtotal,
     num? delivery,
     num? discount,
+    TaxLine? tax,
     num? total,
     String? estimatedDelivery,
     bool? placing,
@@ -62,6 +68,7 @@ class CheckoutState {
     subtotal: subtotal ?? this.subtotal,
     delivery: delivery ?? this.delivery,
     discount: discount ?? this.discount,
+    tax: tax ?? this.tax,
     total: total ?? this.total,
     estimatedDelivery: estimatedDelivery ?? this.estimatedDelivery,
     placing: placing ?? this.placing,
@@ -93,6 +100,7 @@ class CheckoutNotifier extends Notifier<CheckoutState> {
       subtotal: (quote['subtotal'] as num?) ?? state.subtotal,
       delivery: (quote['delivery'] as num?) ?? state.delivery,
       discount: (quote['discount'] as num?) ?? state.discount,
+      tax: TaxLine.fromJson((quote['tax'] as Map?)?.cast<String, dynamic>()),
       total: (quote['total'] as num?) ?? state.total,
       estimatedDelivery:
           (quote['estimatedDelivery']?.toString()) ?? state.estimatedDelivery,

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../features/profile/presentation/screens/ticket_detail_screen.dart';
+import '../../features/profile/presentation/screens/tickets_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -365,6 +367,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.help,
         pageBuilder: (_, s) => _fadeSlide(const HelpScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.tickets,
+        pageBuilder: (_, s) => _fadeSlide(const TicketsScreen(), s),
+      ),
+      GoRoute(
+        // Deep-linked from the support_reply push.
+        path: '${AppRoutes.tickets}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          TicketDetailScreen(ticketId: s.pathParameters['id'] ?? ''),
+          s,
+        ),
       ),
       GoRoute(
         path: AppRoutes.about,

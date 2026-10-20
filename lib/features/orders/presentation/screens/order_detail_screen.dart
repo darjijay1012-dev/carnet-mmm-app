@@ -406,6 +406,13 @@ class _Body extends StatelessWidget {
                         '− ${CurrencyFormatter.format(order.discount)}',
                         color: AppColors.success,
                       ),
+                      // Inside the total, not added to it. Matches the tax invoice.
+                      if (order.tax.isVisible)
+                        _row(
+                          order.tax.label,
+                          CurrencyFormatter.format(order.tax.amount),
+                          color: AppColors.textTertiary,
+                        ),
                     const Divider(height: 18),
                     _row(
                       order.payment.status == 'paid' ? 'Total Paid' : 'Total',

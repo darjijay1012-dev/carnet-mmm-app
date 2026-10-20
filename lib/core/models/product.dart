@@ -45,6 +45,33 @@ class Product {
   int get discountPercent =>
       mrp > salePrice ? ((mrp - salePrice) / mrp * 100).round() : 0;
 
+  /// Brand followed by the product name, without repeating the brand when the
+  /// name already starts with it.
+  ///
+  /// Most catalogue names already lead with the brand ("Classmate Spiral
+  /// Notebook A5"), so prepending it unconditionally produced "Classmate
+  /// Classmate Spiral Notebook A5" on the product page.
+  String get displayTitle {
+    final b = brand.trim();
+    final n = name.trim();
+    if (b.isEmpty) return n;
+    if (n.isEmpty) return b;
+    final alreadyLeads =
+        n.toLowerCase() == b.toLowerCase() ||
+        n.toLowerCase().startsWith('${b.toLowerCase()} ');
+    return alreadyLeads ? n : '$b $n';
+  }
+
+  /// How the product's availability should read on the product page.
+  ///
+  /// [lowStockThreshold] mirrors the urgency the catalogue wants to signal;
+  /// below it the exact count is shown so the customer can act on it.
+  StockState stockState({int lowStockThreshold = 5}) {
+    if (stock <= 0) return StockState.outOfStock;
+    if (stock <= lowStockThreshold) return StockState.low;
+    return StockState.inStock;
+  }
+
   /// Maps a backend product-card payload (see product.service.js `toCard`)
   /// into the shared [Product] used by [ProductCard]. Network products carry a
   /// real [imageUrl]; the placeholder label falls back to the brand.
@@ -77,3 +104,6 @@ class Product {
     );
   }
 }
+
+/// Availability of a product, derived from [Product.stock].
+enum StockState { inStock, low, outOfStock }

@@ -54,6 +54,11 @@ class AppRoutes {
   static const String addresses = '/profile/addresses';
   static const String wishlist = '/profile/wishlist';
   static const String help = '/profile/help';
+
+  /// Support tickets. `supportTicket` is also the deep link carried by the
+  /// `support_reply` push, so tapping the notification opens that thread.
+  static const String tickets = '/support/tickets';
+  static String supportTicket(String id) => '/support/tickets/$id';
   static const String about = '/profile/about';
   static const String bulkOrder = '/bulk-order';
 
