@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,10 +22,25 @@ class SplashScreen extends ConsumerStatefulWidget {
 }
 
 class _SplashScreenState extends ConsumerState<SplashScreen> {
+  /// Set once the wait stops looking like a normal launch. Render's free tier
+  /// sleeps, and the first request after that takes 20–50s — long enough that
+  /// a silent splash reads as a hung app.
+  bool _slowStart = false;
+  Timer? _slowTimer;
+
   @override
   void initState() {
     super.initState();
+    _slowTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _slowStart = true);
+    });
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    _slowTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _bootstrap() async {
@@ -39,6 +55,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       Future<void>.delayed(const Duration(milliseconds: 2000)),
     ];
     await Future.wait(futures);
+    _slowTimer?.cancel();
     if (!mounted) return;
     _route();
   }
@@ -119,6 +136,24 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   const _ProgressBar()
                       .animate()
                       .fadeIn(delay: 900.ms, duration: 400.ms),
+                  // A free Render instance sleeps; the first request after
+                  // that can take 20–50s. Without a word, the splash reads as
+                  // a hung app, so say what is happening once the wait stops
+                  // looking like a normal launch.
+                  AnimatedOpacity(
+                    opacity: _slowStart ? 1 : 0,
+                    duration: const Duration(milliseconds: 400),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: AppSpacing.md),
+                      child: Text(
+                        'Waking things up…',
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textOnPrimary.withValues(alpha: 0.7),
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.xxl + AppSpacing.xs),
                   Text(
                     'by ${AppStrings.businessName}',
