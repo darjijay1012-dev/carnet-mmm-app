@@ -17,6 +17,22 @@ class SupportTicketsNotifier extends AsyncNotifier<List<SupportTicketSummary>> {
     state = const AsyncLoading();
     state = await AsyncValue.guard(_load);
   }
+
+  /// Raises a ticket and reloads the list so it shows up straight away.
+  ///
+  /// The list is kept alive for the whole session by the unread-count badge on
+  /// Profile, so creating a ticket elsewhere would otherwise leave My Tickets
+  /// showing the stale list it loaded first.
+  /// Returns null on success, or a message to show the customer on failure.
+  Future<String?> create(SupportTicketDraft draft) async {
+    final res = await ref.read(supportRepositoryProvider).createTicket(draft);
+    final failure = res.fold<String?>((f) => f.message, (_) => null);
+    if (failure != null) return failure;
+    // The unread badge watches this list, so reloading it recomputes the
+    // count; invalidating the badge from here would be a circular dependency.
+    await refresh();
+    return null;
+  }
 }
 
 final supportTicketsProvider =

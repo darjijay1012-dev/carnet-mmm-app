@@ -14,6 +14,7 @@ import '../../../../core/widgets/hh_card.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
 import '../../data/support_repository.dart';
+import '../providers/support_provider.dart';
 
 class _Faq {
   final String q;
@@ -88,9 +89,12 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
     }
 
     setState(() => _busy = true);
-    final res = await ref
-        .read(supportRepositoryProvider)
-        .createTicket(
+    // Goes through the notifier rather than the repository directly so the
+    // ticket list is reloaded; otherwise My Tickets keeps showing the list it
+    // cached before this ticket existed.
+    final failure = await ref
+        .read(supportTicketsProvider.notifier)
+        .create(
           SupportTicketDraft(
             subject: _subject.text.trim(),
             message: _description.text.trim(),
@@ -100,22 +104,19 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
     if (!mounted) return;
     setState(() => _busy = false);
 
-    res.fold(
-      (f) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(f.message))),
-      (_) {
-        _formKey.currentState?.reset();
-        _subject.clear();
-        _orderId.clear();
-        _description.clear();
-        FocusScope.of(context).unfocus();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text("Ticket raised — we'll reply within 24 hours."),
-          ),
-        );
-      },
+    if (failure != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure)));
+      return;
+    }
+    _formKey.currentState?.reset();
+    _subject.clear();
+    _orderId.clear();
+    _description.clear();
+    FocusScope.of(context).unfocus();
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text("Ticket raised — we'll reply within 24 hours."),
+      ),
     );
   }
 
