@@ -6,6 +6,9 @@ class HomeBanner {
   final String? subtitle;
   final String? tag;
   final String? imageUrl;
+
+  /// The label on the banner's button, e.g. "Shop Now →".
+  final String? ctaText;
   final String? deepLink;
   final String? theme;
 
@@ -15,6 +18,7 @@ class HomeBanner {
     this.subtitle,
     this.tag,
     this.imageUrl,
+    this.ctaText,
     this.deepLink,
     this.theme,
   });
@@ -25,6 +29,7 @@ class HomeBanner {
         subtitle: json['subtitle']?.toString(),
         tag: json['tag']?.toString(),
         imageUrl: json['imageUrl']?.toString(),
+        ctaText: json['ctaText']?.toString(),
         deepLink: json['deepLink']?.toString(),
         theme: json['theme']?.toString(),
       );

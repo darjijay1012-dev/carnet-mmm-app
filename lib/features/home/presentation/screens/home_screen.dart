@@ -27,6 +27,8 @@ import '../../../categories/presentation/screens/categories_screen.dart'
     show categoryIcon, categoryTint, openCategory;
 import '../../../products/domain/product_models.dart';
 import '../../../products/presentation/providers/products_providers.dart';
+import '../../domain/home_banner.dart';
+import '../providers/home_providers.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -447,11 +449,156 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
       old.cartCount != cartCount || old.isAuthed != isAuthed;
 }
 
-class _HeroBanner extends StatelessWidget {
+/// The hero slot at the top of Home.
+///
+/// Everything in it comes from `GET /v1/home/banners`, which the admin panel
+/// writes — including the evergreen "Back to School" default, which is a row
+/// in the database rather than artwork baked into the build. A campaign
+/// banner takes the slot for its scheduled dates and the default returns on
+/// its own afterwards, with no release in between.
+///
+/// The built-in artwork below is only a safety net: it shows while the request
+/// is in flight, when the device is offline, or if the store has somehow
+/// published nothing at all, so Home is never a blank rectangle.
+class _HeroBanner extends ConsumerWidget {
   const _HeroBanner();
 
   @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final banners = ref.watch(homeBannersProvider).valueOrNull?.hero ?? const [];
+    if (banners.isEmpty) return const _HeroBannerFallback();
+    return _HeroCarousel(banners: banners);
+  }
+}
+
+/// One published banner, tappable if it carries a deep link.
+///
+/// With an image it is shown edge to edge; without one it is drawn as a text
+/// hero — tag, title, subtitle and CTA over the built-in artwork — so the
+/// store can run a campaign by typing three lines, with no image to make.
+class _HeroSlide extends StatelessWidget {
+  const _HeroSlide({required this.banner});
+
+  final HomeBanner banner;
+
+  @override
   Widget build(BuildContext context) {
+    final link = banner.deepLink;
+    if ((banner.imageUrl ?? '').isEmpty) {
+      return _HeroBannerFallback(banner: banner);
+    }
+    final image = Image.network(
+      banner.imageUrl!,
+      fit: BoxFit.cover,
+      // A banner that 404s must not leave a hole where Home's hero should be.
+      errorBuilder: (_, _, _) => const _HeroBannerFallback(bare: true),
+      loadingBuilder: (context, child, progress) =>
+          progress == null ? child : const _HeroBannerFallback(bare: true),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(AppRadius.xl),
+        child: SizedBox(
+          height: 172,
+          width: double.infinity,
+          child: link != null && link.startsWith('/')
+              ? InkWell(
+                  key: const Key('home_hero_banner_btn'),
+                  onTap: () => context.push(link),
+                  child: image,
+                )
+              : image,
+        ),
+      ),
+    );
+  }
+}
+
+/// Several published banners, swiped through, with a dot per banner.
+class _HeroCarousel extends StatefulWidget {
+  const _HeroCarousel({required this.banners});
+
+  final List<HomeBanner> banners;
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  final _controller = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.banners.length == 1) {
+      return _HeroSlide(banner: widget.banners.first);
+    }
+    return Column(
+      children: [
+        SizedBox(
+          height: 172 + AppSpacing.lg,
+          child: PageView(
+            controller: _controller,
+            onPageChanged: (i) => setState(() => _page = i),
+            children: [
+              for (final b in widget.banners) _HeroSlide(banner: b),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < widget.banners.length; i++)
+              Container(
+                width: i == _page ? 16 : 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: i == _page ? AppColors.primary : AppColors.divider,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// The built-in hero artwork.
+///
+/// With a [banner] it draws that banner's words — this is how an image-less
+/// banner from the admin panel, including the evergreen default, is rendered.
+/// Without one it falls back to its own copy, which is what Home shows while
+/// the banners request is still in flight or the device is offline.
+class _HeroBannerFallback extends StatelessWidget {
+  const _HeroBannerFallback({this.bare = false, this.banner});
+
+  /// `true` when it is standing in behind a banner that is still loading or
+  /// failed, where the outer widget has already applied the padding and radius.
+  final bool bare;
+
+  /// The published banner whose words to show, if any.
+  final HomeBanner? banner;
+
+  @override
+  Widget build(BuildContext context) {
+    if (bare) {
+      return Container(
+        color: AppColors.primary,
+        width: double.infinity,
+        height: 172,
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
@@ -475,7 +622,7 @@ class _HeroBanner extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'STUDENT SALE',
+                        banner?.tag ?? 'STUDENT SALE',
                         style: AppTextStyles.labelMd.copyWith(
                           fontSize: 10,
                           color: AppColors.textOnPrimary.withOpacity(0.65),
@@ -485,7 +632,9 @@ class _HeroBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Back to School',
+                        banner?.title ?? 'Back to School',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.displayMd.copyWith(
                           color: AppColors.textOnPrimary,
                           fontSize: 20,
@@ -495,7 +644,9 @@ class _HeroBanner extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Up to 30% Off',
+                        banner?.subtitle ?? 'Up to 30% Off',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.labelLg.copyWith(
                           color: AppColors.accent,
                           fontSize: 13,
@@ -511,12 +662,19 @@ class _HeroBanner extends StatelessWidget {
                               BorderRadius.circular(AppRadius.sm),
                           child: InkWell(
                             key: const Key('home_hero_shop_now_btn'),
-                            onTap: () {},
+                            onTap: () {
+                              final link = banner?.deepLink;
+                              context.push(
+                                link != null && link.startsWith('/')
+                                    ? link
+                                    : AppRoutes.productListing,
+                              );
+                            },
                             borderRadius:
                                 BorderRadius.circular(AppRadius.sm),
                             child: Center(
                               child: Text(
-                                'Shop Now →',
+                                banner?.ctaText ?? 'Shop Now →',
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
