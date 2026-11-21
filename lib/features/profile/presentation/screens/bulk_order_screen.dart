@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/utils/phone.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -91,7 +92,8 @@ class _BulkOrderScreenState extends ConsumerState<BulkOrderScreen> {
             quantity:
                 _quantity.text.trim().isEmpty ? null : _quantity.text.trim(),
             requiredBy: _requiredDate,
-            phone: _contact.text.trim(),
+            // The form validated it, so this is never null here.
+            phone: toE164India(_contact.text)!,
             email: _email.text.trim().isEmpty ? null : _email.text.trim(),
             notes:
                 _notes.text.trim().isEmpty ? null : _notes.text.trim(),
@@ -280,15 +282,11 @@ class _BulkOrderScreenState extends ConsumerState<BulkOrderScreen> {
                       controller: _contact,
                       keyboardType: TextInputType.phone,
                       inputFormatters: [
-                        FilteringTextInputFormatter.allow(RegExp(r'[\d+]')),
+                        FilteringTextInputFormatter.allow(RegExp(r'[\d+ \-]')),
                       ],
-                      validator: (v) {
-                        final t = (v ?? '').trim().replaceAll(' ', '');
-                        if (!RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(t)) {
-                          return 'Enter E.164 phone (e.g. +919876543210)';
-                        }
-                        return null;
-                      },
+                      validator: (v) => toE164India(v) == null
+                          ? 'Enter a valid 10-digit mobile number'
+                          : null,
                     ),
                     const SizedBox(height: AppSpacing.md - 2),
                     AppTextField(

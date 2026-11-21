@@ -452,30 +452,51 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
 /// The hero slot at the top of Home.
 ///
 /// Everything in it comes from `GET /v1/home/banners`, which the admin panel
-/// writes — including the evergreen "Back to School" default, which is a row
-/// in the database rather than artwork baked into the build. A campaign
-/// banner takes the slot for its scheduled dates and the default returns on
-/// its own afterwards, with no release in between.
+/// writes. Nothing here is hardcoded: if the store switches every banner off,
+/// the slot collapses rather than falling back to artwork shipped in the
+/// build — otherwise turning a banner off in the admin would appear to do
+/// nothing.
 ///
-/// The built-in artwork below is only a safety net: it shows while the request
-/// is in flight, when the device is offline, or if the store has somehow
-/// published nothing at all, so Home is never a blank rectangle.
+/// The last banners are kept on the device and shown immediately on open, so
+/// the hero does not flash one thing and then swap to another while the
+/// request is in flight. A banner the store changes shows up on the next open.
 class _HeroBanner extends ConsumerWidget {
   const _HeroBanner();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final banners = ref.watch(homeBannersProvider).valueOrNull?.hero ?? const [];
-    if (banners.isEmpty) return const _HeroBannerFallback();
+    final state = ref.watch(homeBannersProvider);
+    final banners = state.valueOrNull?.hero;
+    // No answer yet and nothing cached: hold the space quietly rather than
+    // showing words that are about to be replaced.
+    if (banners == null) {
+      return state.isLoading ? const _HeroSkeleton() : const SizedBox.shrink();
+    }
+    if (banners.isEmpty) return const SizedBox.shrink();
     return _HeroCarousel(banners: banners);
   }
 }
 
-/// One published banner, tappable if it carries a deep link.
-///
-/// With an image it is shown edge to edge; without one it is drawn as a text
-/// hero — tag, title, subtitle and CTA over the built-in artwork — so the
-/// store can run a campaign by typing three lines, with no image to make.
+/// The hero's shape with no content in it, for the first open on a device.
+class _HeroSkeleton extends StatelessWidget {
+  const _HeroSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+      child: Container(
+        height: 172,
+        decoration: BoxDecoration(
+          color: AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+      ),
+    );
+  }
+}
+
 class _HeroSlide extends StatelessWidget {
   const _HeroSlide({required this.banner});
 
@@ -485,15 +506,15 @@ class _HeroSlide extends StatelessWidget {
   Widget build(BuildContext context) {
     final link = banner.deepLink;
     if ((banner.imageUrl ?? '').isEmpty) {
-      return _HeroBannerFallback(banner: banner);
+      return _TextHero(banner: banner);
     }
     final image = Image.network(
       banner.imageUrl!,
       fit: BoxFit.cover,
       // A banner that 404s must not leave a hole where Home's hero should be.
-      errorBuilder: (_, _, _) => const _HeroBannerFallback(bare: true),
+      errorBuilder: (_, _, _) => const _TextHero(bare: true),
       loadingBuilder: (context, child, progress) =>
-          progress == null ? child : const _HeroBannerFallback(bare: true),
+          progress == null ? child : const _TextHero(bare: true),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
@@ -574,20 +595,20 @@ class _HeroCarouselState extends State<_HeroCarousel> {
   }
 }
 
-/// The built-in hero artwork.
+/// A published banner that carries no image, drawn as words over the app's
+/// own artwork: tag, title, subtitle and CTA. The store can run a campaign
+/// this way without producing an image.
 ///
-/// With a [banner] it draws that banner's words — this is how an image-less
-/// banner from the admin panel, including the evergreen default, is rendered.
-/// Without one it falls back to its own copy, which is what Home shows while
-/// the banners request is still in flight or the device is offline.
-class _HeroBannerFallback extends StatelessWidget {
-  const _HeroBannerFallback({this.bare = false, this.banner});
+/// This never renders by itself — it always belongs to a banner the admin
+/// panel published, so switching that banner off removes it from Home.
+class _TextHero extends StatelessWidget {
+  const _TextHero({this.bare = false, this.banner});
 
-  /// `true` when it is standing in behind a banner that is still loading or
+  /// `true` when it is standing in for an image that is still loading or
   /// failed, where the outer widget has already applied the padding and radius.
   final bool bare;
 
-  /// The published banner whose words to show, if any.
+  /// The published banner whose words to show.
   final HomeBanner? banner;
 
   @override
