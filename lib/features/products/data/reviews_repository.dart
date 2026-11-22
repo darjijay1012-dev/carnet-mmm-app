@@ -37,7 +37,7 @@ class ReviewItem {
         photos: (j['photos'] as List?)?.map((e) => e.toString()).toList() ?? const [],
         verifiedBuyer: (j['verifiedPurchase'] ?? j['verifiedBuyer']) == true,
         createdAt: j['createdAt'] != null
-            ? DateTime.tryParse(j['createdAt'].toString())
+            ? DateTime.tryParse(j['createdAt'].toString())?.toLocal()
             : null,
       );
 }

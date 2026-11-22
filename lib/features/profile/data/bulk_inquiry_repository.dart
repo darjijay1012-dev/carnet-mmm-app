@@ -57,7 +57,7 @@ class BulkInquiry {
         status: j['status']?.toString() ?? 'pending',
         productsNeeded: j['productsNeeded']?.toString() ?? '',
         createdAt: j['createdAt'] != null
-            ? DateTime.tryParse(j['createdAt'].toString())
+            ? DateTime.tryParse(j['createdAt'].toString())?.toLocal()
             : null,
       );
 }

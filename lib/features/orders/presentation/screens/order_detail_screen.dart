@@ -176,7 +176,11 @@ class _Body extends StatelessWidget {
                         color: AppColors.textOnPrimary,
                       ),
                     ),
-                    if (order.expectedDelivery != null) ...[
+                    // An expected date is meaningless once the order is
+                    // delivered, cancelled or being returned.
+                    if (order.expectedDelivery != null &&
+                        !const ['delivered', 'cancelled', 'returned']
+                            .contains(order.status)) ...[
                       const SizedBox(height: 4),
                       Text(
                         'Expected ${DateFormat('EEEE, d MMM').format(order.expectedDelivery!)}',

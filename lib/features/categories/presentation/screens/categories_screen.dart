@@ -186,7 +186,7 @@ class _CategoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '${category.productCount} products',
+                  '${category.productCount} ${category.productCount == 1 ? 'product' : 'products'}',
                   style: AppTextStyles.bodySm.copyWith(fontSize: 11),
                 ),
               ],

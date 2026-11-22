@@ -91,7 +91,8 @@ class _Body extends StatelessWidget {
   const _Body({required this.order});
 
   String _expectedLabel() {
-    if (order.expectedDelivery == null) return 'TBD';
+    // Set by the store from the admin panel; until then say so plainly.
+    if (order.expectedDelivery == null) return 'Shared once confirmed';
     return DateFormat('EEEE, d MMM').format(order.expectedDelivery!);
   }
 

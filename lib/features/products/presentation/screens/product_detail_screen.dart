@@ -170,6 +170,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: AppSpacing.sm),
+                        // A rating with no reviews behind it ("4.2 (0
+                        // ratings)") contradicted itself; say so instead.
+                        if (p.reviewCount == 0)
+                          Text(
+                            'No ratings yet',
+                            style: AppTextStyles.bodyMd.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textTertiary,
+                            ),
+                          )
+                        else
                         Row(
                           children: [
                             _Stars(rating: p.rating),
@@ -183,7 +194,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '(${p.reviewCount} ratings)',
+                              '(${p.reviewCount} ${p.reviewCount == 1 ? 'rating' : 'ratings'})',
                               style: AppTextStyles.bodyMd.copyWith(
                                 fontSize: 13,
                                 color: AppColors.textTertiary,
@@ -250,7 +261,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   variant: _variant == p.variants[vi]
                                       ? HhChipVariant.active
                                       : HhChipVariant.outline,
-                                  onTap: () => setState(() => _variant = p.variants[vi]),
+                                  // Reset qty: the new variant may have less stock.
+                                  onTap: () => setState(() {
+                                    _variant = p.variants[vi];
+                                    _qty = 1;
+                                  }),
                                 ),
                             ],
                           ),
@@ -265,7 +280,11 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             HhStepper(
                               key: const Key('product_detail_qty_stepper'),
                               value: _qty,
-                              onIncrement: () => setState(() => _qty++),
+                              // Capped at the selected variant's stock and the
+                              // API's 99 per line; it used to grow unbounded
+                              // and Buy Now then failed on the server.
+                              onIncrement: () => setState(() => _qty =
+                                  (_qty + 1).clamp(1, stock.clamp(1, 99))),
                               onDecrement: () =>
                                   setState(() => _qty = (_qty - 1).clamp(1, 99)),
                             ),
@@ -413,6 +432,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               variantLabel: sel?.name ??
                                   (_variant.isNotEmpty ? _variant : null),
                               unitPrice: sel?.salePrice,
+                              stock: sel?.stock,
                               initialQty: _qty,
                             ),
                           );

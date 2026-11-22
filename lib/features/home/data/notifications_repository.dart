@@ -41,7 +41,7 @@ class AppNotification {
     deepLink: j['deepLink']?.toString(),
     read: j['read'] as bool? ?? j['isRead'] as bool? ?? false,
     createdAt: j['createdAt'] != null
-        ? DateTime.tryParse(j['createdAt'].toString())
+        ? DateTime.tryParse(j['createdAt'].toString())?.toLocal()
         : null,
   );
 

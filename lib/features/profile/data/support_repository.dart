@@ -101,7 +101,7 @@ class SupportTicketMessage {
         attachments:
             (j['attachments'] as List?)?.map((e) => e.toString()).toList() ??
                 const [],
-        createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? ''),
+        createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal(),
       );
 }
 
@@ -137,10 +137,10 @@ class SupportTicketSummary {
         category: j['category']?.toString() ?? 'other',
         orderId: j['orderId']?.toString(),
         status: TicketStatusX.parse(j['status']?.toString()),
-        lastMessageAt: DateTime.tryParse(j['lastMessageAt']?.toString() ?? ''),
-        createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? ''),
+        lastMessageAt: DateTime.tryParse(j['lastMessageAt']?.toString() ?? '')?.toLocal(),
+        createdAt: DateTime.tryParse(j['createdAt']?.toString() ?? '')?.toLocal(),
         lastAgentReplyAt:
-            DateTime.tryParse(j['lastAgentReplyAt']?.toString() ?? ''),
+            DateTime.tryParse(j['lastAgentReplyAt']?.toString() ?? '')?.toLocal(),
       );
 }
 

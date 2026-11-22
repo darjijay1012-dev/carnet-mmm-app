@@ -222,6 +222,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: _productRow(newArrivals, loadingCollections),
             ),
             const SliverToBoxAdapter(child: _BulkBanner()),
+            // Only while loading or when the collection has products: with
+            // nothing tagged, this used to end the feed on a bare
+            // "Special Offers" heading over empty space.
+            if (loadingCollections || specialOffers.isNotEmpty) ...[
             SliverToBoxAdapter(
               child: HhSectionHeader(
                 key: const Key('home_special_offers_view_all_btn'),
@@ -266,6 +270,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
             ),
+            ] else
+              const SliverToBoxAdapter(
+                child: SizedBox(height: AppSpacing.xxl),
+              ),
           ],
         ),
       ),
@@ -796,7 +804,7 @@ class _BulkBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Special pricing on orders over ₹2,000',
+                    'Special pricing for schools, colleges and offices',
                     style: AppTextStyles.bodySm.copyWith(
                       fontSize: 12,
                       color: AppColors.textOnPrimary.withOpacity(0.7),

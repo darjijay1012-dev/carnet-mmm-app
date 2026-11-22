@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/support_contact.dart';
@@ -58,12 +59,18 @@ Future<void> _openUrl(
   }
 }
 
-void _openLegalRow(BuildContext context, int index) {
+/// Installed version (was a hardcoded "v1.0.0" on every release).
+final Future<String> _appVersion = PackageInfo.fromPlatform()
+    .then((i) => 'v${i.version}', onError: (_) => '');
+
+void _openLegalRow(BuildContext context, int index) async {
   if (index == _legalRowTitles.length - 1) {
+    final version = await _appVersion;
+    if (!context.mounted) return;
     showLicensePage(
       context: context,
       applicationName: 'Carnet',
-      applicationVersion: 'v1.0.0',
+      applicationVersion: version,
     );
     return;
   }
@@ -148,12 +155,15 @@ class AboutScreen extends StatelessWidget {
                     color: AppColors.textOnPrimary.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(AppRadius.full),
                   ),
-                  child: Text(
-                    'v1.0.0',
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textOnPrimary,
-                      fontWeight: FontWeight.w500,
+                  child: FutureBuilder<String>(
+                    future: _appVersion,
+                    builder: (_, snap) => Text(
+                      snap.data ?? '',
+                      style: AppTextStyles.labelMd.copyWith(
+                        fontSize: 11,
+                        color: AppColors.textOnPrimary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
                 ),

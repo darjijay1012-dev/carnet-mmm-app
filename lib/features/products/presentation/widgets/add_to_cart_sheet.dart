@@ -20,6 +20,11 @@ class AddToCartSheet extends ConsumerStatefulWidget {
   final String? variantId;
   final String? variantLabel;
   final num? unitPrice;
+
+  /// Stock of the selected variant. The product's own stock is used only
+  /// when there is no variant; using it for a variant let the customer pick
+  /// more than the variant has and then fail on the server.
+  final int? stock;
   final int initialQty;
 
   const AddToCartSheet({
@@ -28,6 +33,7 @@ class AddToCartSheet extends ConsumerStatefulWidget {
     this.variantId,
     this.variantLabel,
     this.unitPrice,
+    this.stock,
     this.initialQty = 1,
   });
 
@@ -41,7 +47,9 @@ class _AddToCartSheetState extends ConsumerState<AddToCartSheet> {
 
   num get _unitPrice => widget.unitPrice ?? widget.product.salePrice;
 
-  int get _maxQty => widget.product.stock > 0 ? widget.product.stock : 1;
+  int get _stock => widget.stock ?? widget.product.stock;
+
+  int get _maxQty => _stock > 0 ? _stock : 1;
 
   Future<void> _add() async {
     if (_isAdding) return;
@@ -87,7 +95,7 @@ class _AddToCartSheetState extends ConsumerState<AddToCartSheet> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
-    final outOfStock = p.stock <= 0;
+    final outOfStock = _stock <= 0;
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -168,7 +176,7 @@ class _AddToCartSheetState extends ConsumerState<AddToCartSheet> {
                             fontSize: 14, fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
                     Text(
-                      outOfStock ? 'Out of stock' : '${p.stock} in stock',
+                      outOfStock ? 'Out of stock' : '$_stock in stock',
                       style: AppTextStyles.bodySm.copyWith(
                         fontSize: 11,
                         color: outOfStock ? AppColors.error : null,

@@ -186,7 +186,7 @@ class _ProductListingScreenState extends ConsumerState<ProductListingScreen> {
               child: Row(
                 children: [
                   Text(
-                    '${s.items.length}${s.hasMore ? '+' : ''} products',
+                    '${s.items.length}${s.hasMore ? '+' : ''} ${s.items.length == 1 && !s.hasMore ? 'product' : 'products'}',
                     style: AppTextStyles.labelLg.copyWith(fontSize: 13),
                   ),
                   const Spacer(),

@@ -140,16 +140,21 @@ class ProductCard extends StatelessWidget {
                                 const SizedBox(height: 4),
                                 Row(
                                   children: [
-                                    const Icon(Icons.star_rounded,
-                                        size: 12, color: AppColors.accent),
-                                    const SizedBox(width: 2),
-                                    Text(
-                                      product.rating.toStringAsFixed(1),
-                                      style: AppTextStyles.labelMd.copyWith(
-                                        fontSize: 10.5,
-                                        color: AppColors.textSecondary,
+                                    // Only a rating that reviews back up; a
+                                    // bare average with no reviews (seeded or
+                                    // imported data) reads as made up.
+                                    if (product.reviewCount > 0) ...[
+                                      const Icon(Icons.star_rounded,
+                                          size: 12, color: AppColors.accent),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        product.rating.toStringAsFixed(1),
+                                        style: AppTextStyles.labelMd.copyWith(
+                                          fontSize: 10.5,
+                                          color: AppColors.textSecondary,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                     const Spacer(),
                                     _AddSmallButton(
                                       onTap: _outOfStock ? null : onAddToCart,

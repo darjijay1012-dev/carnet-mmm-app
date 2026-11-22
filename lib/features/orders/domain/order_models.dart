@@ -38,10 +38,10 @@ class OrderListItem {
     statusLabel: j['statusLabel']?.toString() ?? '',
     paymentMethod: j['paymentMethod']?.toString() ?? '',
     placedAt: j['placedAt'] != null
-        ? DateTime.tryParse(j['placedAt'].toString())
+        ? DateTime.tryParse(j['placedAt'].toString())?.toLocal()
         : null,
     expectedDelivery: j['expectedDelivery'] != null
-        ? DateTime.tryParse(j['expectedDelivery'].toString())
+        ? DateTime.tryParse(j['expectedDelivery'].toString())?.toLocal()
         : null,
     active: j['active'] as bool? ?? false,
   );
@@ -110,7 +110,7 @@ class OrderTimelineStep {
       OrderTimelineStep(
         code: j['code']?.toString() ?? '',
         label: j['label']?.toString() ?? '',
-        at: j['at'] != null ? DateTime.tryParse(j['at'].toString()) : null,
+        at: j['at'] != null ? DateTime.tryParse(j['at'].toString())?.toLocal() : null,
         done: j['done'] as bool? ?? false,
         upcoming: j['upcoming'] as bool? ?? false,
       );
@@ -213,10 +213,10 @@ class OrderPayment {
     razorpayOrderId: j['razorpayOrderId']?.toString(),
     razorpayPaymentId: j['razorpayPaymentId']?.toString(),
     paidAt: j['paidAt'] != null
-        ? DateTime.tryParse(j['paidAt'].toString())
+        ? DateTime.tryParse(j['paidAt'].toString())?.toLocal()
         : null,
     refundedAt: j['refundedAt'] != null
-        ? DateTime.tryParse(j['refundedAt'].toString())
+        ? DateTime.tryParse(j['refundedAt'].toString())?.toLocal()
         : null,
   );
 }
@@ -353,16 +353,16 @@ class OrderDetail {
           )
         : null,
     placedAt: j['placedAt'] != null
-        ? DateTime.tryParse(j['placedAt'].toString())
+        ? DateTime.tryParse(j['placedAt'].toString())?.toLocal()
         : null,
     expectedDelivery: j['expectedDelivery'] != null
-        ? DateTime.tryParse(j['expectedDelivery'].toString())
+        ? DateTime.tryParse(j['expectedDelivery'].toString())?.toLocal()
         : null,
   );
 }
 
 DateTime? _date(dynamic v) =>
-    v != null ? DateTime.tryParse(v.toString()) : null;
+    v != null ? DateTime.tryParse(v.toString())?.toLocal() : null;
 
 /// The courier collecting a return. Its AWB is a new tracking number, not the
 /// one the order was delivered with.

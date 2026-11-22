@@ -1,3 +1,4 @@
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -410,9 +411,13 @@ class ProfileScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    Text(
-                      'Carnet v1.0.0',
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                    // Installed version (was a hardcoded "v1.0.0").
+                    FutureBuilder<PackageInfo>(
+                      future: PackageInfo.fromPlatform(),
+                      builder: (_, snap) => Text(
+                        snap.hasData ? 'Carnet v${snap.data!.version}' : 'Carnet',
+                        style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                      ),
                     ),
                   ],
                 ),

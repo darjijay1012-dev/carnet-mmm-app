@@ -83,7 +83,11 @@ class _Body extends StatelessWidget {
 
   String _arrivalLabel() {
     if (order.status == 'delivered') return 'Delivered';
-    if (order.expectedDelivery == null) return order.statusLabel;
+    if (order.expectedDelivery == null ||
+        order.status == 'cancelled' ||
+        order.status == 'returned') {
+      return order.statusLabel;
+    }
     return DateFormat('EEEE, d MMM').format(order.expectedDelivery!);
   }
 

@@ -542,39 +542,9 @@ class _PriceCard extends StatelessWidget {
               ),
             ],
           ),
-          if (summary.estimatedDelivery != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 10,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.successSurface,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.local_shipping_outlined,
-                    size: 14,
-                    color: AppColors.success,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'Estimated delivery: ${summary.estimatedDelivery}',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 11.5,
-                        color: AppColors.success,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+          // No "Estimated delivery" here: the backend sent a fixed
+          // "Tomorrow by 8 PM" for every cart. The store sets each order's
+          // delivery date from the admin panel; it shows on the order.
         ],
       ),
     );

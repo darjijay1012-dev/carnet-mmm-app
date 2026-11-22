@@ -3,6 +3,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/app_assets.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -37,8 +38,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _FlatlayIllustration(),
     ),
     _OnboardPage(
-      'Fast Delivery Across Godhra & Panchmahal',
-      'Order by evening and get your stationery at your door — same-day delivery available within Godhra city.',
+      'Delivery Across Godhra & Panchmahal',
+      'Order from home and get your stationery delivered to your door. We share the delivery date for each order once it is confirmed.',
       _DeliveryIllustration(),
     ),
     _OnboardPage(
@@ -333,6 +334,7 @@ class _FlatlayIllustration extends StatelessWidget {
                   child: _IlloTile(
                     label: 'NOTEBOOK FLATLAY',
                     variant: HhPlaceholderVariant.cream,
+                    assetPath: AppAssets.backToSchool,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -340,6 +342,7 @@ class _FlatlayIllustration extends StatelessWidget {
                   child: _IlloTile(
                     label: 'PEN SET',
                     variant: HhPlaceholderVariant.navy,
+                    assetPath: AppAssets.ballPen,
                   ),
                 ),
               ],
@@ -349,14 +352,14 @@ class _FlatlayIllustration extends StatelessWidget {
           Expanded(
             child: Row(
               children: [
+                // These tiles used to show caption text ("RULER", "PEN SET",
+                // …) on pattern placeholders; they now use the real photos
+                // bundled in assets/images.
                 Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.accent,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    alignment: Alignment.center,
-                    child: _MonoLabel('RULER'),
+                  child: _IlloTile(
+                    label: 'SKETCH PENS',
+                    variant: HhPlaceholderVariant.defaultPattern,
+                    assetPath: AppAssets.sketchPens,
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),
@@ -365,6 +368,7 @@ class _FlatlayIllustration extends StatelessWidget {
                   child: _IlloTile(
                     label: 'GEOMETRY + WATERCOLOUR',
                     variant: HhPlaceholderVariant.defaultPattern,
+                    assetPath: AppAssets.geometryBox,
                   ),
                 ),
               ],
@@ -379,43 +383,25 @@ class _FlatlayIllustration extends StatelessWidget {
 class _IlloTile extends StatelessWidget {
   final String label;
   final HhPlaceholderVariant variant;
-  const _IlloTile({required this.label, required this.variant});
+  final String? assetPath;
+  const _IlloTile({
+    required this.label,
+    required this.variant,
+    this.assetPath,
+  });
 
   @override
   Widget build(BuildContext context) {
     return HhProductPlaceholder(
       label: label,
       variant: variant,
+      assetPath: assetPath,
       borderRadius: BorderRadius.circular(AppRadius.md),
       labelFontSize: 9,
     );
   }
 }
 
-class _MonoLabel extends StatelessWidget {
-  final String text;
-  const _MonoLabel(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.95),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        text,
-        style: AppTextStyles.mono.copyWith(
-          fontSize: 9,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
-          letterSpacing: -0.2,
-        ),
-      ),
-    );
-  }
-}
 
 class _DeliveryIllustration extends StatelessWidget {
   const _DeliveryIllustration();

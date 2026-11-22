@@ -147,9 +147,15 @@ class OrderDetailPollingNotifier
         // steps are done rather than the list length.
         final current = state.valueOrNull;
         int doneCount(OrderDetail o) => o.timeline.where((s) => s.done).length;
+        // Also the return: approving / refunding it changes none of the
+        // fields above, so an open screen kept saying "reviewing your
+        // request" until it was reopened.
         if (current == null ||
             current.status != data.status ||
             current.awb != data.awb ||
+            current.expectedDelivery != data.expectedDelivery ||
+            current.returnRequest?.status != data.returnRequest?.status ||
+            current.returnRequest?.pickup?.awb != data.returnRequest?.pickup?.awb ||
             doneCount(current) != doneCount(data)) {
           state = AsyncData(data);
         }

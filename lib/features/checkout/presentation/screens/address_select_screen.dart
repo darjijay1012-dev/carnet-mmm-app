@@ -283,37 +283,9 @@ class _AddressTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const Spacer(),
-                    if (a.estimatedDelivery != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm + 2,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.successSurface,
-                          borderRadius: BorderRadius.circular(AppRadius.full),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.local_shipping_outlined,
-                              size: 10,
-                              color: AppColors.success,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              a.estimatedDelivery!,
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 10,
-                                color: AppColors.success,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                    // No per-address "Delivers Tomorrow" chip: it was the
+                    // same fixed text for every pincode. Delivery dates are
+                    // set per order by the store (admin panel).
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),

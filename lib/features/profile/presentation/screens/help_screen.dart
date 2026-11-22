@@ -31,18 +31,53 @@ class HelpScreen extends ConsumerStatefulWidget {
 }
 
 class _HelpScreenState extends ConsumerState<HelpScreen> {
+  // Five of these used to be questions with no answer that could not be
+  // opened, and the first promised a live agent location the app does not
+  // have. Answers describe what the app and store actually do.
   static const _faqs = [
     _Faq(
       'How can I track my order?',
-      a: "Go to My Orders, tap the order, and tap \"Track Live\" to see real-time delivery status with your delivery agent's location.",
+      a: 'Open My Orders and tap the order to see its status. Once it ships, '
+          'the courier and tracking (AWB) number appear there — tap Track Live '
+          "to open the courier's tracking page.",
       open: true,
     ),
-    _Faq('What is your return policy?'),
-    _Faq('How long does delivery take?'),
-    _Faq('Can I cancel an order after placing it?'),
-    _Faq('Do you offer bulk discounts?'),
-    _Faq('Which payment methods do you accept?'),
+    _Faq(
+      'What is your return policy?',
+      a: 'Most products can be returned within 7 days of delivery if unused '
+          'and in their original packaging. Open the order in My Orders and '
+          'tap Return Items. Approved refunds go back to your original '
+          'payment method.',
+    ),
+    _Faq(
+      'How long does delivery take?',
+      a: 'It depends on your location and the items. Once we confirm your '
+          'order, its expected delivery date is shown on the order in My '
+          'Orders, along with the courier and tracking number after it ships.',
+    ),
+    _Faq(
+      'Can I cancel an order after placing it?',
+      a: 'Yes, until it is dispatched. Open the order in My Orders and tap '
+          'Cancel Order. Online payments are refunded to your original '
+          'payment method.',
+    ),
+    _Faq(
+      'Do you offer bulk discounts?',
+      a: 'Yes, for schools, colleges and offices. Send a request from '
+          'Profile → Bulk Order Inquiry and we will call you back with a quote.',
+    ),
+    _Faq(
+      'Which payment methods do you accept?',
+      a: 'UPI, credit and debit cards, net banking and wallets through '
+          'Razorpay, and Cash on Delivery on eligible orders.',
+    ),
   ];
+
+  /// Which FAQ rows are expanded; starts from each row's [_Faq.open].
+  late final Set<int> _openFaqs = {
+    for (var i = 0; i < _faqs.length; i++)
+      if (_faqs[i].open) i,
+  };
 
   final _formKey = GlobalKey<FormState>();
   final _subject = TextEditingController();
@@ -201,7 +236,11 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
             child: Column(
               children: [
                 for (var i = 0; i < _faqs.length; i++) ...[
-                  Padding(
+                  InkWell(
+                    onTap: () => setState(() => _openFaqs.contains(i)
+                        ? _openFaqs.remove(i)
+                        : _openFaqs.add(i)),
+                    child: Padding(
                     key: Key('help_faq_${i}_row'),
                     padding: const EdgeInsets.all(AppSpacing.md + 2),
                     child: Column(
@@ -214,14 +253,14 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                                 _faqs[i].q,
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontSize: 13.5,
-                                  fontWeight: _faqs[i].open
+                                  fontWeight: _openFaqs.contains(i)
                                       ? FontWeight.w600
                                       : FontWeight.w500,
                                 ),
                               ),
                             ),
                             Icon(
-                              _faqs[i].open
+                              _openFaqs.contains(i)
                                   ? Icons.expand_more_rounded
                                   : Icons.chevron_right_rounded,
                               size: 16,
@@ -229,7 +268,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                             ),
                           ],
                         ),
-                        if (_faqs[i].open && _faqs[i].a != null) ...[
+                        if (_openFaqs.contains(i) && _faqs[i].a != null) ...[
                           const SizedBox(height: AppSpacing.sm),
                           Text(
                             _faqs[i].a!,
@@ -241,6 +280,7 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                         ],
                       ],
                     ),
+                  ),
                   ),
                   if (i < _faqs.length - 1)
                     const Divider(
