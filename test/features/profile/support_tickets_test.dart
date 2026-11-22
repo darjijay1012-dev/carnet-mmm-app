@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 
 import 'package:carnet/core/network/api_failure.dart';
+import 'package:carnet/features/auth/presentation/providers/auth_provider.dart';
 import 'package:carnet/features/profile/data/support_repository.dart';
 import 'package:carnet/features/profile/presentation/providers/support_provider.dart';
 
@@ -61,7 +62,11 @@ void main() {
   setUp(() {
     repo = FakeSupportRepository();
     container = ProviderContainer(
-      overrides: [supportRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        supportRepositoryProvider.overrideWithValue(repo),
+        // Tickets are per-account and only load for a signed-in user.
+        sessionUserIdProvider.overrideWithValue('user_1'),
+      ],
     );
     addTearDown(container.dispose);
   });

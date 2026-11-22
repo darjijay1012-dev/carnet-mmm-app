@@ -13,6 +13,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../data/orders_repository.dart';
 import '../../domain/order_models.dart';
 import '../providers/orders_provider.dart';
@@ -181,6 +182,8 @@ class _OrderCard extends ConsumerWidget {
         context,
       ).showSnackBar(SnackBar(content: Text(f.message))),
       (_) {
+        // The server cart changed; the kept-alive cart (and badge) must reload.
+        ref.invalidate(cartProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Items added back to cart')),
         );

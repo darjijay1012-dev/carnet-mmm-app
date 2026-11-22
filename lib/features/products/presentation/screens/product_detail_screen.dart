@@ -116,11 +116,22 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
 
   Widget _content(BuildContext context, ProductDetail detail) {
     final p = detail.card;
-    final outOfStock = p.stockState() == StockState.outOfStock;
     // Default the selected variant to the first available option once loaded.
     if (_variant.isEmpty && p.variants.isNotEmpty) {
       _variant = p.variants.first;
     }
+    // The cart prices and stock-checks the selected variant
+    // (cart.service.js: `variant?.salePrice ?? product.salePrice`), so show
+    // the same numbers here.
+    final sel = _selectedVariant(detail);
+    final price = sel?.salePrice ?? p.salePrice;
+    final stock = sel?.stock ?? p.stock;
+    final stockState = stock <= 0
+        ? StockState.outOfStock
+        : (stock <= 5 ? StockState.low : StockState.inStock);
+    final outOfStock = stockState == StockState.outOfStock;
+    final discountPercent =
+        p.mrp > price ? (((p.mrp - price) / p.mrp) * 100).round() : 0;
     return Stack(
       children: [
           CustomScrollView(
@@ -172,7 +183,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             ),
                             const SizedBox(width: 4),
                             Text(
-                              '(${p.reviewCount > 0 ? p.reviewCount : 124} ratings)',
+                              '(${p.reviewCount} ratings)',
                               style: AppTextStyles.bodyMd.copyWith(
                                 fontSize: 13,
                                 color: AppColors.textTertiary,
@@ -186,7 +197,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           textBaseline: TextBaseline.alphabetic,
                           children: [
                             Text(
-                              CurrencyFormatter.format(p.salePrice),
+                              CurrencyFormatter.format(price),
                               style: AppTextStyles.priceXl,
                             ),
                             const SizedBox(width: AppSpacing.sm),
@@ -196,7 +207,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   .copyWith(fontSize: 14),
                             ),
                             const SizedBox(width: AppSpacing.sm),
-                            if (p.mrp > p.salePrice)
+                            if (discountPercent > 0)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
@@ -206,7 +217,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                       BorderRadius.circular(AppRadius.xs),
                                 ),
                                 child: Text(
-                                  '${p.discountPercent}% OFF',
+                                  '$discountPercent% OFF',
                                   style: AppTextStyles.labelMd.copyWith(
                                     fontSize: 11,
                                     color: AppColors.success,
@@ -217,7 +228,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                           ],
                         ),
                         const SizedBox(height: AppSpacing.sm),
-                        _StockBadge(state: p.stockState(), stock: p.stock),
+                        _StockBadge(state: stockState, stock: stock),
                         const Padding(
                           padding: EdgeInsets.symmetric(
                               vertical: AppSpacing.xl),
@@ -260,7 +271,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             ),
                           ],
                         ),
-                        if (p.stock < 20) ...[
+                        if (stock > 0 && stock < 20) ...[
                           const SizedBox(height: AppSpacing.md),
                           Row(
                             children: [
@@ -268,7 +279,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   size: 14, color: AppColors.warning),
                               const SizedBox(width: 6),
                               Text(
-                                'Only ${p.stock} left in stock',
+                                'Only $stock left in stock',
                                 style: AppTextStyles.labelMd.copyWith(
                                   fontSize: 12,
                                   color: AppColors.warning,

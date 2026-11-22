@@ -1,12 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/support_repository.dart';
 
 /// The customer's own tickets, newest activity first.
 class SupportTicketsNotifier extends AsyncNotifier<List<SupportTicketSummary>> {
   @override
-  Future<List<SupportTicketSummary>> build() => _load();
+  Future<List<SupportTicketSummary>> build() {
+    // Per-account data: rebuilt on sign-out / account switch so the next
+    // account never sees the previous one's tickets or unread badge.
+    if (ref.watch(sessionUserIdProvider) == null) return Future.value(const []);
+    return _load();
+  }
 
   Future<List<SupportTicketSummary>> _load() async {
     final res = await ref.read(supportRepositoryProvider).listTickets();

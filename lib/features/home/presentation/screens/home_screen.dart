@@ -27,6 +27,7 @@ import '../../../categories/presentation/screens/categories_screen.dart'
     show categoryIcon, categoryTint, openCategory;
 import '../../../products/domain/product_models.dart';
 import '../../../products/presentation/providers/products_providers.dart';
+import '../../../profile/presentation/providers/wishlist_provider.dart';
 import '../../domain/home_banner.dart';
 import '../providers/home_providers.dart';
 
@@ -38,13 +39,37 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
-  final Set<String> _wishlist = <String>{};
+  /// Last known server wishlist ids (kept while the list reloads).
+  Set<String> _serverWishIds = <String>{};
+
+  /// Optimistic state for hearts tapped but not yet confirmed by the server.
+  final Map<String, bool> _wishOverride = <String, bool>{};
   bool _authIntentHandled = false;
 
-  void _toggle(String id) {
-    setState(() {
-      _wishlist.contains(id) ? _wishlist.remove(id) : _wishlist.add(id);
-    });
+  bool _isWished(String id) => _wishOverride[id] ?? _serverWishIds.contains(id);
+
+  /// Hearts used to toggle a local set only, so nothing reached the Wishlist.
+  Future<void> _toggle(String id) async {
+    if (_wishOverride.containsKey(id)) return; // request already in flight
+    if (!ref.read(authProvider).isAuthenticated) {
+      final ok = await AuthInterceptSheet.show(
+        context,
+        heading: 'Sign in to save items',
+      );
+      if (!ok || !mounted) return;
+    }
+    final wished = _isWished(id);
+    setState(() => _wishOverride[id] = !wished);
+    final notifier = ref.read(wishlistProvider.notifier);
+    final res = wished ? await notifier.remove(id) : await notifier.add(id);
+    if (!mounted) return;
+    setState(() => _wishOverride.remove(id));
+    res.fold(
+      (f) => ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(f.message))),
+      (_) {},
+    );
   }
 
   Future<void> _onAdd(Product p) async {
@@ -91,6 +116,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         context,
         heading: 'Sign in to continue',
       );
+      // The query is stripped by now, so this cannot re-open the sheet; it
+      // lets the next guest tap on a protected tab (which redirects back to
+      // this same Home state) show it again instead of doing nothing.
+      _authIntentHandled = false;
       if (!ok || !mounted) return;
       context.push(Uri.decodeQueryComponent(intent));
     });
@@ -99,6 +128,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     _maybeHandleAuthIntent();
+    final wished = ref.watch(wishlistProvider).valueOrNull;
+    if (wished != null) _serverWishIds = {for (final p in wished) p.id};
     final cartCount = ref.watch(cartItemCountProvider);
     final isAuthed = ref.watch(authProvider).isAuthenticated;
     final collections = ref.watch(homeCollectionsProvider);
@@ -222,7 +253,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     return ProductCard(
                       key: ValueKey('home_productCard_${p.id}'),
                       product: p,
-                      isWishlisted: _wishlist.contains(p.id),
+                      isWishlisted: _isWished(p.id),
                       onToggleWishlist: () => _toggle(p.id),
                       onAddToCart: () => _onAdd(p),
                       onTap: () =>
@@ -290,7 +321,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             child: ProductCard(
               key: ValueKey('home_productCard_${p.id}'),
               product: p,
-              isWishlisted: _wishlist.contains(p.id),
+              isWishlisted: _isWished(p.id),
               onToggleWishlist: () => _toggle(p.id),
               onAddToCart: () => _onAdd(p),
               onTap: () => context.push('${AppRoutes.product}/${p.id}'),

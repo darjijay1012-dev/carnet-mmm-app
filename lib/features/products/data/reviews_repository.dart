@@ -31,10 +31,11 @@ class ReviewItem {
         id: (j['id'] ?? j['_id']).toString(),
         rating: (j['rating'] as num?)?.toInt() ?? 0,
         title: j['title']?.toString(),
-        body: j['body']?.toString(),
+        // The backend's review list sends `text` / `verifiedPurchase`.
+        body: (j['text'] ?? j['body'])?.toString(),
         authorName: j['authorName']?.toString() ?? j['userName']?.toString() ?? 'Anonymous',
         photos: (j['photos'] as List?)?.map((e) => e.toString()).toList() ?? const [],
-        verifiedBuyer: j['verifiedBuyer'] as bool? ?? false,
+        verifiedBuyer: (j['verifiedPurchase'] ?? j['verifiedBuyer']) == true,
         createdAt: j['createdAt'] != null
             ? DateTime.tryParse(j['createdAt'].toString())
             : null,
@@ -66,13 +67,25 @@ class ReviewsPage {
       final key = int.tryParse(k);
       if (key != null) m[key] = (v as num).toInt();
     });
+    final items = (j['data'] as List?)
+            ?.map((e) => ReviewItem.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        const <ReviewItem>[];
+    // The backend list response has no `summary`; derive it from the loaded
+    // reviews rather than showing "0.0 · 0 reviews" above real reviews.
+    if (summary.isEmpty && items.isNotEmpty) {
+      for (final r in items) {
+        if (r.rating >= 1 && r.rating <= 5) m[r.rating] = (m[r.rating] ?? 0) + 1;
+      }
+    }
+    final rated = items.where((r) => r.rating > 0).toList();
     return ReviewsPage(
-      items: (j['data'] as List?)
-              ?.map((e) => ReviewItem.fromJson(e as Map<String, dynamic>))
-              .toList() ??
-          const [],
-      total: (summary['total'] as num?)?.toInt() ?? 0,
-      averageRating: (summary['average'] as num?)?.toDouble() ?? 0.0,
+      items: items,
+      total: (summary['total'] as num?)?.toInt() ?? items.length,
+      averageRating: (summary['average'] as num?)?.toDouble() ??
+          (rated.isEmpty
+              ? 0.0
+              : rated.fold<int>(0, (s, r) => s + r.rating) / rated.length),
       ratingBreakdown: m,
       cursor: (j['page'] as Map?)?['cursor']?.toString(),
       hasMore: (j['page'] as Map?)?['hasMore'] as bool? ?? false,

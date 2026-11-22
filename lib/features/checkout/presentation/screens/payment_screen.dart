@@ -303,6 +303,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       reason: 'Customer cancelled payment',
     );
     if (!mounted) return;
+    final cancelFailure = res.fold((f) => f, (_) => null);
+    if (cancelFailure != null) {
+      // The order is still awaiting payment on the server. Keep it here so
+      // Retry / Cancel stay available, rather than claiming it was cancelled.
+      setState(() {
+        _placing = false;
+        _errorMessage =
+            "Couldn't cancel the order: ${cancelFailure.message} Please try again.";
+      });
+      return;
+    }
     // Handled here, so dispose() must not cancel again.
     _pendingOrderId = null;
     _pendingCheckout = null;

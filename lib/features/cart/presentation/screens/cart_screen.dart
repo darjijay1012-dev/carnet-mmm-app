@@ -131,13 +131,17 @@ class _CartBody extends ConsumerWidget {
     res.fold((f) => _toast(context, f.message), (_) {});
   }
 
-  Future<void> _onRemove(
+  /// Returns true when the line was removed.
+  Future<bool> _onRemove(
     WidgetRef ref,
     BuildContext context,
     String itemId,
   ) async {
     final res = await ref.read(cartProvider.notifier).remove(itemId);
-    res.fold((f) => _toast(context, f.message), (_) {});
+    return res.fold((f) {
+      if (context.mounted) _toast(context, f.message);
+      return false;
+    }, (_) => true);
   }
 
   Future<void> _removeCoupon(WidgetRef ref, BuildContext context) async {
@@ -237,7 +241,7 @@ class _CartTile extends StatelessWidget {
   final int index;
   final VoidCallback onInc;
   final VoidCallback onDec;
-  final VoidCallback onRemove;
+  final Future<bool> Function() onRemove;
   const _CartTile({
     super.key,
     required this.item,
@@ -261,7 +265,9 @@ class _CartTile extends StatelessWidget {
         ),
         child: const Icon(Icons.delete_outline_rounded, color: AppColors.error),
       ),
-      onDismissed: (_) => onRemove(),
+      // Remove on the server first; if that fails the line slides back
+      // instead of vanishing while still being charged.
+      confirmDismiss: (_) => onRemove(),
       child: HhCard(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Row(

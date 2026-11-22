@@ -48,14 +48,25 @@ class OrdersListNotifier extends AsyncNotifier<OrderPage> {
     return res.fold((f) => throw f, (d) => d);
   }
 
+  bool _loadingMore = false;
+
   Future<void> loadMore() async {
+    // The loader row calls this on every rebuild; one request at a time.
+    if (_loadingMore) return;
     final current = state.valueOrNull;
     if (current == null || !current.hasMore) return;
     final filter = ref.read(ordersFilterProvider);
+    _loadingMore = true;
     final res = await _repo.list(
       status: filter.apiValue,
       cursor: current.cursor,
     );
+    _loadingMore = false;
+    // Discard the page if the tab changed or the list reloaded meanwhile.
+    if (ref.read(ordersFilterProvider) != filter ||
+        !identical(state.valueOrNull, current)) {
+      return;
+    }
     res.fold(
       (_) {},
       (page) => state = AsyncData(

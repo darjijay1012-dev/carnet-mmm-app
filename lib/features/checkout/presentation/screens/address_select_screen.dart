@@ -18,10 +18,16 @@ import '../../../profile/domain/address_models.dart';
 import '../../../profile/presentation/providers/address_provider.dart';
 import '../providers/checkout_provider.dart';
 
+/// True while the quote request is in flight. The first request after the
+/// server sleeps can take up to a minute; without this, repeat taps each push
+/// another Payment screen.
+final _quotingProvider = StateProvider.autoDispose<bool>((_) => false);
+
 class AddressSelectScreen extends ConsumerWidget {
   const AddressSelectScreen({super.key});
 
   Future<void> _continue(BuildContext context, WidgetRef ref) async {
+    if (ref.read(_quotingProvider)) return;
     final addr = ref.read(checkoutProvider).address;
     if (addr == null) {
       ScaffoldMessenger.of(
@@ -30,6 +36,7 @@ class AddressSelectScreen extends ConsumerWidget {
       return;
     }
     // Fetch a fresh quote against the selected address.
+    ref.read(_quotingProvider.notifier).state = true;
     final quoteRes = await ref
         .read(ordersRepositoryProvider)
         .quote(
@@ -37,6 +44,7 @@ class AddressSelectScreen extends ConsumerWidget {
           couponCode: ref.read(checkoutProvider).couponCode,
         );
     if (!context.mounted) return;
+    ref.read(_quotingProvider.notifier).state = false;
     quoteRes.fold(
       (f) => ScaffoldMessenger.of(
         context,
@@ -86,6 +94,7 @@ class AddressSelectScreen extends ConsumerWidget {
           child: AppButton(
             key: const Key('address_select_deliver_btn'),
             label: 'Deliver to Selected Address',
+            isLoading: ref.watch(_quotingProvider),
             onTap: selected == null ? null : () => _continue(context, ref),
           ),
         ),

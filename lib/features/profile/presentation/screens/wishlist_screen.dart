@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../cart/presentation/providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
 
 class WishlistScreen extends ConsumerWidget {
@@ -23,6 +24,8 @@ class WishlistScreen extends ConsumerWidget {
       (f) => ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(f.message))),
       (_) {
+        // The server cart changed; the kept-alive cart (and badge) must reload.
+        ref.invalidate(cartProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Wishlist moved to cart')),
         );

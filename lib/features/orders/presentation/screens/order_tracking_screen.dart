@@ -69,9 +69,7 @@ class OrderTrackingScreen extends ConsumerWidget {
       ),
       body: AsyncStateView<OrderDetail>(
         value: orderAsync,
-        onRetry: () => ref
-            .read(orderDetailPollingProvider(orderId).notifier)
-            .build(orderId),
+        onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
         data: (o) => _Body(order: o, toStep: _toStep),
       ),
     );

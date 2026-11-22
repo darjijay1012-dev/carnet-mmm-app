@@ -23,6 +23,10 @@ class DioClient {
 
   late final Dio dio;
 
+  /// The in-flight token refresh, shared by every request that hits a 401
+  /// while it runs.
+  Future<String?>? _refreshing;
+
   DioClient({
     required TokenStorage tokenStorage,
     this.onSessionExpired,
@@ -104,7 +108,25 @@ class DioClient {
     final alreadyRetried = error.requestOptions.extra['__retried'] == true;
 
     if (status == 401 && !isAuthCall && !alreadyRetried) {
-      final newToken = await _tryRefresh();
+      // Several requests can expire together (e.g. opening Profile after the
+      // 15-min access token lapsed). The backend rotates refresh tokens and
+      // rejects a second use of the same one, so concurrent 401s must share a
+      // single refresh — otherwise the loser clears the session the winner
+      // just renewed and the user is signed out.
+      final sentToken = error.requestOptions.headers['Authorization'];
+      var newToken = await (_refreshing ??= _tryRefresh().whenComplete(
+        () => _refreshing = null,
+      ));
+      if (newToken == null) {
+        // This request may have expired just after another one already
+        // finished refreshing; if the stored token has changed, use it.
+        final stored = await _tokenStorage.readAccessToken();
+        if (stored != null &&
+            stored.isNotEmpty &&
+            'Bearer $stored' != sentToken) {
+          newToken = stored;
+        }
+      }
       if (newToken != null) {
         final req = error.requestOptions;
         req.headers['Authorization'] = 'Bearer $newToken';

@@ -50,7 +50,9 @@ class OrderDetailScreen extends ConsumerWidget {
             ).showSnackBar(SnackBar(content: Text(f.message))),
             (_) {
               Navigator.of(ctx).pop();
-              ref.read(orderDetailPollingProvider(o.id).notifier).build(o.id);
+              // Reload this order (hides Cancel) and the kept-alive list.
+              ref.invalidate(orderDetailPollingProvider(o.id));
+              ref.invalidate(ordersListProvider);
               ScaffoldMessenger.of(
                 context,
               ).showSnackBar(const SnackBar(content: Text('Order cancelled')));
@@ -108,9 +110,7 @@ class OrderDetailScreen extends ConsumerWidget {
       ),
       body: AsyncStateView<OrderDetail>(
         value: orderAsync,
-        onRetry: () => ref
-            .read(orderDetailPollingProvider(orderId).notifier)
-            .build(orderId),
+        onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
         data: (o) => _Body(
           order: o,
           onCancel: () => _showCancel(context, ref, o),

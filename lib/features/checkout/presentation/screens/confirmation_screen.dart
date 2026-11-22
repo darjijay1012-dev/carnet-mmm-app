@@ -74,9 +74,8 @@ class _ConfirmationScreenState extends ConsumerState<ConfirmationScreen> {
           SafeArea(
             child: AsyncStateView<OrderDetail>(
               value: orderAsync,
-              onRetry: () => ref
-                  .read(orderDetailPollingProvider(widget.orderId).notifier)
-                  .build(widget.orderId),
+              onRetry: () =>
+                  ref.invalidate(orderDetailPollingProvider(widget.orderId)),
               data: (order) => _Body(order: order),
             ),
           ),

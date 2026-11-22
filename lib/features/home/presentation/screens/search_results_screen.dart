@@ -146,20 +146,9 @@ class SearchResultsScreen extends ConsumerWidget {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 children: [
-                  const HhChip(
-                    key: Key('search_results_filter_0_chip'),
-                    label: 'School Stationery',
-                    variant: HhChipVariant.active,
-                    trailing: Text('×', style: TextStyle(color: Colors.white)),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  const HhChip(
-                    key: Key('search_results_filter_1_chip'),
-                    label: '₹0–₹500',
-                    variant: HhChipVariant.active,
-                    trailing: Text('×', style: TextStyle(color: Colors.white)),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
+                  // Two hardcoded "active" filter chips (School Stationery,
+                  // ₹0–₹500) used to sit here on every search although no
+                  // filter was applied; removed so results aren't misdescribed.
                   const HhChip(
                     key: Key('search_results_more_filters_chip'),
                     label: 'More Filters',
@@ -200,7 +189,17 @@ class SearchResultsScreen extends ConsumerWidget {
                         BorderRadius.all(Radius.circular(AppRadius.lg)),
                   ),
                 ),
-                data: (s) => GridView.builder(
+                // Results used to stop at the first page. Fetch the next one
+                // as the user scrolls near the end, like the product listing
+                // (loadMore is re-entrancy guarded by `loadingMore`).
+                data: (s) => NotificationListener<ScrollNotification>(
+                  onNotification: (n) {
+                    if (s.hasMore && n.metrics.extentAfter < 600) {
+                      ref.read(provider.notifier).loadMore();
+                    }
+                    return false;
+                  },
+                  child: GridView.builder(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.lg,
                     AppSpacing.sm,
@@ -222,6 +221,7 @@ class SearchResultsScreen extends ConsumerWidget {
                       onTap: () => context.push('${AppRoutes.product}/${p.id}'),
                     );
                   },
+                  ),
                 ),
               ),
             ),

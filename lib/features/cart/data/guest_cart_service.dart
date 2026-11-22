@@ -227,7 +227,9 @@ class GuestCartService {
         (i) => {
           'productId': i.productId,
           if (i.variantId != null) 'variantId': i.variantId,
-          'qty': i.qty,
+          // The merge endpoint rejects the whole request if any line is over
+          // 99 (cart.validation.js), which would strand every guest item.
+          'qty': i.qty.clamp(1, 99),
         },
       )
       .toList(growable: false);
