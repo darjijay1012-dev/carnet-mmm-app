@@ -6,7 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/constants/app_strings.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/utils/app_version.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
@@ -27,6 +30,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   /// a silent splash reads as a hung app.
   bool _slowStart = false;
   Timer? _slowTimer;
+  String? _appVersion;
 
   @override
   void initState() {
@@ -53,6 +57,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           .read(appConfigProvider.future)
           .then<void>((_) {}, onError: (_) {}),
       Future<void>.delayed(const Duration(milliseconds: 2000)),
+      // Installed version, for the force-update check. Best-effort too.
+      PackageInfo.fromPlatform()
+          .then<void>((i) => _appVersion = i.version, onError: (_) {}),
     ];
     await Future.wait(futures);
     _slowTimer?.cancel();
@@ -64,6 +71,16 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     if (!mounted) return;
     final onboarded = ref.read(onboardingProvider).isCompleted;
     final cfg = ref.read(appConfigProvider).valueOrNull;
+    // Admin force update: only builds older than `minSupportedVersion` are
+    // blocked, so turning the flag on can never lock out the current build.
+    final version = _appVersion;
+    if (cfg != null &&
+        cfg.forceUpdate &&
+        version != null &&
+        isVersionBelow(version, cfg.minSupportedVersion)) {
+      context.go(AppRoutes.updateRequired);
+      return;
+    }
     if (cfg?.maintenance.active == true) {
       context.go(
           '${AppRoutes.error}?message=${Uri.encodeQueryComponent(cfg!.maintenance.message ?? 'Service is under maintenance')}');

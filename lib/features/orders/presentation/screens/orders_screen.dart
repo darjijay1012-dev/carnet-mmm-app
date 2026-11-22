@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:fpdart/fpdart.dart' show Either, Unit;
 import 'package:intl/intl.dart';
+
+import '../../../../core/network/api_failure.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -174,8 +177,20 @@ class _OrderCard extends ConsumerWidget {
     return AppColors.textSecondary;
   }
 
+  /// Orders with a reorder request in flight. A second tap used to add the
+  /// whole order to the cart again. Static so it survives card rebuilds, and
+  /// cleared in `finally` even if the card is gone by the time it answers.
+  static final Set<String> _reorderInFlight = <String>{};
+
   Future<void> _reorder(BuildContext context, WidgetRef ref) async {
-    final res = await ref.read(ordersRepositoryProvider).reorder(o.id);
+    if (!_reorderInFlight.add(o.id)) return;
+    final repo = ref.read(ordersRepositoryProvider);
+    final Either<Failure, Unit> res;
+    try {
+      res = await repo.reorder(o.id);
+    } finally {
+      _reorderInFlight.remove(o.id);
+    }
     if (!context.mounted) return;
     res.fold(
       (f) => ScaffoldMessenger.of(

@@ -45,6 +45,7 @@ import '../../features/profile/presentation/screens/wishlist_screen.dart';
 import '../../features/shell/presentation/main_shell.dart';
 import '../../features/utility/presentation/screens/no_internet_screen.dart';
 import '../../features/utility/presentation/screens/offers_screen.dart';
+import '../../features/utility/presentation/screens/update_required_screen.dart';
 import 'app_routes.dart';
 
 CustomTransitionPage<T> _fadeSlide<T>(Widget child, GoRouterState state) {
@@ -305,8 +306,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.processing,
-        pageBuilder: (_, __) =>
-            const NoTransitionPage(child: ProcessingScreen()),
+        pageBuilder: (_, s) => NoTransitionPage(
+          child: ProcessingScreen(orderId: s.uri.queryParameters['orderId']),
+        ),
       ),
       GoRoute(
         path: AppRoutes.confirmation,
@@ -402,6 +404,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.error,
         pageBuilder: (_, s) =>
             _fade(ErrorScreen(message: s.uri.queryParameters['message']), s),
+      ),
+      GoRoute(
+        path: AppRoutes.updateRequired,
+        pageBuilder: (_, s) => _fade(const UpdateRequiredScreen(), s),
       ),
     ],
   );

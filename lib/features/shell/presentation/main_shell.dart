@@ -73,7 +73,18 @@ class MainShell extends ConsumerWidget {
     final useRail = !Responsive.isMobile(context);
     final cartCount = ref.watch(cartItemCountProvider);
 
-    return Scaffold(
+    // Tabs switch with context.go(), which replaces the stack, so Android
+    // back on Categories/Cart/Orders/Profile used to close the app. Send it to
+    // Home instead; back on Home still exits. A tab that was pushed on top of
+    // another screen keeps normal back behaviour.
+    final interceptBack = currentIndex != 0 && !GoRouter.of(context).canPop();
+
+    return PopScope(
+      canPop: !interceptBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && interceptBack) context.go(AppRoutes.home);
+      },
+      child: Scaffold(
       backgroundColor: AppColors.background,
       body: useRail
           ? SafeArea(
@@ -96,6 +107,7 @@ class MainShell extends ConsumerWidget {
               cartCount: cartCount,
               onTap: (i) => context.go(_tabs[i].location),
             ),
+      ),
     );
   }
 }

@@ -202,7 +202,27 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
       return;
     }
     // Show processing screen with order id while Razorpay is open
-    context.push('${AppRoutes.processing}?orderId=$orderId');
+    _processingShown = true;
+    context
+        .push('${AppRoutes.processing}?orderId=$orderId')
+        .whenComplete(() {
+          _processingShown = false;
+          // Returned via "Back to payment" with no callback: re-enable
+          // Retry payment / cancel.
+          if (mounted && !_paid && !_verifying && _placing) {
+            setState(() => _placing = false);
+          }
+        });
+  }
+
+  /// True while the processing screen is on top of this one. The customer can
+  /// now leave it themselves ("Check order status"), so a late Razorpay
+  /// callback must not pop again — that would pop *this* screen, and its
+  /// dispose() cancels the pending order.
+  bool _processingShown = false;
+
+  void _popProcessing() {
+    if (_processingShown && context.canPop()) context.pop();
   }
 
   Future<void> _onRzpSuccess(
@@ -237,7 +257,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             'We couldn\'t confirm this payment. If money was deducted, it will be '
             'confirmed or refunded automatically. Contact support if it isn\'t.';
       });
-      if (context.canPop()) context.pop();
+      _popProcessing();
       return;
     }
     // Any other failure (usually the network) is not fatal: the payment went
@@ -262,7 +282,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     });
     ref.read(checkoutProvider.notifier).setError(_errorMessage!);
     // Pop the processing screen and remain on payment screen for retry.
-    if (context.canPop()) context.pop();
+    _popProcessing();
   }
 
   /// Razorpay's failure `message` is often a raw JSON error body; turn it

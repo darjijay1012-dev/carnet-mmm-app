@@ -66,4 +66,5 @@ class AppRoutes {
   static const String offers = '/offers';
   static const String noInternet = '/no-internet';
   static const String error = '/error';
+  static const String updateRequired = '/update-required';
 }

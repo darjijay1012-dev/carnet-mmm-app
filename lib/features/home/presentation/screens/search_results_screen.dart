@@ -7,7 +7,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/product_card.dart';
 import '../../../categories/presentation/screens/sub_category_screen.dart';
 import '../../../products/presentation/providers/products_providers.dart';
@@ -119,42 +118,10 @@ class SearchResultsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Spacer(),
-                  Row(
-                    key: const Key('search_results_sort_btn'),
-                    children: [
-                      Text(
-                        'Sort: Relevance',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 13,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const Icon(
-                        Icons.expand_more_rounded,
-                        size: 14,
-                        color: AppColors.primary,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 38,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                children: [
-                  // Two hardcoded "active" filter chips (School Stationery,
-                  // ₹0–₹500) used to sit here on every search although no
-                  // filter was applied; removed so results aren't misdescribed.
-                  const HhChip(
-                    key: Key('search_results_more_filters_chip'),
-                    label: 'More Filters',
-                    variant: HhChipVariant.outline,
-                    leadingIcon: Icons.tune_rounded,
-                  ),
+                  // HIDDEN until implemented: a "Sort: Relevance" control sat
+                  // here with no tap handler, and below it a filter-chip row
+                  // whose only chip ("More Filters") did nothing. Restore both
+                  // once search sort/filter are wired to the API.
                 ],
               ),
             ),
