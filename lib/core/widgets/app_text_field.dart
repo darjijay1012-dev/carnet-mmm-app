@@ -54,7 +54,12 @@ class AppTextField extends StatelessWidget {
         TextFormField(
           controller: controller,
           validator: validator,
-          keyboardType: keyboardType,
+          // A multi-line field must use the multiline keyboard: Flutter asserts
+          // (red error screen) on TextInputAction.newline with a single-line
+          // keyboard — that crashed the Help & Support "Describe your issue" box.
+          keyboardType: !obscureText && maxLines > 1 && keyboardType == TextInputType.text
+              ? TextInputType.multiline
+              : keyboardType,
           obscureText: obscureText,
           maxLines: obscureText ? 1 : maxLines,
           readOnly: readOnly,

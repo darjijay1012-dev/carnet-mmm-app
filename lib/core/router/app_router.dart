@@ -7,13 +7,12 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/email_entry_screen.dart';
 import '../../features/auth/presentation/screens/email_otp_screen.dart';
-import '../../features/auth/presentation/screens/forgot_password_screen.dart';
-import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
 import '../../features/auth/presentation/screens/profile_setup_screen.dart';
-import '../../features/auth/presentation/screens/reset_password_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/splash_screen.dart';
+import '../../features/bulk_requests/presentation/screens/bulk_request_detail_screen.dart';
+import '../../features/bulk_requests/presentation/screens/bulk_requests_screen.dart';
 import '../../features/cart/presentation/screens/cart_screen.dart';
 import '../../features/cart/presentation/screens/coupon_screen.dart';
 import '../../features/categories/presentation/screens/categories_screen.dart';
@@ -96,6 +95,7 @@ const Set<String> _protectedPathPrefixes = {
   AppRoutes.editProfile,
   AppRoutes.addresses,
   AppRoutes.bulkOrder,
+  AppRoutes.bulkRequests,
   AppRoutes.addressSelect,
   AppRoutes.addAddress,
   AppRoutes.payment,
@@ -168,13 +168,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.onboarding,
         pageBuilder: (_, s) => _fade(const OnboardingScreen(), s),
       ),
+      // Sign-in is email-code only: /login and /login/code both open the
+      // code screen. `extra` can carry an email to pre-fill.
       GoRoute(
         path: AppRoutes.login,
-        pageBuilder: (_, s) => _fadeSlide(const LoginScreen(), s),
-      ),
-      // `extra` carries the email already typed on the login screen.
-      GoRoute(
-        path: AppRoutes.loginWithCode,
         pageBuilder: (_, s) => _fadeSlide(
           EmailEntryScreen(
             initialEmail: s.extra is String ? s.extra as String : null,
@@ -183,17 +180,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
-        path: AppRoutes.forgotPassword,
+        path: AppRoutes.loginWithCode,
         pageBuilder: (_, s) => _fadeSlide(
-          ForgotPasswordScreen(
+          EmailEntryScreen(
             initialEmail: s.extra is String ? s.extra as String : null,
           ),
           s,
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.resetPassword,
-        pageBuilder: (_, s) => _fadeSlide(const ResetPasswordScreen(), s),
       ),
       GoRoute(
         path: AppRoutes.signup,
@@ -389,6 +382,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.bulkOrder,
         pageBuilder: (_, s) => _fadeSlide(const BulkOrderScreen(), s),
+      ),
+      GoRoute(
+        path: AppRoutes.bulkRequests,
+        pageBuilder: (_, s) => _fadeSlide(const BulkRequestsScreen(), s),
+      ),
+      GoRoute(
+        // Deep-linked from bulk-request pushes (`/bulk-requests/<id>`).
+        path: '${AppRoutes.bulkRequestDetail}/:id',
+        pageBuilder: (_, s) => _fadeSlide(
+          BulkRequestDetailScreen(requestId: s.pathParameters['id'] ?? ''),
+          s,
+        ),
       ),
 
       // Utility

@@ -262,6 +262,7 @@ class _ReplyBar extends StatelessWidget {
                 minLines: 1,
                 maxLines: 4,
                 maxLength: 4000,
+                keyboardType: TextInputType.multiline,
                 textInputAction: TextInputAction.newline,
                 decoration: const InputDecoration(
                   hintText: 'Write a reply…',

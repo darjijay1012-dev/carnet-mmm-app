@@ -43,8 +43,13 @@ class RazorpayService {
       'amount': checkout.amount, // already in paise (from createRzpOrder)
       'currency': checkout.currency,
       'order_id': checkout.orderId,
-      'name': 'Carnet',
-      'description': description,
+      // Backend-supplied branding, with the old values as the fallback.
+      'name': (checkout.name?.isNotEmpty ?? false) ? checkout.name : 'Carnet',
+      'description': (checkout.description?.isNotEmpty ?? false)
+          ? checkout.description
+          : description,
+      if (checkout.image != null && checkout.image!.startsWith('https://'))
+        'image': checkout.image,
       if (checkout.prefillName != null ||
           checkout.prefillContact != null ||
           checkout.prefillEmail != null)

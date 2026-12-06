@@ -25,44 +25,6 @@ class OrderDetailScreen extends ConsumerWidget {
   final String orderId;
   const OrderDetailScreen({super.key, required this.orderId});
 
-  static const _cancellableStatuses = {
-    'pending_payment',
-    'placed',
-    'confirmed',
-    'packed',
-  };
-
-  Future<void> _showCancel(BuildContext context, WidgetRef ref, OrderDetail o) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => CancelOrderModal(
-        order: o,
-        onConfirm: (reason, notes) async {
-          final res = await ref
-              .read(ordersRepositoryProvider)
-              .cancel(o.id, reason: reason, notes: notes);
-          if (!ctx.mounted) return;
-          res.fold(
-            (f) => ScaffoldMessenger.of(
-              ctx,
-            ).showSnackBar(SnackBar(content: Text(f.message))),
-            (_) {
-              Navigator.of(ctx).pop();
-              // Reload this order (hides Cancel) and the kept-alive list.
-              ref.invalidate(orderDetailPollingProvider(o.id));
-              ref.invalidate(ordersListProvider);
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Order cancelled')));
-            },
-          );
-        },
-      ),
-    );
-  }
-
   TimelineStep _toTimeline(OrderTimelineStep s) {
     final dateLabel = s.at != null
         ? DateFormat('d MMM, h:mm a').format(s.at!)
@@ -113,9 +75,9 @@ class OrderDetailScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
         data: (o) => _Body(
           order: o,
-          onCancel: () => _showCancel(context, ref, o),
+          onCancel: () => showCancelOrderSheet(context, ref, o),
           toTimeline: _toTimeline,
-          canCancel: _cancellableStatuses.contains(o.status),
+          canCancel: o.canCancel,
         ),
       ),
     );
@@ -230,7 +192,14 @@ class _Body extends StatelessWidget {
               ),
               if (ret != null) ...[
                 const SizedBox(height: AppSpacing.md),
-                _ReturnStatusCard(ret: ret),
+                _ReturnStatusCard(
+                  ret: ret,
+                  bankReference: order.refund?.bankReference,
+                ),
+              ] else if (order.refund != null) ...[
+                // Refund of a cancelled order (no return involved).
+                const SizedBox(height: AppSpacing.md),
+                _OrderRefundCard(refund: order.refund!),
               ],
               const SizedBox(height: AppSpacing.md),
               HhCard(
@@ -626,7 +595,10 @@ Future<void> _openUrl(BuildContext context, String url) async {
 
 class _ReturnStatusCard extends StatelessWidget {
   final OrderReturnSummary ret;
-  const _ReturnStatusCard({required this.ret});
+
+  /// Razorpay's bank reference (RRN/ARN) for the refund, once known.
+  final String? bankReference;
+  const _ReturnStatusCard({required this.ret, this.bankReference});
 
   static const _copy = {
     'requested':
@@ -636,7 +608,8 @@ class _ReturnStatusCard extends StatelessWidget {
     'item_received':
         'Your items reached us. We are checking them and will start your refund shortly.',
     'received': 'Refund initiated. It usually reaches you in 5–7 working days.',
-    'refunded': 'Refund completed.',
+    'refunded':
+        'Refund processed by Razorpay. It reaches your bank in 5–7 working days.',
   };
 
   String _body() {
@@ -647,7 +620,7 @@ class _ReturnStatusCard extends StatelessWidget {
     final refund = ret.refund;
     if (ret.status == 'refunded' && refund != null) {
       return refund.method == 'razorpay'
-          ? '${CurrencyFormatter.format(refund.amount)} refunded to your original payment method.'
+          ? '${CurrencyFormatter.format(refund.amount)} refund processed by Razorpay to your original payment method. It reaches your bank in 5–7 working days.'
           : '${CurrencyFormatter.format(refund.amount)} refunded to you by bank / UPI transfer.';
     }
     if (ret.status == 'received' && refund != null) {
@@ -718,6 +691,15 @@ class _ReturnStatusCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (bankReference != null &&
+                    bankReference!.isNotEmpty &&
+                    ret.status == 'refunded') ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Bank reference: $bankReference',
+                    style: AppTextStyles.mono.copyWith(fontSize: 11.5),
+                  ),
+                ],
                 if (showPickup) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -738,6 +720,82 @@ class _ReturnStatusCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Refund of a cancelled order. Same look as [_ReturnStatusCard]. Wording
+/// follows Razorpay's real state: "processed" means Razorpay has sent the
+/// money, which the bank then credits in 5–7 working days — never that it
+/// has already arrived.
+class _OrderRefundCard extends StatelessWidget {
+  final OrderRefundInfo refund;
+  const _OrderRefundCard({required this.refund});
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = CurrencyFormatter.format(refund.amount);
+    final manual = refund.method == 'manual';
+    final (String title, String body, Color color, IconData icon) =
+        switch (refund.status) {
+          'processed' => (
+            manual ? 'Refunded' : 'Refund processed',
+            manual
+                ? '$amount refunded to you by bank / UPI transfer.'
+                : '$amount refund processed by Razorpay to your original payment method. It reaches your bank in 5–7 working days.',
+            AppColors.success,
+            Icons.check_circle_outline_rounded,
+          ),
+          'failed' => (
+            'Refund delayed',
+            'Your $amount refund is delayed. Our team is on it.',
+            AppColors.error,
+            Icons.error_outline_rounded,
+          ),
+          _ => (
+            'Refund initiated',
+            '$amount refund initiated. Razorpay is processing it.',
+            AppColors.accent,
+            Icons.currency_rupee_rounded,
+          ),
+        };
+    final ref = refund.bankReference;
+    return HhCard(
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: color),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: AppTextStyles.titleMd.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  body,
+                  style: AppTextStyles.bodyMd.copyWith(fontSize: 12, height: 1.4),
+                ),
+                if (ref != null && ref.isNotEmpty && refund.status == 'processed') ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'Bank reference: $ref',
+                    style: AppTextStyles.mono.copyWith(fontSize: 11.5),
+                  ),
                 ],
               ],
             ),

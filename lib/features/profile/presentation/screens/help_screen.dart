@@ -63,8 +63,8 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
     ),
     _Faq(
       'Do you offer bulk discounts?',
-      a: 'Yes, for schools, colleges and offices. Send a request from '
-          'Profile → Bulk Order Inquiry and we will call you back with a quote.',
+      a: 'Yes. Send a request from Profile → Bulk order with the items and '
+          'quantities you need, and we will email you a quote and invoice.',
     ),
     _Faq(
       'Which payment methods do you accept?',
@@ -143,10 +143,13 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(failure)));
       return;
     }
-    _formKey.currentState?.reset();
+    // Clear first, then reset: clearing a controller counts as an edit, and
+    // with onUserInteraction validation the emptied fields would light up red.
+    // reset() afterwards forgets that interaction and drops the errors.
     _subject.clear();
     _orderId.clear();
     _description.clear();
+    _formKey.currentState?.reset();
     FocusScope.of(context).unfocus();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

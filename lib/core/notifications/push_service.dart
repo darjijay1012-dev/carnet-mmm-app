@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/providers/auth_provider.dart';
+import '../../features/bulk_requests/presentation/providers/bulk_requests_provider.dart';
 import '../../features/home/data/notifications_repository.dart';
 import '../network/api_endpoints.dart';
 import '../network/network_providers.dart';
@@ -139,11 +140,13 @@ class PushService {
       // result as a background/terminated delivery.
       unawaited(_showForegroundNotification(message));
       _refreshFeed();
+      _refreshAbout(message);
     });
     // Tapping a notification opens what it is about (order detail/tracking)
     // instead of just launching the app on the home screen.
     FirebaseMessaging.onMessageOpenedApp.listen((message) {
       _refreshFeed();
+      _refreshAbout(message);
       _openDeepLink(message.data['deepLink']?.toString());
     });
     try {
@@ -309,7 +312,8 @@ class PushService {
   }
 
   /// Navigate to an in-app route carried by a notification (`/order/<id>`,
-  /// `/order/track?orderId=<id>`). Anything that is not an app path is ignored.
+  /// `/order/track?orderId=<id>`, `/bulk-requests/<id>`). Anything that is not
+  /// an app path is ignored.
   void _openDeepLink(String? link) {
     if (link == null || !link.startsWith('/')) return;
     final GoRouter router;
@@ -345,6 +349,17 @@ class PushService {
   void _refreshFeed() {
     try {
       _ref.read(notificationsProvider.notifier).refresh();
+    } catch (_) {}
+  }
+
+  /// Reloads whatever the push is about, so a screen that is already open
+  /// (e.g. a bulk request the team just quoted or marked paid) isn't stale.
+  void _refreshAbout(RemoteMessage message) {
+    final link = message.data['deepLink']?.toString() ?? '';
+    if (!link.startsWith(AppRoutes.bulkRequests)) return;
+    try {
+      _ref.invalidate(bulkRequestDetailProvider);
+      _ref.invalidate(bulkRequestsProvider);
     } catch (_) {}
   }
 }

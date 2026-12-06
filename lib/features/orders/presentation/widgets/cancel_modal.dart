@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -7,7 +8,47 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../data/orders_repository.dart';
 import '../../domain/order_models.dart';
+import '../providers/orders_provider.dart';
+
+/// Opens the cancel sheet for [o] and performs the cancel. Shared by Order
+/// Details and Track Shipment, so the customer can cancel from whichever
+/// screen they landed on (both refresh after a successful cancel).
+Future<void> showCancelOrderSheet(
+  BuildContext context,
+  WidgetRef ref,
+  OrderDetail o,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (ctx) => CancelOrderModal(
+      order: o,
+      onConfirm: (reason, notes) async {
+        final res = await ref
+            .read(ordersRepositoryProvider)
+            .cancel(o.id, reason: reason, notes: notes);
+        if (!ctx.mounted) return;
+        res.fold(
+          (f) => ScaffoldMessenger.of(
+            ctx,
+          ).showSnackBar(SnackBar(content: Text(f.message))),
+          (_) {
+            Navigator.of(ctx).pop();
+            // Reload this order (hides Cancel) and the kept-alive list.
+            ref.invalidate(orderDetailPollingProvider(o.id));
+            ref.invalidate(ordersListProvider);
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(const SnackBar(content: Text('Order cancelled')));
+          },
+        );
+      },
+    ),
+  );
+}
 
 class CancelOrderModal extends StatefulWidget {
   final OrderDetail order;

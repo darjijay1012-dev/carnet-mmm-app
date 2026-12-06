@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../domain/order_models.dart';
 import '../providers/orders_provider.dart';
+import '../widgets/cancel_modal.dart';
 import '../widgets/timeline.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -34,43 +38,87 @@ class OrderTrackingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orderAsync = ref.watch(orderDetailPollingProvider(orderId));
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        titleSpacing: 0,
-        title: Text(
-          'Track Shipment',
-          style: AppTextStyles.titleMd.copyWith(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
+    // Reached with go() right after paying ("Track My Order"), this screen can
+    // be the only one on the stack; the system Back key then closed the app.
+    return PopScope(
+      canPop: context.canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) context.go(AppRoutes.orders);
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          leading: const Padding(
+            padding: EdgeInsets.all(10),
+            child: HhBackButton(),
           ),
-        ),
-        actions: [
-          orderAsync.maybeWhen(
-            data: (o) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Center(
-                child: Text(
-                  '#${o.orderNumber}',
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 11,
-                    color: AppColors.textTertiary,
+          titleSpacing: 0,
+          title: Text(
+            'Track Shipment',
+            style: AppTextStyles.titleMd.copyWith(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          actions: [
+            orderAsync.maybeWhen(
+              data: (o) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Center(
+                  child: Text(
+                    '#${o.orderNumber}',
+                    style: AppTextStyles.mono.copyWith(
+                      fontSize: 11,
+                      color: AppColors.textTertiary,
+                    ),
                   ),
                 ),
               ),
+              orElse: () => const SizedBox.shrink(),
             ),
-            orElse: () => const SizedBox.shrink(),
-          ),
-        ],
-      ),
-      body: AsyncStateView<OrderDetail>(
-        value: orderAsync,
-        onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
-        data: (o) => _Body(order: o, toStep: _toStep),
+          ],
+        ),
+        body: AsyncStateView<OrderDetail>(
+          value: orderAsync,
+          onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
+          data: (o) => _Body(order: o, toStep: _toStep),
+        ),
+        // Customers often land here straight after paying ("Track My Order") or
+        // from My Orders ("Track Order"), so cancelling must be possible here
+        // too while the order is still cancellable (up to Packed).
+        bottomNavigationBar: orderAsync.maybeWhen(
+          data: (o) => o.canCancel
+              ? SafeArea(
+                  child: Container(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    decoration: const BoxDecoration(
+                      color: AppColors.surface,
+                      border: Border(top: BorderSide(color: AppColors.divider)),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'You can cancel until the order is dispatched.',
+                          style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        SizedBox(
+                          width: double.infinity,
+                          child: AppButton(
+                            key: const Key('order_tracking_cancel_btn'),
+                            label: 'Cancel Order',
+                            variant: AppButtonVariant.secondary,
+                            onTap: () => showCancelOrderSheet(context, ref, o),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
+          orElse: () => null,
+        ),
       ),
     );
   }
@@ -101,7 +149,11 @@ class _Body extends StatelessWidget {
           child: Column(
             children: [
               Text(
-                order.status == 'delivered' ? 'DELIVERED' : 'ARRIVING',
+                switch (order.status) {
+                  'delivered' => 'DELIVERED',
+                  'cancelled' || 'returned' => 'ORDER STATUS',
+                  _ => 'ARRIVING',
+                },
                 style: AppTextStyles.labelMd.copyWith(
                   fontSize: 11,
                   color: AppColors.textTertiary,

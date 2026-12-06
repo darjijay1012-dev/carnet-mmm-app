@@ -11,9 +11,8 @@ import '../domain/auth_models.dart';
 
 /// All `/v1/auth/*` and profile-bootstrap calls.
 ///
-/// Two ways to sign in, one identity (the email address): email + password,
-/// or a one-time code mailed to the address. A code also verifies the address
-/// at signup and authorises "Forgot password". There is no SMS path — the
+/// One way to sign in: a one-time code mailed to the address, which also
+/// verifies the address at signup. There is no password and no SMS path — the
 /// mobile number is a delivery detail collected at signup. Tokens issued by the
 /// backend are persisted to [TokenStorage]; the app signs in with the
 /// backend's own JWT.
@@ -33,7 +32,6 @@ class AuthRepository {
     required AuthPurpose purpose,
     String? name,
     String? phone,
-    String? password,
   }) async {
     try {
       final resp = await _dio.post<dynamic>(
@@ -43,10 +41,6 @@ class AuthRepository {
           'purpose': purpose.wire,
           if (purpose == AuthPurpose.signup)
             'profile': {'name': name?.trim(), 'phone': phone?.trim()},
-          // Held server-side (hashed) until the code is verified, then set on
-          // the new account.
-          if (purpose == AuthPurpose.signup && password != null)
-            'password': password,
         },
       );
       return Right(EmailOtpSession.fromJson(resp.data as Map<String, dynamic>));
@@ -85,62 +79,6 @@ class AuthRepository {
           'sessionId': sessionId,
           'email': email.trim().toLowerCase(),
           'otp': otp,
-        },
-      );
-      return Right(await _openSession(resp.data as Map<String, dynamic>));
-    } catch (e) {
-      return Left(mapError(e));
-    }
-  }
-
-  /// `POST /v1/auth/login` → email + password sign-in.
-  Future<Either<Failure, AuthResult>> loginWithPassword({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final resp = await _dio.post<dynamic>(
-        ApiEndpoints.passwordLogin,
-        data: {'email': email.trim().toLowerCase(), 'password': password},
-      );
-      return Right(await _openSession(resp.data as Map<String, dynamic>));
-    } catch (e) {
-      return Left(mapError(e));
-    }
-  }
-
-  /// `POST /v1/auth/password/forgot` → mails a reset code. The returned
-  /// session is resent through [resendEmailOtp] like any other code.
-  Future<Either<Failure, EmailOtpSession>> requestPasswordReset({
-    required String email,
-  }) async {
-    try {
-      final resp = await _dio.post<dynamic>(
-        ApiEndpoints.passwordForgot,
-        data: {'email': email.trim().toLowerCase()},
-      );
-      return Right(EmailOtpSession.fromJson(resp.data as Map<String, dynamic>));
-    } catch (e) {
-      return Left(mapError(e));
-    }
-  }
-
-  /// `POST /v1/auth/password/reset` → sets the new password and signs in.
-  /// Every other device is signed out server-side.
-  Future<Either<Failure, AuthResult>> resetPassword({
-    required String sessionId,
-    required String email,
-    required String otp,
-    required String newPassword,
-  }) async {
-    try {
-      final resp = await _dio.post<dynamic>(
-        ApiEndpoints.passwordReset,
-        data: {
-          'sessionId': sessionId,
-          'email': email.trim().toLowerCase(),
-          'otp': otp,
-          'newPassword': newPassword,
         },
       );
       return Right(await _openSession(resp.data as Map<String, dynamic>));

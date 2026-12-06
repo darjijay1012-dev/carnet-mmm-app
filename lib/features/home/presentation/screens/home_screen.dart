@@ -78,24 +78,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     res.fold(
       (failure) => ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          backgroundColor: AppColors.error,
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            failure.message,
-            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.error,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              failure.message,
+              style: AppTextStyles.bodyMd.copyWith(
+                color: AppColors.textOnPrimary,
+              ),
+            ),
           ),
-        )),
+        ),
       (_) => ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(
-          backgroundColor: AppColors.primary,
-          behavior: SnackBarBehavior.floating,
-          content: Text(
-            '${p.name} added to cart',
-            style: AppTextStyles.bodyMd.copyWith(color: AppColors.textOnPrimary),
+        ..showSnackBar(
+          SnackBar(
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+            content: Text(
+              '${p.name} added to cart',
+              style: AppTextStyles.bodyMd.copyWith(
+                color: AppColors.textOnPrimary,
+              ),
+            ),
           ),
-        )),
+        ),
     );
   }
 
@@ -141,7 +149,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // With no cached collections and a failed load, every section below would
     // render as a bare header over empty space — which is how the feed looked
     // in airplane mode. Show why instead, and let the customer retry.
-    final nothingToShow = collections.hasError &&
+    final nothingToShow =
+        collections.hasError &&
         bestSellers.isEmpty &&
         newArrivals.isEmpty &&
         specialOffers.isEmpty;
@@ -155,8 +164,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             children: [
               SizedBox(
                 height: 64,
-                child: _TopBarDelegate(cartCount: cartCount, isAuthed: isAuthed)
-                    .build(context, 0, false),
+                child: _TopBarDelegate(
+                  cartCount: cartCount,
+                  isAuthed: isAuthed,
+                ).build(context, 0, false),
               ),
               Expanded(
                 child: HhConnectionState(
@@ -197,7 +208,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ),
             SliverToBoxAdapter(
-              child: _CategoryRail(categories: ref.watch(categoriesListProvider)),
+              child: _CategoryRail(
+                categories: ref.watch(categoriesListProvider),
+              ),
             ),
             SliverToBoxAdapter(
               child: HhSectionHeader(
@@ -226,54 +239,58 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             // nothing tagged, this used to end the feed on a bare
             // "Special Offers" heading over empty space.
             if (loadingCollections || specialOffers.isNotEmpty) ...[
-            SliverToBoxAdapter(
-              child: HhSectionHeader(
-                key: const Key('home_special_offers_view_all_btn'),
-                title: 'Special Offers',
-                onAction: () => context.push(AppRoutes.offers),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xxl),
-              sliver: SliverGrid(
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: Responsive.gridColumns(context),
-                  crossAxisSpacing: AppSpacing.md,
-                  mainAxisSpacing: AppSpacing.md,
-                  childAspectRatio:
-                      Responsive.isMobile(context) ? 0.62 : 0.72,
+              SliverToBoxAdapter(
+                child: HhSectionHeader(
+                  key: const Key('home_special_offers_view_all_btn'),
+                  title: 'Special Offers',
+                  onAction: () => context.push(AppRoutes.offers),
                 ),
-                delegate: SliverChildBuilderDelegate(
-                  (_, i) {
-                    if (loadingCollections && specialOffers.isEmpty) {
-                      return const HhShimmerBox(
-                        height: double.infinity,
-                        borderRadius:
-                            BorderRadius.all(Radius.circular(AppRadius.lg)),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.lg,
+                  0,
+                  AppSpacing.lg,
+                  AppSpacing.xxl,
+                ),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: Responsive.gridColumns(context),
+                    crossAxisSpacing: AppSpacing.md,
+                    mainAxisSpacing: AppSpacing.md,
+                    childAspectRatio: Responsive.isMobile(context)
+                        ? 0.62
+                        : 0.72,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (_, i) {
+                      if (loadingCollections && specialOffers.isEmpty) {
+                        return const HhShimmerBox(
+                          height: double.infinity,
+                          borderRadius: BorderRadius.all(
+                            Radius.circular(AppRadius.lg),
+                          ),
+                        );
+                      }
+                      final p = specialOffers[i];
+                      return ProductCard(
+                        key: ValueKey('home_productCard_${p.id}'),
+                        product: p,
+                        isWishlisted: _isWished(p.id),
+                        onToggleWishlist: () => _toggle(p.id),
+                        onAddToCart: () => _onAdd(p),
+                        onTap: () =>
+                            context.push('${AppRoutes.product}/${p.id}'),
                       );
-                    }
-                    final p = specialOffers[i];
-                    return ProductCard(
-                      key: ValueKey('home_productCard_${p.id}'),
-                      product: p,
-                      isWishlisted: _isWished(p.id),
-                      onToggleWishlist: () => _toggle(p.id),
-                      onAddToCart: () => _onAdd(p),
-                      onTap: () =>
-                          context.push('${AppRoutes.product}/${p.id}'),
-                    );
-                  },
-                  childCount: loadingCollections && specialOffers.isEmpty
-                      ? 4
-                      : specialOffers.length,
+                    },
+                    childCount: loadingCollections && specialOffers.isEmpty
+                        ? 4
+                        : specialOffers.length,
+                  ),
                 ),
               ),
-            ),
             ] else
-              const SliverToBoxAdapter(
-                child: SizedBox(height: AppSpacing.xxl),
-              ),
+              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
           ],
         ),
       ),
@@ -404,83 +421,87 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
 
   @override
   Widget build(_, __, ___) {
-    return Builder(builder: (context) {
-      return Container(
-        height: 64,
-        color: AppColors.surface,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: Row(
-          children: [
-            // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
-            // navy on the light app bar. 28sp / 14sp per brand spec.
-            const CarnetWordmark(size: 28, color: AppColors.primary),
-            const Spacer(),
-            Semantics(
-              label: 'Profile',
-              child: HhIconButton(
-                key: const Key('home_profile_icon_btn'),
-                icon: isAuthed ? Icons.person : Icons.person_outline,
-                onTap: () async {
-                  if (isAuthed) {
-                    context.go(AppRoutes.profile);
-                    return;
-                  }
-                  await AuthInterceptSheet.show(
-                    context,
-                    heading: 'Sign in to view your profile',
-                  );
-                },
-              ),
-            ),
-            Semantics(
-              label: 'Notifications',
-              child: HhIconButton(
-                key: const Key('home_notifications_btn'),
-                icon: Icons.notifications_none_rounded,
-                onTap: () => context.push(AppRoutes.notifications),
-              ),
-            ),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Semantics(
-                  label: 'Cart',
-                  child: HhIconButton(
-                    key: const Key('home_cart_icon_btn'),
-                    icon: Icons.shopping_cart_outlined,
-                    onTap: () => context.go(AppRoutes.cart),
-                  ),
+    return Builder(
+      builder: (context) {
+        return Container(
+          height: 64,
+          color: AppColors.surface,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Row(
+            children: [
+              // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
+              // navy on the light app bar. 28sp / 14sp per brand spec.
+              const CarnetWordmark(size: 28, color: AppColors.primary),
+              const Spacer(),
+              Semantics(
+                label: 'Profile',
+                child: HhIconButton(
+                  key: const Key('home_profile_icon_btn'),
+                  icon: isAuthed ? Icons.person : Icons.person_outline,
+                  onTap: () async {
+                    if (isAuthed) {
+                      context.go(AppRoutes.profile);
+                      return;
+                    }
+                    await AuthInterceptSheet.show(
+                      context,
+                      heading: 'Sign in to view your profile',
+                    );
+                  },
                 ),
-                if (cartCount > 0)
-                  Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                          minWidth: 16, minHeight: 16),
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: const BoxDecoration(
-                        color: AppColors.error,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        '$cartCount',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.textOnPrimary,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          height: 1.2,
+              ),
+              Semantics(
+                label: 'Notifications',
+                child: HhIconButton(
+                  key: const Key('home_notifications_btn'),
+                  icon: Icons.notifications_none_rounded,
+                  onTap: () => context.push(AppRoutes.notifications),
+                ),
+              ),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Semantics(
+                    label: 'Cart',
+                    child: HhIconButton(
+                      key: const Key('home_cart_icon_btn'),
+                      icon: Icons.shopping_cart_outlined,
+                      onTap: () => context.go(AppRoutes.cart),
+                    ),
+                  ),
+                  if (cartCount > 0)
+                    Positioned(
+                      top: 4,
+                      right: 4,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 16,
+                          minHeight: 16,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        decoration: const BoxDecoration(
+                          color: AppColors.error,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$cartCount',
+                          style: AppTextStyles.labelMd.copyWith(
+                            color: AppColors.textOnPrimary,
+                            fontSize: 9,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      );
-    });
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -524,7 +545,11 @@ class _HeroSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
       child: Container(
         height: 172,
         decoration: BoxDecoration(
@@ -557,7 +582,11 @@ class _HeroSlide extends StatelessWidget {
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(AppRadius.xl),
         child: SizedBox(
@@ -608,9 +637,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
           child: PageView(
             controller: _controller,
             onPageChanged: (i) => setState(() => _page = i),
-            children: [
-              for (final b in widget.banners) _HeroSlide(banner: b),
-            ],
+            children: [for (final b in widget.banners) _HeroSlide(banner: b)],
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -661,7 +688,11 @@ class _TextHero extends StatelessWidget {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        0,
+      ),
       child: Container(
         height: 172,
         decoration: BoxDecoration(
@@ -675,7 +706,9 @@ class _TextHero extends StatelessWidget {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+                    horizontal: AppSpacing.lg,
+                    vertical: AppSpacing.md,
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -718,8 +751,7 @@ class _TextHero extends StatelessWidget {
                         height: 32,
                         child: Material(
                           color: AppColors.accent,
-                          borderRadius:
-                              BorderRadius.circular(AppRadius.sm),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
                           child: InkWell(
                             key: const Key('home_hero_shop_now_btn'),
                             onTap: () {
@@ -730,8 +762,7 @@ class _TextHero extends StatelessWidget {
                                     : AppRoutes.productListing,
                               );
                             },
-                            borderRadius:
-                                BorderRadius.circular(AppRadius.sm),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                             child: Center(
                               child: Text(
                                 banner?.ctaText ?? 'Shop Now →',
@@ -776,59 +807,73 @@ class _BulkBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.xl, AppSpacing.lg, 0),
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.primary, AppColors.primaryLight],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Bulk Orders for Schools & Offices',
-                    style: AppTextStyles.titleMd.copyWith(
-                      color: AppColors.textOnPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Special pricing for schools, colleges and offices',
-                    style: AppTextStyles.bodySm.copyWith(
-                      fontSize: 12,
-                      color: AppColors.textOnPrimary.withOpacity(0.7),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Enquire Now →',
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: AppColors.accent,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
+        AppSpacing.lg,
+        AppSpacing.xl,
+        AppSpacing.lg,
+        0,
+      ),
+      // Opens the bulk request form (guests are asked to sign in first by the
+      // router's protected-route guard).
+      child: Semantics(
+        button: true,
+        label: 'Bulk orders: enquire now',
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => context.push(AppRoutes.bulkOrder),
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [AppColors.primary, AppColors.primaryLight],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
-            const SizedBox(width: AppSpacing.md),
-            const HhProductPlaceholder(
-              label: 'PAPER REAMS',
-              assetPath: AppAssets.paperReams,
-              width: 80,
-              height: 80,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Bulk Orders for Schools & Offices',
+                        style: AppTextStyles.titleMd.copyWith(
+                          color: AppColors.textOnPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Special pricing for schools, colleges and offices',
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textOnPrimary.withOpacity(0.7),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(
+                        'Enquire Now →',
+                        style: AppTextStyles.labelLg.copyWith(
+                          color: AppColors.accent,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                const HhProductPlaceholder(
+                  label: 'PAPER REAMS',
+                  assetPath: AppAssets.paperReams,
+                  width: 80,
+                  height: 80,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

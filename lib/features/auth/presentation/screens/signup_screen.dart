@@ -15,11 +15,10 @@ import '../providers/auth_provider.dart';
 import '../widgets/auth_form_widgets.dart';
 import '../widgets/auth_validators.dart';
 
-/// Create an account: name, email, mobile number and password.
+/// Create an account: name, email and mobile number.
 ///
-/// The email is verified with a one-time code before the account exists; the
-/// password is held server-side (hashed) until then and set on the account the
-/// moment the code checks out. The mobile number is still collected — orders
+/// Sign-in is email-code only: the email is verified with a one-time code
+/// before the account exists, and there is no password. The mobile number is still collected — orders
 /// need a number the courier can call — but it is a profile field, not a
 /// credential. Everything is captured here so a verified code creates a
 /// complete account without a follow-up profile-setup step.
@@ -35,8 +34,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
-  final _passwordCtrl = TextEditingController();
-  final _confirmCtrl = TextEditingController();
   bool _sending = false;
   String? _error;
 
@@ -45,8 +42,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
-    _passwordCtrl.dispose();
-    _confirmCtrl.dispose();
     super.dispose();
   }
 
@@ -65,7 +60,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           purpose: AuthPurpose.signup,
           name: _nameCtrl.text.trim(),
           phone: AuthValidators.toE164(_phoneCtrl.text),
-          password: _passwordCtrl.text,
         );
     if (!mounted) return;
     setState(() => _sending = false);
@@ -168,30 +162,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     fontSize: 11.5,
                     color: AppColors.textTertiary,
                   ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                PasswordField(
-                  key: const Key('auth_signupPasswordField'),
-                  controller: _passwordCtrl,
-                  hint: 'At least 8 characters',
-                  validator: AuthValidators.newPassword,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Use 8 or more characters with at least one letter and one number.',
-                  style: AppTextStyles.bodySm.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                PasswordField(
-                  key: const Key('auth_signupConfirmPasswordField'),
-                  controller: _confirmCtrl,
-                  label: 'Confirm password',
-                  hint: 'Re-enter your password',
-                  validator: AuthValidators.confirmPassword(_passwordCtrl),
-                  textInputAction: TextInputAction.done,
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: AppSpacing.md),

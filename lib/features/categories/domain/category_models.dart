@@ -32,6 +32,9 @@ class CategoryItem {
   final String name;
   final String? icon;
   final String? tint;
+
+  /// Optional picture. Screens show the name-based glyph when there is none.
+  final String? imageUrl;
   final int productCount;
   final List<SubCategoryItem> subcategories;
 
@@ -41,6 +44,7 @@ class CategoryItem {
     required this.name,
     this.icon,
     this.tint,
+    this.imageUrl,
     this.productCount = 0,
     this.subcategories = const [],
   });
@@ -51,6 +55,7 @@ class CategoryItem {
         name: json['name']?.toString() ?? '',
         icon: json['icon']?.toString(),
         tint: json['tint']?.toString(),
+        imageUrl: json['imageUrl']?.toString(),
         productCount: (json['productCount'] as num?)?.toInt() ?? 0,
         subcategories: (json['subcategories'] as List?)
                 ?.map((e) => SubCategoryItem.fromJson(e as Map<String, dynamic>))

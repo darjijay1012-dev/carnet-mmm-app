@@ -15,13 +15,12 @@ import '../providers/auth_provider.dart';
 import '../widgets/auth_form_widgets.dart';
 import '../widgets/auth_validators.dart';
 
-/// Sign in with a one-time email code instead of a password.
+/// Sign in with a one-time email code — the only way to sign in.
 ///
-/// The fallback for accounts that never set a password, and for anyone who'd
-/// rather not type one. The customer receives a code at this address and
-/// enters it on the next screen.
+/// The customer receives a code at this address and enters it on the next
+/// screen. There is no password login.
 class EmailEntryScreen extends ConsumerStatefulWidget {
-  /// Pre-fills the address typed on the password login screen.
+  /// Pre-fills the address (e.g. from a deep link or the auth sheet).
   final String? initialEmail;
   const EmailEntryScreen({super.key, this.initialEmail});
 
@@ -77,7 +76,7 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
         elevation: 0,
         leading: const Padding(
           padding: EdgeInsets.all(10),
-          child: HhBackButton(fallback: AppRoutes.login),
+          child: HhBackButton(fallback: AppRoutes.home),
         ),
       ),
       body: SafeArea(
@@ -145,21 +144,6 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
                         ),
                       ),
                     ],
-                  ),
-                  Center(
-                    child: TextButton(
-                      key: const Key('auth_usePasswordBtn'),
-                      onPressed: () => context.canPop()
-                          ? context.pop()
-                          : context.go(AppRoutes.login),
-                      child: Text(
-                        'Log in with password instead',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
                   ),
                   // Browsing never requires an account — the way back out has to
                   // be visible, or this screen reads as a wall.

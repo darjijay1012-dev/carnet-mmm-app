@@ -39,10 +39,6 @@ class ApiEndpoints {
   static const String emailRequestOtp = 'auth/email/request-otp';
   static const String emailResendOtp = 'auth/email/resend-otp';
   static const String emailVerifyOtp = 'auth/email/verify-otp';
-  // Email + password sign-in, and "Forgot password".
-  static const String passwordLogin = 'auth/login';
-  static const String passwordForgot = 'auth/password/forgot';
-  static const String passwordReset = 'auth/password/reset';
   static const String refresh = 'auth/refresh';
   static const String logout = 'auth/logout';
   static const String authMe = 'auth/me';
@@ -115,9 +111,12 @@ class ApiEndpoints {
   static String notificationRead(String id) => 'notifications/$id/read';
   static const String notificationsReadAll = 'notifications/mark-all-read';
 
-  // ── Bulk Inquiry ──
-  static const String bulkInquiries = 'bulk-inquiries';
-  static const String bulkInquiriesMine = 'bulk-inquiries/me';
+  // ── Bulk requests (Profile → Bulk order) ──
+  // The customer only sends a request; the team prices it, issues the
+  // invoice and takes payment outside the app.
+  static const String bulkRequests = 'bulk-requests';
+  static String bulkRequest(String id) => 'bulk-requests/$id';
+  static String bulkRequestInvoice(String id) => 'bulk-requests/$id/invoice';
 
   // ── Support (Help & Support → "Raise a Ticket") ──
   // `supportTickets` requires a signed-in user; `supportChannels` is public.

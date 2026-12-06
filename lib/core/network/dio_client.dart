@@ -101,10 +101,7 @@ class DioClient {
     final isAuthCall =
         path.contains(ApiEndpoints.refresh) ||
         path.contains(ApiEndpoints.emailVerifyOtp) ||
-        path.contains(ApiEndpoints.emailRequestOtp) ||
-        path.contains(ApiEndpoints.passwordLogin) ||
-        path.contains(ApiEndpoints.passwordForgot) ||
-        path.contains(ApiEndpoints.passwordReset);
+        path.contains(ApiEndpoints.emailRequestOtp);
     final alreadyRetried = error.requestOptions.extra['__retried'] == true;
 
     if (status == 401 && !isAuthCall && !alreadyRetried) {

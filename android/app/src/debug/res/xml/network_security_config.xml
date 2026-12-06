@@ -11,6 +11,7 @@
              entry is harmless. Symptom of a missing entry: the request fails
              with a cleartext-not-permitted error before it ever leaves the
              phone, which looks like the backend being down. -->
+        <domain includeSubdomains="false">10.35.202.157</domain>
         <domain includeSubdomains="false">10.173.120.157</domain>
         <domain includeSubdomains="false">172.20.15.157</domain>
         <domain includeSubdomains="false">10.0.2.2</domain>

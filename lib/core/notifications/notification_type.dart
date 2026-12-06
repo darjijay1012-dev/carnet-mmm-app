@@ -39,6 +39,12 @@ class NotificationTypes {
   );
 
   static const Map<String, NotificationTypeStyle> _styles = {
+    // --- bulk requests (received, quote ready, invoice sent, paid…) ---
+    'bulk_request': NotificationTypeStyle(
+      icon: Icons.inventory_2_outlined,
+      color: AppColors.accent,
+      tint: AppColors.accentLight,
+    ),
     // --- order lifecycle ---
     'order_placed': NotificationTypeStyle(
       icon: Icons.receipt_long_outlined,

@@ -100,15 +100,11 @@ class AuthNotifier extends Notifier<AuthState> {
   }
 
   /// Sends a code and, on success, stores the session for verification.
-  ///
-  /// [password] is only sent for signup: it is held server-side (hashed) and
-  /// set on the account once the emailed code proves the address.
   Future<Either<Failure, EmailOtpSession>> requestOtp({
     required String email,
     required AuthPurpose purpose,
     String? name,
     String? phone,
-    String? password,
   }) async {
     state = state.copyWith(email: email, purpose: purpose);
     final res = await _repo.requestEmailOtp(
@@ -116,7 +112,6 @@ class AuthNotifier extends Notifier<AuthState> {
       purpose: purpose,
       name: name,
       phone: phone,
-      password: password,
     );
     res.fold((_) {}, _storeSession);
     return res;
@@ -129,52 +124,6 @@ class AuthNotifier extends Notifier<AuthState> {
     maskedEmail: s.maskedEmail,
     purpose: s.purpose,
   );
-
-  /// Email + password sign-in.
-  Future<Either<Failure, AuthResult>> loginWithPassword({
-    required String email,
-    required String password,
-  }) async {
-    final res = await _repo.loginWithPassword(email: email, password: password);
-    res.fold((_) {}, _signedIn);
-    return res;
-  }
-
-  /// "Forgot password" step 1: mails a reset code and remembers its session.
-  Future<Either<Failure, EmailOtpSession>> requestPasswordReset({
-    required String email,
-  }) async {
-    state = state.copyWith(email: email, purpose: AuthPurpose.reset);
-    final res = await _repo.requestPasswordReset(email: email);
-    res.fold((_) {}, _storeSession);
-    return res;
-  }
-
-  /// "Forgot password" step 2: sets the new password and signs in.
-  Future<Either<Failure, AuthResult>> resetPassword({
-    required String otp,
-    required String newPassword,
-  }) async {
-    final email = state.email;
-    final sessionId = state.sessionId;
-    if (email == null ||
-        sessionId == null ||
-        state.purpose != AuthPurpose.reset) {
-      return Left(
-        const UnknownFailure(
-          'Your reset session expired. Please request a new code.',
-        ),
-      );
-    }
-    final res = await _repo.resetPassword(
-      sessionId: sessionId,
-      email: email,
-      otp: otp,
-      newPassword: newPassword,
-    );
-    res.fold((_) {}, _signedIn);
-    return res;
-  }
 
   void _signedIn(AuthResult r) => state = AuthState(
     status: AuthStatus.authenticated,

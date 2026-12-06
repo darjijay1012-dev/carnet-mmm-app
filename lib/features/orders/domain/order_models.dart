@@ -268,6 +268,23 @@ class OrderDetail {
   final DateTime? placedAt;
   final DateTime? expectedDelivery;
 
+  /// Server-computed: the order can still be cancelled (up to Packed). Null
+  /// from older backends — [canCancel] then falls back to the status rule.
+  final bool? canCancelFlag;
+
+  /// Latest refund on the order (cancellation or return), as the backend maps
+  /// Razorpay's state. Null when nothing has been refunded.
+  final OrderRefundInfo? refund;
+
+  static const _cancellableStatuses = {
+    'pending_payment',
+    'placed',
+    'confirmed',
+    'packed',
+  };
+
+  bool get canCancel => canCancelFlag ?? _cancellableStatuses.contains(status);
+
   const OrderDetail({
     required this.id,
     required this.orderNumber,
@@ -295,6 +312,8 @@ class OrderDetail {
     this.returnRequest,
     this.placedAt,
     this.expectedDelivery,
+    this.canCancelFlag,
+    this.refund,
   });
 
   factory OrderDetail.fromJson(Map<String, dynamic> j) => OrderDetail(
@@ -358,6 +377,50 @@ class OrderDetail {
     expectedDelivery: j['expectedDelivery'] != null
         ? DateTime.tryParse(j['expectedDelivery'].toString())?.toLocal()
         : null,
+    canCancelFlag: j['canCancel'] as bool?,
+    refund: j['refund'] is Map
+        ? OrderRefundInfo.fromJson((j['refund'] as Map).cast<String, dynamic>())
+        : null,
+  );
+}
+
+/// A refund as the backend maps Razorpay's state: `initiated` (Razorpay is
+/// processing it), `processed` (Razorpay has sent it — the bank credits it in
+/// 5–7 working days) or `failed`. "Processed" never means the money has
+/// reached the customer's account, so the app must not say so.
+class OrderRefundInfo {
+  final String status;
+  final String label;
+  final num amount;
+  final String? method;
+  final DateTime? initiatedAt;
+  final DateTime? processedAt;
+  final DateTime? expectedBy;
+
+  /// Bank reference (RRN/ARN) from Razorpay once known — what the customer's
+  /// bank can trace the refund with.
+  final String? bankReference;
+
+  const OrderRefundInfo({
+    required this.status,
+    required this.label,
+    required this.amount,
+    this.method,
+    this.initiatedAt,
+    this.processedAt,
+    this.expectedBy,
+    this.bankReference,
+  });
+
+  factory OrderRefundInfo.fromJson(Map<String, dynamic> j) => OrderRefundInfo(
+    status: j['status']?.toString() ?? '',
+    label: j['label']?.toString() ?? '',
+    amount: (j['amount'] as num?) ?? 0,
+    method: j['method']?.toString(),
+    initiatedAt: _date(j['initiatedAt']),
+    processedAt: _date(j['processedAt']),
+    expectedBy: _date(j['expectedBy']),
+    bankReference: j['bankReference']?.toString(),
   );
 }
 
@@ -501,6 +564,12 @@ class RazorpayCheckout {
   final String? prefillEmail;
   final String? themeColor;
 
+  /// Branding for the Razorpay sheet, sent by the backend: merchant name
+  /// ("Carnet MMM"), a line like "Order #CN-123456", and the logo URL.
+  final String? name;
+  final String? description;
+  final String? image;
+
   const RazorpayCheckout({
     required this.orderId,
     required this.amount,
@@ -510,6 +579,9 @@ class RazorpayCheckout {
     this.prefillContact,
     this.prefillEmail,
     this.themeColor,
+    this.name,
+    this.description,
+    this.image,
   });
 
   factory RazorpayCheckout.fromJson(Map<String, dynamic> j) {
@@ -524,6 +596,9 @@ class RazorpayCheckout {
       prefillContact: prefill['contact']?.toString(),
       prefillEmail: prefill['email']?.toString(),
       themeColor: theme['color']?.toString(),
+      name: j['name']?.toString(),
+      description: j['description']?.toString(),
+      image: j['image']?.toString(),
     );
   }
 }

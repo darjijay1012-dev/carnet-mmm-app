@@ -87,6 +87,17 @@ class OrdersListNotifier extends AsyncNotifier<OrderPage> {
       return res.fold((f) => throw f, (d) => d);
     });
   }
+
+  /// Re-fetch in the background without a loading state, keeping what is on
+  /// screen if the request fails. Used when My Orders is opened, so a status
+  /// the store changed meanwhile (admin cancel, refund, dispatch) shows up
+  /// without a pull-to-refresh.
+  Future<void> revalidate() async {
+    if (state.isLoading) return;
+    final filter = ref.read(ordersFilterProvider);
+    final res = await _repo.list(status: filter.apiValue);
+    res.fold((_) {}, (d) => state = AsyncData(d));
+  }
 }
 
 final ordersListProvider = AsyncNotifierProvider<OrdersListNotifier, OrderPage>(

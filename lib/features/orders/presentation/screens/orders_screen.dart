@@ -21,11 +21,26 @@ import '../../data/orders_repository.dart';
 import '../../domain/order_models.dart';
 import '../providers/orders_provider.dart';
 
-class OrdersScreen extends ConsumerWidget {
+class OrdersScreen extends ConsumerStatefulWidget {
   const OrdersScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends ConsumerState<OrdersScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // The list is kept alive between tab visits; refresh it quietly so a
+    // status changed by the store meanwhile is not shown stale.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(ordersListProvider.notifier).revalidate();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final ordersAsync = ref.watch(ordersListProvider);
     final selectedTab = ref.watch(ordersFilterProvider);
 
@@ -235,7 +250,8 @@ class _OrderCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${o.itemCount} items · ${CurrencyFormatter.format(o.total)} · ${o.paymentMethod.toUpperCase()}',
+                      // precise() keeps paise (₹242.50 used to read ₹243).
+                      '${o.itemCount} ${o.itemCount == 1 ? 'item' : 'items'} · ${CurrencyFormatter.precise(o.total)} · ${o.paymentMethod.toUpperCase()}',
                       style: AppTextStyles.bodySm.copyWith(fontSize: 11),
                     ),
                   ],

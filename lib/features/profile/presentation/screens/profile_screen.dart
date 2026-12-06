@@ -144,8 +144,13 @@ class ProfileScreen extends ConsumerWidget {
       ),
       _MenuItem(
         icon: Icons.inventory_outlined,
-        label: 'Bulk Order Inquiry',
+        label: 'Bulk order',
         route: AppRoutes.bulkOrder,
+      ),
+      _MenuItem(
+        icon: Icons.receipt_long_outlined,
+        label: 'My bulk requests',
+        route: AppRoutes.bulkRequests,
       ),
       const _MenuItem(divider: true),
       const _MenuItem(

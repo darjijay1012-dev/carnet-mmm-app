@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/phone.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -93,6 +94,9 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
     final res =
         await ref.read(appConfigRepositoryProvider).lookupPincode(pincode);
     if (!mounted) return;
+    // The customer changed the pincode while this was in flight: a late
+    // answer for the old one must not overwrite the newer lookup.
+    if (_pincode.text.trim() != pincode) return;
     res.fold(
       (f) => setState(() {
         _pincodeLookupBusy = false;
@@ -115,7 +119,9 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
     setState(() => _saving = true);
     final draft = AddressDraft(
       name: _name.text.trim(),
-      phone: _phone.text.trim(),
+      // The API stores E.164 (+91XXXXXXXXXX). A plain 10-digit mobile used to
+      // be sent as typed and was rejected with a bare "Invalid".
+      phone: toE164India(_phone.text) ?? _phone.text.trim(),
       line1: _line1.text.trim(),
       line2: _line2.text.trim().isEmpty ? null : _line2.text.trim(),
       landmark: _landmark.text.trim().isEmpty ? null : _landmark.text.trim(),
@@ -147,10 +153,9 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
   }
 
   String? _phoneValidator(String? v) {
-    final t = v?.trim() ?? '';
-    if (!RegExp(r'^\+?\d{7,15}$').hasMatch(t.replaceAll(' ', ''))) {
-      return 'Enter a valid phone number (e.g. +919876543210)';
-    }
+    // Same rule as what is sent: a 10-digit Indian mobile (with or without
+    // +91 / a leading 0) or a full international number.
+    if (toE164India(v) == null) return 'Enter a valid 10-digit mobile number';
     return null;
   }
 

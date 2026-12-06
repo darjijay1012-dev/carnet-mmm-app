@@ -1,19 +1,15 @@
 class AppRoutes {
   AppRoutes._();
 
-  // Auth. `login` is email + password; `loginWithCode` signs in with a mailed
-  // code instead. `signup` collects name, email, mobile and password, and both
-  // it and `loginWithCode` land on `verifyEmail` for the code. "Forgot
-  // password" is `forgotPassword` (email) → `resetPassword` (code + new
-  // password).
+  // Auth is email-code only. `login` (and its alias `loginWithCode`) asks
+  // for the email; `signup` collects name, email and mobile; both land on
+  // `verifyEmail` for the code. There is no password.
   static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String loginWithCode = '/login/code';
   static const String signup = '/signup';
   static const String verifyEmail = '/verify-email';
-  static const String forgotPassword = '/forgot-password';
-  static const String resetPassword = '/reset-password';
   static const String profileSetup = '/profile-setup';
 
   // Tabs
@@ -61,6 +57,12 @@ class AppRoutes {
   static String supportTicket(String id) => '/support/tickets/$id';
   static const String about = '/profile/about';
   static const String bulkOrder = '/bulk-order';
+
+  /// The customer's bulk requests. A single request is
+  /// `'$bulkRequestDetail/<id>'` — also the deep link carried by bulk-request
+  /// pushes, so tapping the notification opens that request.
+  static const String bulkRequests = '/bulk-requests';
+  static const String bulkRequestDetail = '/bulk-requests';
 
   // Utility
   static const String offers = '/offers';
