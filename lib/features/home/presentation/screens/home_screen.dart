@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/models/product.dart';
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/router/protected_navigation.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/network/api_failure.dart';
 import '../../../../core/widgets/hh_connection_state.dart';
@@ -455,7 +456,10 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
                 child: HhIconButton(
                   key: const Key('home_notifications_btn'),
                   icon: Icons.notifications_none_rounded,
-                  onTap: () => context.push(AppRoutes.notifications),
+                  onTap: () => context.pushSignedIn(
+                    AppRoutes.notifications,
+                    heading: 'Sign in to see your notifications',
+                  ),
                 ),
               ),
               Stack(
@@ -812,14 +816,18 @@ class _BulkBanner extends StatelessWidget {
         AppSpacing.lg,
         0,
       ),
-      // Opens the bulk request form (guests are asked to sign in first by the
-      // router's protected-route guard).
+      // Opens the bulk request form. Guests sign in on the spot first — see
+      // pushSignedIn for why this must not rely on the router guard.
       child: Semantics(
         button: true,
         label: 'Bulk orders: enquire now',
         child: GestureDetector(
+          key: const Key('home_bulk_enquire_btn'),
           behavior: HitTestBehavior.opaque,
-          onTap: () => context.push(AppRoutes.bulkOrder),
+          onTap: () => context.pushSignedIn(
+            AppRoutes.bulkOrder,
+            heading: 'Sign in to request a bulk order',
+          ),
           child: Container(
             padding: const EdgeInsets.all(AppSpacing.xl),
             decoration: BoxDecoration(

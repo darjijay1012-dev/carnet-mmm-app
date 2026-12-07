@@ -35,7 +35,7 @@ class AuthState {
   /// Seconds before "resend" becomes available again.
   final int resendAfter;
 
-  /// Masked address to show on the OTP screen, e.g. `vag***@gmail.com`.
+  /// Masked address to show on the OTP screen, e.g. `cus***@example.com`.
   final String? maskedEmail;
 
   const AuthState({
