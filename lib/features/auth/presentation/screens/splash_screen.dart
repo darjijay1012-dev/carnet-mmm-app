@@ -163,7 +163,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     child: Padding(
                       padding: const EdgeInsets.only(top: AppSpacing.md),
                       child: Text(
-                        'Waking things up…',
+                        'Taking longer than usual…',
                         style: AppTextStyles.bodySm.copyWith(
                           fontSize: 12,
                           color: AppColors.textOnPrimary.withValues(alpha: 0.7),

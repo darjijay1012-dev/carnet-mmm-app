@@ -6,10 +6,9 @@ import 'package:dio/dio.dart';
 /// Retries requests that failed for reasons worth retrying.
 ///
 /// Two things this is for:
-///  - Render's free tier sleeps. The first request after that either times out
-///    or 502s while the instance boots, and a single retry a few seconds later
-///    usually succeeds. Without this the customer sees an error for a server
-///    that is simply waking up.
+///  - A deploy or restart briefly answers 502/503 or times out; a retry a
+///    second or two later usually lands on the new instance. Without this the
+///    customer sees an error for a server that is simply switching over.
 ///  - Mobile networks drop a request mid-handover. Retrying once is almost
 ///    always right.
 ///

@@ -16,9 +16,8 @@ enum NetworkStatus {
   /// nothing answers on it.
   offline,
 
-  /// Connected, but the API has not answered yet. Render's free tier sleeps,
-  /// and the first request after that takes 20–50 seconds, which is long
-  /// enough that a bare spinner reads as broken.
+  /// The phone has internet but the API has not answered yet (deploying,
+  /// restarting, under load). Shown as a wait, never as "offline".
   waking,
 }
 
@@ -61,9 +60,10 @@ class ConnectivityService {
 
   /// Probes the API. Returns the resulting status.
   ///
-  /// A slow answer is reported as [NetworkStatus.waking] rather than offline:
-  /// the server is there, it is just cold, and telling the customer they are
-  /// offline when they are not is worse than telling them to wait.
+  /// "Offline" only when neither the API nor the internet probe answers. A
+  /// slow API with working internet is [NetworkStatus.waking]: telling the
+  /// customer they are offline when they are not sends them to their router
+  /// for nothing.
   Future<NetworkStatus> refresh() async {
     if (_checking) return _status;
     _checking = true;
@@ -75,30 +75,49 @@ class ConnectivityService {
         return _status;
       }
 
-      final reachable = await _reach(const Duration(seconds: 6));
-      if (reachable) {
+      // Ask the API and a neutral internet endpoint at the same time, so "is
+      // the phone online?" is answered in seconds whatever state the API is in.
+      final probes = await Future.wait([
+        _reach(_apiProbe, const Duration(seconds: 6)),
+        _reach(_internetProbe, const Duration(seconds: 6)),
+      ]);
+      final apiUp = probes[0];
+      final internetUp = probes[1];
+      if (apiUp) {
         _set(NetworkStatus.online);
         return _status;
       }
+      if (!internetUp) {
+        // Neither answered: the phone really has no usable connection.
+        _set(NetworkStatus.offline);
+        return _status;
+      }
 
-      // Nothing in 6s. Either we are offline, or the API is waking up. Give it
-      // a longer window before calling it: a cold Render instance commonly
-      // takes 20–50s, and a wrong "you're offline" sends people to their
-      // router for no reason.
+      // The internet works but the API is slow (deploying, restarting, under
+      // load). That is never "you're offline": show the waiting banner, give
+      // it a moment, then step back and let screens show their own
+      // "server problem" state if requests still fail.
       _set(NetworkStatus.waking);
-      final woke = await _reach(const Duration(seconds: 50));
-      _set(woke ? NetworkStatus.online : NetworkStatus.offline);
+      await _reach(_apiProbe, const Duration(seconds: 20));
+      _set(NetworkStatus.online);
       return _status;
     } finally {
       _checking = false;
     }
   }
 
-  /// One lightweight request against the API host.
-  Future<bool> _reach(Duration timeout) async {
+  static final Uri _apiProbe = Uri.parse('${ApiEndpoints.host}/health');
+
+  /// Android's own captive-portal check: tiny, fast, served worldwide, and
+  /// independent of our server, so it answers "does this phone have internet"
+  /// without involving the API at all.
+  static final Uri _internetProbe =
+      Uri.parse('https://connectivitycheck.gstatic.com/generate_204');
+
+  /// One lightweight GET. Any HTTP answer at all counts as reachable.
+  Future<bool> _reach(Uri uri, Duration timeout) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
-      final uri = Uri.parse('${ApiEndpoints.host}/health');
       final req = await client.getUrl(uri).timeout(timeout);
       final res = await req.close().timeout(timeout);
       await res.drain<void>();

@@ -14,7 +14,7 @@ final tokenStorageProvider = Provider<TokenStorage>((ref) => TokenStorage());
 /// 401 it flips the auth state to unauthenticated so the router sends the user
 /// back to login.
 /// True while the API is being retried because it is slow to answer — a
-/// sleeping Render instance waking up. Screens show "Waking things up…"
+/// slow API (deploy / restart). Screens show "Taking longer than usual…"
 /// instead of a spinner that looks stuck.
 class ApiWakingNotifier extends Notifier<bool> {
   Timer? _clear;

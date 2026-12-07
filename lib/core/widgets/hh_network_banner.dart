@@ -12,8 +12,8 @@ import '../theme/app_text_styles.dart';
 ///
 /// Three states, in priority order:
 ///  - offline: we know nothing will load
-///  - waking: the API is slow because it is booting, which is the common case
-///    on a free Render instance and reads as "broken" without a word about it
+///  - waking: the phone is online but the API is slow to answer (a deploy or
+///    restart); a bare spinner would read as "broken"
 ///  - back online: a brief confirmation so recovery is visible
 ///
 /// Deliberately a banner rather than a blocking page: these screens usually
@@ -58,7 +58,7 @@ class _HhNetworkBannerState extends ConsumerState<HhNetworkBanner> {
           AppColors.primarySurface,
           AppColors.primary,
           Icons.hourglass_top_rounded,
-          'Waking things up…',
+          'Taking longer than usual…',
         ),
       NetworkStatus.online => _showRecovered
           ? (
@@ -74,7 +74,7 @@ class _HhNetworkBannerState extends ConsumerState<HhNetworkBanner> {
                   AppColors.primarySurface,
                   AppColors.primary,
                   Icons.hourglass_top_rounded,
-                  'Waking things up…',
+                  'Taking longer than usual…',
                 )
               : (false, AppColors.surface, AppColors.surface, Icons.circle, ''),
     };

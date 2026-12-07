@@ -36,12 +36,14 @@ class DioClient {
     dio = Dio(
       BaseOptions(
         baseUrl: ApiEndpoints.baseUrl,
-        // Render's free tier sleeps; the first request after that can take
-        // 20–50s while the instance boots. A 20s timeout turned a cold start
-        // into an error the customer could do nothing about.
-        connectTimeout: const Duration(seconds: 30),
-        receiveTimeout: const Duration(seconds: 60),
-        sendTimeout: const Duration(seconds: 30),
+        // The API is always on (Railway), so these no longer have to cover a
+        // 20–50 s cold start. Connect is TCP + TLS only: 15 s is generous even
+        // on a weak 3G signal, and failing sooner shows a real network problem
+        // sooner. Receive stays at 30 s for the slow server-side work
+        // (checkout calls Razorpay / Shiprocket); send covers photo uploads.
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 30),
+        sendTimeout: const Duration(seconds: 60),
         contentType: Headers.jsonContentType,
         headers: const {'x-platform': 'mobile'},
       ),
@@ -58,7 +60,7 @@ class DioClient {
         dio: dio,
         onRetryScheduled: (attempt) {
           // Second attempt onwards means the server is slow rather than gone;
-          // screens use this to say "Waking things up…".
+          // screens use this to say "Taking longer than usual…".
           if (attempt >= 1) onApiWaking?.call();
         },
       ),

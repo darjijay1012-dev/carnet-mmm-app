@@ -16,8 +16,14 @@ class NetworkFailure extends Failure {
 }
 
 class TimeoutFailure extends Failure {
+  /// True when no connection to the server was ever made (connect timeout).
+  /// False when we were connected and the server was slow to answer — a
+  /// server problem, not the customer's network.
+  final bool beforeConnect;
+
   const TimeoutFailure([
     String message = 'The request timed out. Please try again.',
+    this.beforeConnect = false,
   ]) : super(message, code: 'TIMEOUT');
 }
 
@@ -41,8 +47,12 @@ class ServerFailure extends Failure {
 /// True when the failure means the device could not reach us at all, as
 /// opposed to the server answering with a problem. Screens use it to choose
 /// between the offline state and a generic retry state.
+///
+/// A receive/send timeout is *not* connectivity: the connection was made and
+/// the server was slow. Counting it as offline is what told customers
+/// "You're offline" while their internet was fine and the server was busy.
 bool isConnectivityFailure(Failure f) =>
-    f is NetworkFailure || f is TimeoutFailure;
+    f is NetworkFailure || (f is TimeoutFailure && f.beforeConnect);
 
 class UnknownFailure extends Failure {
   const UnknownFailure([
@@ -57,6 +67,10 @@ Failure mapError(Object error) {
 
   switch (error.type) {
     case DioExceptionType.connectionTimeout:
+      return const TimeoutFailure(
+        'Could not reach the server. Check your connection and try again.',
+        true,
+      );
     case DioExceptionType.sendTimeout:
     case DioExceptionType.receiveTimeout:
       return const TimeoutFailure();
