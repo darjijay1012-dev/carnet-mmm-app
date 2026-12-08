@@ -16,7 +16,7 @@ Every command is copy-paste. Every value you need is written out below.
 | Version | **1.0.0** (build 1) |
 | Minimum Android | 7.0 (API 24) |
 | Targets Android | 16 (API 36) — meets Google's current rule |
-| Backend server | https://carnet-mmm-backend.onrender.com |
+| Backend server | https://carnet-mmm-backend-production-2e048566.up.railway.app |
 | Firebase project | carnet-mmm |
 | Payments | Razorpay, **TEST mode** |
 | Business address | Pinjarwad, M.G. Road, Godhra — 389001, Gujarat |

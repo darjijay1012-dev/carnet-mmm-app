@@ -8,9 +8,10 @@ class ApiEndpoints {
 
   /// Host origin only (no trailing slash, no version prefix).
   ///
-  /// Default is the hosted **Render** production backend, so release and debug
-  /// builds reach the live API out of the box and a build can never ship
-  /// pointing at somebody's laptop.
+  /// Default is the hosted **Railway** production backend, so release and
+  /// debug builds reach the live API out of the box and a build can never ship
+  /// pointing at somebody's laptop. (Moved from Render, which slept when idle
+  /// and made the app report "offline" during its 30–60 s cold starts.)
   ///
   /// Override for local development with, e.g.:
   ///   flutter run --dart-define=BASE_URL=http://10.173.120.157:4000 (LAN IP,
@@ -23,7 +24,7 @@ class ApiEndpoints {
   /// blocks the cleartext request before it leaves the phone.
   static const String host = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://carnet-mmm-backend.onrender.com',
+    defaultValue: 'https://carnet-mmm-backend-production-2e048566.up.railway.app',
   );
 
   static const String apiPrefix = '/v1';
