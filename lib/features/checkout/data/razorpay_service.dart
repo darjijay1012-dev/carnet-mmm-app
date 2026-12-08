@@ -58,8 +58,10 @@ class RazorpayService {
           if (checkout.prefillContact != null) 'contact': checkout.prefillContact,
           if (checkout.prefillEmail != null) 'email': checkout.prefillEmail,
         },
+      // Brand navy, matching the logo's disc and the app bar. The backend
+      // sends the colour; this is only the fallback.
       'theme': {
-        'color': checkout.themeColor ?? '#E8A020',
+        'color': checkout.themeColor ?? '#1C2951',
       },
       // Retry once, then surface failure.
       'retry': {'enabled': true, 'max_count': 1},

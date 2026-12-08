@@ -7,6 +7,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/carnet_logo.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_back_button.dart';
@@ -103,6 +104,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const Center(child: CarnetLogo(size: 60)),
+                const SizedBox(height: AppSpacing.lg),
                 Text(
                   'We\'ll email you a code to verify your address before your account is created.',
                   style: AppTextStyles.bodyMd.copyWith(

@@ -49,8 +49,11 @@ class HhCategoryChip extends StatelessWidget {
                 child: Icon(icon, color: AppColors.primary, size: 30),
               ),
               const SizedBox(height: 6),
+              // Two lines of 10.5sp at 1.2 line height need ~25.2px; at 24px
+              // the second line ("Stationery", "Supplies") lost its descenders.
+              // 28px still fits the 110px rail (72 + 6 + 28 = 106).
               SizedBox(
-                height: 24,
+                height: 28,
                 child: Text(
                   label,
                   style: AppTextStyles.labelMd.copyWith(

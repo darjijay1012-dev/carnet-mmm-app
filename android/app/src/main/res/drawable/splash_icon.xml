@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ system splash icon. The OS shows a 240dp icon area masked to a
+     160dp circle, so a full-bleed icon gets cropped and upscaled. The 112dp
+     logo inset by 64dp each side (= 240dp) sits wholly inside the mask, at
+     the same size as the pre-12 launch screen. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/launch_logo"
+    android:inset="64dp" />

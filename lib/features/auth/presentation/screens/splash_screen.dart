@@ -14,6 +14,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/carnet_wordmark.dart';
+import '../../../../core/widgets/carnet_logo.dart';
 import '../../../app_config/presentation/providers/app_config_provider.dart';
 import '../providers/auth_provider.dart';
 
@@ -130,8 +131,19 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
               child: Column(
                 children: [
                   const Spacer(),
-                  // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
-                  // gold on the navy splash. 40sp / 20sp per brand spec.
+                  // The CM logo (same mark as the launcher icon and the native
+                  // launch screen, so start-up reads as one continuous screen),
+                  // then the wordmark: gold on navy, 40sp / 20sp.
+                  const CarnetLogo(size: 104, ring: true)
+                      .animate()
+                      .scale(
+                        begin: const Offset(0.8, 0.8),
+                        end: const Offset(1, 1),
+                        duration: 500.ms,
+                        curve: Curves.easeOutBack,
+                      )
+                      .fadeIn(duration: 350.ms),
+                  const SizedBox(height: AppSpacing.lg),
                   const CarnetWordmark(size: 40, color: AppColors.accent)
                       .animate()
                       .scale(
@@ -153,10 +165,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   const _ProgressBar()
                       .animate()
                       .fadeIn(delay: 900.ms, duration: 400.ms),
-                  // A free Render instance sleeps; the first request after
-                  // that can take 20–50s. Without a word, the splash reads as
-                  // a hung app, so say what is happening once the wait stops
-                  // looking like a normal launch.
+                  // On a slow network the first request can take a while.
+                  // Without a word, the splash reads as a hung app, so say
+                  // what is happening once the wait stops looking normal.
                   AnimatedOpacity(
                     opacity: _slowStart ? 1 : 0,
                     duration: const Duration(milliseconds: 400),

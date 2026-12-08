@@ -9,6 +9,8 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/carnet_logo.dart';
+import '../../../../core/widgets/carnet_wordmark.dart';
 
 class _LegalDoc {
   final String title;
@@ -69,8 +71,12 @@ void _openLegalRow(BuildContext context, int index) async {
     if (!context.mounted) return;
     showLicensePage(
       context: context,
-      applicationName: 'Carnet',
+      applicationName: 'Carnet MMM',
       applicationVersion: version,
+      applicationIcon: const Padding(
+        padding: EdgeInsets.all(8),
+        child: CarnetLogo(size: 56),
+      ),
     );
     return;
   }
@@ -93,7 +99,7 @@ class AboutScreen extends StatelessWidget {
           padding: EdgeInsets.all(10),
           child: HhBackButton(),
         ),
-        title: Text('About Carnet', style: AppTextStyles.titleLg),
+        title: Text('About Carnet MMM', style: AppTextStyles.titleLg),
       ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -113,31 +119,10 @@ class AboutScreen extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(AppRadius.xxl),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'H',
-                    style: AppTextStyles.displayXl.copyWith(
-                      fontSize: 38,
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                const CarnetLogo(size: 80, ring: true),
                 const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Carnet',
-                  style: AppTextStyles.titleLg.copyWith(
-                    color: AppColors.textOnPrimary,
-                    fontSize: 20,
-                  ),
-                ),
+                const CarnetWordmark(size: 26, color: AppColors.accent),
+                const SizedBox(height: 2),
                 Text(
                   'Your Stationery, Delivered Smart.',
                   style: AppTextStyles.bodyMd.copyWith(

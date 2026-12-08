@@ -15,7 +15,7 @@ import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/hh_back_button.dart';
 import '../../../../core/widgets/hh_category_tile.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
-import '../../../../core/widgets/carnet_wordmark.dart';
+import '../../../../core/widgets/carnet_logo.dart';
 import '../../../../core/widgets/hh_section_header.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/product_card.dart';
@@ -430,9 +430,16 @@ class _TopBarDelegate extends SliverPersistentHeaderDelegate {
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           child: Row(
             children: [
-              // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
-              // navy on the light app bar. 28sp / 14sp per brand spec.
-              const CarnetWordmark(size: 28, color: AppColors.primary),
+              // Logo + wordmark, navy on the light app bar. Flexible so a
+              // narrow phone or large font setting shrinks the brand rather
+              // than overflowing into the action icons.
+              const Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: CarnetLockup(logoSize: 34, wordmarkSize: 24),
+                ),
+              ),
               const Spacer(),
               Semantics(
                 label: 'Profile',

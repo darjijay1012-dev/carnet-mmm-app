@@ -1,6 +1,9 @@
 class AppAssets {
   AppAssets._();
 
+  // Brand — the CM monogram logo (same mark as the launcher icon).
+  static const String logo = 'assets/images/brand/logo_cm.png';
+
   // Product images
   static const String notebook = 'assets/images/products/notebook.jpg';
   static const String ballPen = 'assets/images/products/ball_pen.jpg';

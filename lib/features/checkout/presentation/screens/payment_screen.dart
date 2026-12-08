@@ -476,7 +476,9 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    'Secure Checkout',
+                    // Online payments are taken by Razorpay (PCI-DSS); the
+                    // card number never reaches this app or our server.
+                    'Secure checkout · Payments by Razorpay',
                     style: AppTextStyles.bodySm.copyWith(fontSize: 11),
                   ),
                 ],
@@ -731,6 +733,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                       children: [
                         Row(
                           children: [
+                            const Icon(
+                              Icons.credit_card_rounded,
+                              size: 16,
+                              color: AppColors.accent,
+                            ),
+                            const SizedBox(width: 6),
                             Text(
                               'Online Payment',
                               style: AppTextStyles.labelMd.copyWith(
@@ -770,32 +778,17 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                         Wrap(
                           spacing: 6,
                           runSpacing: 6,
-                          children: [
-                            for (final m in [
-                              'UPI',
-                              'VISA',
-                              'Mastercard',
-                              'RuPay',
-                              'Wallet',
-                            ])
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  m,
-                                  style: AppTextStyles.mono.copyWith(
-                                    fontSize: 9,
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
+                          children: const [
+                            _MethodChip(Icons.qr_code_2_rounded, 'UPI'),
+                            _MethodChip(Icons.credit_card_rounded, 'Cards'),
+                            _MethodChip(
+                              Icons.account_balance_outlined,
+                              'Net Banking',
+                            ),
+                            _MethodChip(
+                              Icons.account_balance_wallet_outlined,
+                              'Wallets',
+                            ),
                           ],
                         ),
                       ],
@@ -936,4 +929,36 @@ class _PaymentOption extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One accepted payment method on the online-payment card.
+class _MethodChip extends StatelessWidget {
+  const _MethodChip(this.icon, this.label);
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppColors.background,
+          borderRadius: BorderRadius.circular(AppRadius.full),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 13, color: AppColors.primary),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: AppTextStyles.labelMd.copyWith(
+                fontSize: 10.5,
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      );
 }
