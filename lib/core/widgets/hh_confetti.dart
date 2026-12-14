@@ -25,14 +25,15 @@ class _HhConfettiState extends State<HhConfetti>
   late final AnimationController _controller;
   late final List<_Particle> _particles;
 
+  // Brand-only palette: gold, navy, paper and a touch of success green.
   static const _palette = <Color>[
     AppColors.accent,
+    AppColors.accent,
+    Color(0xFFF6C870),
     AppColors.primary,
     AppColors.primaryLight,
+    Color(0xFFFFFFFF),
     AppColors.success,
-    Color(0xFFE85D75),
-    Color(0xFF6FB1FC),
-    Color(0xFFFFD166),
   ];
 
   @override
@@ -141,7 +142,7 @@ class _ConfettiPainter extends CustomPainter {
       final rotation = p.rotationStart + p.rotationSpeed * local;
       final fade = local < 0.85 ? 1.0 : (1 - (local - 0.85) / 0.15);
 
-      paint.color = p.color.withOpacity(fade.clamp(0.0, 1.0));
+      paint.color = p.color.withValues(alpha: fade.clamp(0.0, 1.0));
 
       canvas.save();
       canvas.translate(x, y);

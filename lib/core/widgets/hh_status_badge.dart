@@ -15,6 +15,7 @@ enum OrderStatusKind {
   returnRequested,
 }
 
+/// Status pill: a tinted capsule with a leading dot in the status colour.
 class HhStatusBadge extends StatelessWidget {
   final String label;
   final Color background;
@@ -38,11 +39,11 @@ class HhStatusBadge extends StatelessWidget {
         ),
       OrderStatusKind.confirmed => (
           AppColors.warningSurface,
-          AppColors.warning,
+          AppColors.warningDark,
           'Confirmed',
         ),
       OrderStatusKind.packed => (
-          AppColors.accentLight,
+          AppColors.accentSurface,
           AppColors.accentDark,
           'Packed',
         ),
@@ -53,7 +54,7 @@ class HhStatusBadge extends StatelessWidget {
         ),
       OrderStatusKind.outForDelivery => (
           AppColors.accentSurface,
-          AppColors.accent,
+          AppColors.accentDark,
           'Out for Delivery',
         ),
       OrderStatusKind.delivered => (
@@ -67,8 +68,8 @@ class HhStatusBadge extends StatelessWidget {
           'Cancelled',
         ),
       OrderStatusKind.returnRequested => (
-          const Color(0xFFF5F0FF),
-          const Color(0xFF7B2FBE),
+          const Color(0xFFF2EDFA),
+          const Color(0xFF6D3FB0),
           'Return Requested',
         ),
     };
@@ -78,21 +79,29 @@ class HhStatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md - 2,
-        vertical: 4,
-      ),
+      padding: const EdgeInsets.fromLTRB(8, 4, AppSpacing.md - 2, 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelMd.copyWith(
-          color: foreground,
-          fontSize: fontSize,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: foreground, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: AppTextStyles.labelMd.copyWith(
+              color: foreground,
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
       ),
     );
   }

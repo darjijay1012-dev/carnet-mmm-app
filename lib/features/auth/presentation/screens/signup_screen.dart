@@ -9,7 +9,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_form_widgets.dart';
@@ -88,136 +88,117 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text('Create account', style: AppTextStyles.titleLg),
+      appBar: HhAppBar(
+        actions: [
+          TextButton(
+            onPressed: () => context.go(AppRoutes.home),
+            style: authLinkStyle(color: AppColors.textSecondary),
+            child: const Text('Continue as guest'),
+          ),
+        ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'We\'ll email you a code to verify your address before your account is created.',
-                  style: AppTextStyles.bodyMd.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                AppTextField(
-                  key: const Key('auth_nameField'),
-                  label: 'Full name',
-                  hint: 'Your name',
-                  controller: _nameCtrl,
-                  keyboardType: TextInputType.name,
-                  validator: AuthValidators.name,
-                  prefix: const Icon(Icons.person_outline_rounded, size: 20),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(
-                  key: const Key('auth_signupEmailField'),
-                  label: 'Email address',
-                  hint: 'you@example.com',
-                  controller: _emailCtrl,
-                  keyboardType: TextInputType.emailAddress,
-                  validator: AuthValidators.email,
-                  prefix: const Icon(Icons.mail_outline_rounded, size: 20),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                AppTextField(
-                  key: const Key('auth_signupPhoneField'),
-                  label: 'Mobile number',
-                  hint: '9876543210',
-                  controller: _phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  textInputAction: TextInputAction.done,
-                  validator: AuthValidators.phone,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(10),
-                  ],
-                  prefix: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                      vertical: 14,
-                    ),
-                    child: Text(
-                      '+91',
-                      style: AppTextStyles.bodyLg.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Used for delivery updates. We verify your email, not your number.',
-                  style: AppTextStyles.bodySm.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.textTertiary,
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  AuthErrorBanner(message: _error!),
-                ],
-                const SizedBox(height: AppSpacing.xl),
-                AppButton(
-                  key: const Key('auth_signupSendCodeBtn'),
-                  label: 'Send verification code',
-                  isLoading: _sending,
-                  onTap: _sending ? null : _continue,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account?',
-                      style: AppTextStyles.bodyMd.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                    TextButton(
-                      key: const Key('auth_signupGoToLoginBtn'),
-                      // Signup is usually opened from the login screen, so go
-                      // back to it rather than stacking a second copy (Back
-                      // would then bounce between the two forms).
-                      onPressed: () => context.canPop()
-                          ? context.pop()
-                          : context.go(AppRoutes.login),
-                      child: Text(
-                        'Log in',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.accent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                Center(
-                  child: TextButton(
-                    onPressed: () => context.go(AppRoutes.home),
-                    child: Text(
-                      'Continue as guest',
-                      style: AppTextStyles.labelMd.copyWith(
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+      body: Form(
+        key: _formKey,
+        child: AuthFormLayout(
+          content: [
+            const AuthHeader(
+              title: 'Create your account',
+              subtitle:
+                  "We'll email you a code to verify your address before your account is created.",
             ),
+            const SizedBox(height: AppSpacing.xxxl),
+            AppTextField(
+              key: const Key('auth_nameField'),
+              label: 'Full name',
+              hint: 'Your name',
+              controller: _nameCtrl,
+              keyboardType: TextInputType.name,
+              validator: AuthValidators.name,
+              prefix: const Icon(Icons.person_outline_rounded, size: 20),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppTextField(
+              key: const Key('auth_signupEmailField'),
+              label: 'Email address',
+              hint: 'you@example.com',
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              validator: AuthValidators.email,
+              prefix: const Icon(Icons.mail_outline_rounded, size: 20),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            AppTextField(
+              key: const Key('auth_signupPhoneField'),
+              label: 'Mobile number',
+              hint: '9876543210',
+              controller: _phoneCtrl,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.done,
+              validator: AuthValidators.phone,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(10),
+              ],
+              prefix: const _CountryCodePrefix(),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            const AuthTrustLine(
+              icon: Icons.info_outline_rounded,
+              text:
+                  'Used for delivery updates. We verify your email, not your number.',
+            ),
+            AuthErrorSlot(message: _error),
+          ],
+          action: AppButton(
+            key: const Key('auth_signupSendCodeBtn'),
+            label: 'Send verification code',
+            isLoading: _sending,
+            onTap: _sending ? null : _continue,
+          ),
+          footer: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Already have an account?', style: AppTextStyles.bodyMd),
+              TextButton(
+                key: const Key('auth_signupGoToLoginBtn'),
+                // Signup is usually opened from the login screen, so go
+                // back to it rather than stacking a second copy (Back
+                // would then bounce between the two forms).
+                onPressed: () => context.canPop()
+                    ? context.pop()
+                    : context.go(AppRoutes.login),
+                style: authLinkStyle(),
+                child: const Text('Log in'),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// "+91" set inside the mobile field, divided from the number by a hairline.
+class _CountryCodePrefix extends StatelessWidget {
+  const _CountryCodePrefix();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(width: AppSpacing.lg),
+        Text(
+          '+91',
+          style: AppTextStyles.bodyLg.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Container(width: 1, height: 22, color: AppColors.divider),
+        const SizedBox(width: AppSpacing.md),
+      ],
     );
   }
 }

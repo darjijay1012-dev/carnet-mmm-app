@@ -1,17 +1,21 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/widgets/app_button.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../data/coupon_repository.dart';
 import '../providers/cart_provider.dart';
+import '../widgets/coupon_ticket.dart';
 
 class CouponScreen extends ConsumerStatefulWidget {
   const CouponScreen({super.key});
@@ -23,6 +27,7 @@ class CouponScreen extends ConsumerStatefulWidget {
 class _CouponScreenState extends ConsumerState<CouponScreen> {
   final TextEditingController _ctrl = TextEditingController();
   bool _applying = false;
+  bool _focused = false;
 
   @override
   void dispose() {
@@ -71,70 +76,21 @@ class _CouponScreenState extends ConsumerState<CouponScreen> {
           data: (d) => d.summary.appliedCouponCode,
           orElse: () => null,
         );
+    final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text('Apply Coupon', style: AppTextStyles.titleLg),
-      ),
+      appBar: const HhAppBar(title: 'Apply coupon'),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 48,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md + 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border.all(color: AppColors.divider, width: 1.5),
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                    ),
-                    alignment: Alignment.centerLeft,
-                    child: TextField(
-                      key: const Key('coupon_code_field'),
-                      controller: _ctrl,
-                      style: AppTextStyles.bodyLg.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.5,
-                      ),
-                      textCapitalization: TextCapitalization.characters,
-                      decoration: const InputDecoration(
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        focusedErrorBorder: InputBorder.none,
-                        filled: false,
-                        isCollapsed: true,
-                        contentPadding: EdgeInsets.zero,
-                        hintText: 'Enter Coupon Code',
-                      ),
-                      onSubmitted: _apply,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                SizedBox(
-                  width: 90,
-                  child: AppButton(
-                    key: const Key('coupon_apply_btn'),
-                    label: _applying ? '...' : 'Apply',
-                    size: AppButtonSize.medium,
-                    onTap: _applying ? null : () => _apply(_ctrl.text),
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.sm,
+              AppSpacing.gutter,
+              AppSpacing.lg,
             ),
+            child: _codeField(),
           ),
           Expanded(
             child: AsyncStateView<List<AvailableCoupon>>(
@@ -144,13 +100,22 @@ class _CouponScreenState extends ConsumerState<CouponScreen> {
               emptyIcon: Icons.local_offer_outlined,
               emptyTitle: 'No coupons available',
               emptyMessage:
-                  'Check back later for new offers, or apply a code directly above.',
+                  'Check back later for new offers, or enter a code above.',
               loading: (_) => ListView.separated(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                itemCount: 4,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(height: AppSpacing.sm),
-                itemBuilder: (_, __) => const HhShimmerBox(height: 80),
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.gutter,
+                  AppSpacing.xxl,
+                  AppSpacing.gutter,
+                  0,
+                ),
+                itemCount: 3,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.md),
+                itemBuilder: (_, _) => HhShimmerBox(
+                  height: 136,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                ),
               ),
               data: (coupons) {
                 final ready = coupons
@@ -164,48 +129,160 @@ class _CouponScreenState extends ConsumerState<CouponScreen> {
                 Widget card(AvailableCoupon c) {
                   final i = index++;
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
-                    child: _CouponCard(
-                      key: Key('coupon_item_${i}_card'),
-                      c: c,
-                      index: i,
-                      applied: c.code == appliedCode,
-                      onApply: () => _apply(c.code),
-                      onExplain: () => _explain(c),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+                    child: Reveal(
+                      index: math.min(i, 8),
+                      child: _CouponCard(
+                        key: Key('coupon_item_${i}_card'),
+                        c: c,
+                        index: i,
+                        applied: c.code == appliedCode,
+                        onApply: () => _apply(c.code),
+                        onExplain: () => _explain(c),
+                      ),
                     ),
                   );
                 }
 
                 return RefreshIndicator(
                   color: AppColors.primary,
+                  backgroundColor: AppColors.surface,
                   onRefresh: () => ref.refresh(availableCouponsProvider.future),
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.lg,
-                      0,
-                      AppSpacing.lg,
-                      AppSpacing.lg,
+                  child: RevealScope(
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(
+                        parent: AlwaysScrollableScrollPhysics(),
+                      ),
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.gutter,
+                        0,
+                        AppSpacing.gutter,
+                        bottom,
+                      ),
+                      children: [
+                        if (ready.isNotEmpty) ...[
+                          const _SectionLabel('Available for you'),
+                          for (final c in ready) card(c),
+                        ],
+                        if (locked.isNotEmpty) ...[
+                          const _SectionLabel('Add more to unlock'),
+                          for (final c in locked) card(c),
+                        ],
+                        if (used.isNotEmpty) ...[
+                          const _SectionLabel('Already used'),
+                          for (final c in used) card(c),
+                        ],
+                      ],
                     ),
-                    children: [
-                      if (ready.isNotEmpty) ...[
-                        const _SectionLabel('AVAILABLE FOR YOU'),
-                        for (final c in ready) card(c),
-                      ],
-                      if (locked.isNotEmpty) ...[
-                        const _SectionLabel('ADD MORE TO UNLOCK'),
-                        for (final c in locked) card(c),
-                      ],
-                      if (used.isNotEmpty) ...[
-                        const _SectionLabel('ALREADY USED'),
-                        for (final c in used) card(c),
-                      ],
-                    ],
                   ),
                 );
               },
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  /// "Promo code … Apply": the field and its action share one white bar.
+  Widget _codeField() {
+    return Focus(
+      // Only listens: the field inside takes the focus.
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (f) => setState(() => _focused = f),
+      child: AnimatedContainer(
+        duration: AppMotion.base,
+        curve: AppMotion.emphasized,
+        height: 56,
+        padding: const EdgeInsets.only(left: AppSpacing.lg, right: 6),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(
+            color: _focused ? AppColors.primary : AppColors.divider,
+            width: _focused ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.confirmation_number_outlined,
+              size: 20,
+              color: AppColors.textTertiary,
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: TextField(
+                key: const Key('coupon_code_field'),
+                controller: _ctrl,
+                style: AppTextStyles.labelLg.copyWith(
+                  fontSize: 15,
+                  letterSpacing: 1,
+                ),
+                textCapitalization: TextCapitalization.characters,
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  errorBorder: InputBorder.none,
+                  focusedErrorBorder: InputBorder.none,
+                  filled: false,
+                  isCollapsed: true,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: 'Enter coupon code',
+                  hintStyle: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                onSubmitted: _apply,
+              ),
+            ),
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _ctrl,
+              builder: (_, value, _) {
+                final hasCode = value.text.trim().isNotEmpty;
+                return TextButton(
+                  key: const Key('coupon_apply_btn'),
+                  onPressed: _applying ? null : () => _apply(_ctrl.text),
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(72, 44),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md - 2),
+                    ),
+                  ),
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.base,
+                    child: _applying
+                        ? const SizedBox(
+                            key: ValueKey('busy'),
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              strokeCap: StrokeCap.round,
+                            ),
+                          )
+                        : Text(
+                            'Apply',
+                            key: const ValueKey('idle'),
+                            style: AppTextStyles.labelLg.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: hasCode
+                                  ? AppColors.primary
+                                  : AppColors.textTertiary,
+                            ),
+                          ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -218,16 +295,8 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.sm),
-      child: Text(
-        text,
-        style: AppTextStyles.labelMd.copyWith(
-          fontSize: 12,
-          color: AppColors.textTertiary,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 0.6,
-        ),
-      ),
+      padding: const EdgeInsets.fromLTRB(4, AppSpacing.md, 4, AppSpacing.md),
+      child: Text(text.toUpperCase(), style: AppTextStyles.eyebrow),
     );
   }
 }
@@ -247,18 +316,25 @@ class _CouponCard extends StatelessWidget {
     required this.onExplain,
   });
 
-  String _expiresLabel() {
-    if (c.expiresAt == null) return '';
-    return 'Expires ${DateFormat('d MMM yyyy').format(c.expiresAt!)}';
-  }
-
   String _capLabel() {
     final parts = <String>[];
-    if (c.maxDiscount != null) parts.add('Max ₹${c.maxDiscount}');
     if (c.minOrderValue != null && c.minOrderValue! > 0) {
-      parts.add('Min ₹${c.minOrderValue}');
+      parts.add('Min. order ${CurrencyFormatter.format(c.minOrderValue!)}');
+    }
+    if (c.maxDiscount != null) {
+      parts.add('Max. discount ${CurrencyFormatter.format(c.maxDiscount!)}');
     }
     return parts.join(' · ');
+  }
+
+  String _footerNote() {
+    if (c.isUsed && c.usedAt != null) {
+      return 'Used on ${DateFormat('d MMM yyyy').format(c.usedAt!)}';
+    }
+    if (c.expiresAt != null) {
+      return 'Expires ${DateFormat('d MMM yyyy').format(c.expiresAt!)}';
+    }
+    return '';
   }
 
   @override
@@ -266,190 +342,148 @@ class _CouponCard extends StatelessWidget {
     final used = c.isUsed;
     final locked = c.status == CouponStatus.locked;
     final muted = used || locked;
+    final cap = _capLabel();
+    final description = c.description?.trim();
+    final showDescription =
+        description != null && description.isNotEmpty && description != c.title;
 
-    final card = HhCard(
-      padding: const EdgeInsets.all(AppSpacing.md + 2),
-      color: used ? AppColors.surfaceVariant : null,
-      border: applied
-          ? Border.all(color: AppColors.success, width: 1.5)
+    return CouponTicket(
+      color: applied
+          ? AppColors.successSurface
           : used
-          ? Border.all(color: AppColors.divider)
-          : null,
-      shadow: used ? const [] : null,
+          ? AppColors.surface3
+          : AppColors.surface,
+      borderColor: applied
+          ? AppColors.success.withValues(alpha: 0.45)
+          : AppColors.divider,
+      elevated: !used,
       onTap: locked ? onExplain : null,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      footer: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: used ? AppColors.divider : AppColors.accentSurface,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-            ),
-            child: Icon(
-              used
-                  ? Icons.check_circle_outline_rounded
-                  : Icons.local_offer_outlined,
-              size: 20,
-              color: used ? AppColors.textTertiary : AppColors.accent,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  c.code,
-                  style: AppTextStyles.labelLg.copyWith(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: muted ? AppColors.textTertiary : null,
-                    decoration: used ? TextDecoration.lineThrough : null,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  c.title,
-                  style: AppTextStyles.labelMd.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: used ? AppColors.textTertiary : null,
-                  ),
-                ),
-                if (_capLabel().isNotEmpty)
-                  Text(
-                    _capLabel(),
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                  ),
-                if (used && c.usedAt != null)
-                  Text(
-                    'Used on ${DateFormat('d MMM yyyy').format(c.usedAt!)}',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                  )
-                else if (_expiresLabel().isNotEmpty)
-                  Text(
-                    _expiresLabel(),
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                  ),
-                if (locked && c.reason != null) ...[
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.lock_outline_rounded,
-                        size: 12,
-                        color: AppColors.warning,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          c.reason!,
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 11,
-                            color: AppColors.warning,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ],
+            child: Text(
+              _footerNote(),
+              style: AppTextStyles.bodySm,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: AppSpacing.sm),
           if (applied)
-            const _Pill(
+            const _Status(
               label: 'Applied',
-              icon: Icons.check_rounded,
-              fg: AppColors.success,
-              bg: AppColors.successSurface,
+              icon: Icons.check_circle_rounded,
+              color: AppColors.success,
             )
           else if (used)
-            const _Pill(
-              label: 'USED',
-              fg: AppColors.textTertiary,
-              bg: AppColors.divider,
-            )
+            const _Status(label: 'Used', color: AppColors.textTertiary)
           else if (locked)
-            const _Pill(
+            const _Status(
               label: 'Locked',
               icon: Icons.lock_outline_rounded,
-              fg: AppColors.textSecondary,
-              bg: AppColors.surfaceVariant,
+              color: AppColors.textSecondary,
             )
           else
-            Material(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: InkWell(
-                key: Key('coupon_item_${index}_apply_btn'),
-                onTap: onApply,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.md - 2,
-                    vertical: 6,
-                  ),
-                  child: Text(
-                    'Apply',
-                    style: AppTextStyles.labelMd.copyWith(
-                      color: AppColors.textOnPrimary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+            TextButton(
+              key: Key('coupon_item_${index}_apply_btn'),
+              onPressed: onApply,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(64, 40),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+              ),
+              child: Text(
+                'Apply',
+                style: AppTextStyles.labelLg.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
         ],
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CouponCodePill(
+            code: c.code,
+            muted: muted,
+            strikethrough: used,
+            background: applied ? AppColors.surface : null,
+            foreground: applied ? AppColors.success : null,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            c.title,
+            style: AppTextStyles.titleMd.copyWith(
+              fontSize: 15,
+              color: used ? AppColors.textTertiary : AppColors.textPrimary,
+            ),
+          ),
+          if (showDescription) ...[
+            const SizedBox(height: 2),
+            Text(
+              description,
+              style: AppTextStyles.bodyMd.copyWith(
+                fontSize: 13,
+                color: used ? AppColors.textTertiary : null,
+              ),
+            ),
+          ],
+          if (cap.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(cap, style: AppTextStyles.bodySm),
+          ],
+          if (locked && c.reason != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Row(
+              children: [
+                const Icon(
+                  Icons.lock_outline_rounded,
+                  size: 14,
+                  color: AppColors.accentDark,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    c.reason!,
+                    style: AppTextStyles.labelMd.copyWith(
+                      color: AppColors.accentDark,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
     );
-
-    return used ? Opacity(opacity: 0.75, child: card) : card;
   }
 }
 
-class _Pill extends StatelessWidget {
+/// The state shown in a ticket's footer where the "Apply" action would be.
+class _Status extends StatelessWidget {
   final String label;
   final IconData? icon;
-  final Color fg;
-  final Color bg;
-  const _Pill({
-    required this.label,
-    this.icon,
-    required this.fg,
-    required this.bg,
-  });
+  final Color color;
+  const _Status({required this.label, this.icon, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm + 2,
-        vertical: 6,
-      ),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 12, color: fg),
-            const SizedBox(width: 4),
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 5),
           ],
           Text(
             label,
-            style: AppTextStyles.labelMd.copyWith(
-              fontSize: 11,
-              color: fg,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.3,
+            style: AppTextStyles.labelLg.copyWith(
+              fontSize: 13.5,
+              color: color,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],

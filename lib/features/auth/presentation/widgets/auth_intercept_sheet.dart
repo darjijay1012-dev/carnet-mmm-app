@@ -5,12 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_back_button.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
+import 'auth_form_widgets.dart';
 import 'auth_validators.dart';
 import 'otp_input_row.dart';
 
@@ -41,7 +45,6 @@ class AuthInterceptSheet extends ConsumerStatefulWidget {
       // full height (the title used to slide under the clock).
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: Colors.black54,
       isDismissible: true,
       enableDrag: true,
       builder: (_) => AuthInterceptSheet(heading: heading),
@@ -62,73 +65,74 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 220),
+      duration: AppMotion.fast,
       curve: Curves.easeOut,
       padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
+      child: DecoratedBox(
         decoration: const BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(AppRadius.sheet),
-            topRight: Radius.circular(AppRadius.sheet),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.sheet),
           ),
         ),
         child: SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(height: AppSpacing.sm),
-                _DragHandle(),
-                const SizedBox(height: AppSpacing.md),
-                // The signup step (email + name + phone + helper + error +
-                // button) is taller than the space left above a numeric
-                // keyboard on most phones. Letting the steps scroll inside a
-                // Flexible replaces the "BOTTOM OVERFLOWED" stripe with a
-                // sheet that shrinks to fit and scrolls the focused field
-                // into view.
-                Flexible(
-                  child: SingleChildScrollView(
-                    keyboardDismissBehavior:
-                        ScrollViewKeyboardDismissBehavior.manual,
-                    physics: const ClampingScrollPhysics(),
-                    child: AnimatedSize(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOut,
-                      alignment: Alignment.topCenter,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 240),
-                        // Default layout stacks children centred, which clips the
-                        // shorter step against the taller one mid-transition.
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: Alignment.topCenter,
-                          children: [...previous, ?current],
-                        ),
-                        child: SizedBox(
-                          key: ValueKey(_step),
-                          width: double.infinity,
-                          child: switch (_step) {
-                            _Step.details => _DetailsStep(
-                              heading: widget.heading,
-                              onSent: () => setState(() => _step = _Step.otp),
-                            ),
-                            _Step.otp => _OtpStep(
-                              onBack: () =>
-                                  setState(() => _step = _Step.details),
-                              onVerified: _onVerified,
-                            ),
-                            _Step.success => const _SuccessStep(),
-                          },
-                        ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SheetHandle(),
+              // The signup step (email + name + phone + helper + error +
+              // button) is taller than the space left above a numeric
+              // keyboard on most phones. Letting the steps scroll inside a
+              // Flexible replaces the "BOTTOM OVERFLOWED" stripe with a
+              // sheet that shrinks to fit and scrolls the focused field
+              // into view.
+              Flexible(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.manual,
+                  physics: const ClampingScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.md,
+                    AppSpacing.xl,
+                    AppSpacing.xl,
+                  ),
+                  child: AnimatedSize(
+                    duration: AppMotion.base,
+                    curve: AppMotion.emphasized,
+                    alignment: Alignment.topCenter,
+                    child: AnimatedSwitcher(
+                      duration: AppMotion.base,
+                      switchInCurve: AppMotion.emphasized,
+                      switchOutCurve: AppMotion.exit,
+                      // Default layout stacks children centred, which clips the
+                      // shorter step against the taller one mid-transition.
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.topCenter,
+                        children: [...previous, ?current],
+                      ),
+                      child: SizedBox(
+                        key: ValueKey(_step),
+                        width: double.infinity,
+                        child: switch (_step) {
+                          _Step.details => _DetailsStep(
+                            heading: widget.heading,
+                            onSent: () => setState(() => _step = _Step.otp),
+                          ),
+                          _Step.otp => _OtpStep(
+                            onBack: () =>
+                                setState(() => _step = _Step.details),
+                            onVerified: _onVerified,
+                          ),
+                          _Step.success => const _SuccessStep(),
+                        },
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xl),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -145,20 +149,6 @@ class _AuthInterceptSheetState extends ConsumerState<AuthInterceptSheet> {
     await Future<void>.delayed(const Duration(milliseconds: 750));
     if (!mounted) return;
     Navigator.of(context).pop(true);
-  }
-}
-
-class _DragHandle extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 36,
-      height: 4,
-      decoration: BoxDecoration(
-        color: AppColors.primary.withOpacity(0.25),
-        borderRadius: BorderRadius.circular(2),
-      ),
-    );
   }
 }
 
@@ -252,18 +242,21 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          widget.heading ?? 'Sign in to continue',
-          style: AppTextStyles.displayMd.copyWith(fontSize: 22),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          "We'll email you a 6-digit code to verify.",
-          style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
-          textAlign: TextAlign.center,
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: _IconTile(icon: Icons.lock_outline_rounded),
         ),
         const SizedBox(height: AppSpacing.lg),
+        Text(
+          widget.heading ?? 'Sign in to continue',
+          style: AppTextStyles.titleLg,
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          "We'll email you a 6-digit code to verify.",
+          style: AppTextStyles.bodyMd,
+        ),
+        const SizedBox(height: AppSpacing.xl),
         _PurposeToggle(
           purpose: _purpose,
           onChanged: (p) => setState(() {
@@ -283,66 +276,97 @@ class _DetailsStepState extends ConsumerState<_DetailsStep> {
           onChanged: () => setState(() => _error = null),
           onSubmitted: _submit,
         ),
-        if (_isSignup) ...[
-          const SizedBox(height: AppSpacing.sm + 2),
-          _SheetField(
-            fieldKey: const Key('auth_sheet_name_field'),
-            controller: _nameCtrl,
-            hint: 'Your full name',
-            icon: Icons.person_outline_rounded,
-            keyboardType: TextInputType.name,
-            hasError: _error != null,
-            onChanged: () => setState(() => _error = null),
-            onSubmitted: _submit,
-          ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          _SheetField(
-            fieldKey: const Key('auth_sheet_phone_field'),
-            controller: _phoneCtrl,
-            hint: '9876543210',
-            prefixText: '+91',
-            keyboardType: TextInputType.phone,
-            hasError: _error != null,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(10),
-            ],
-            onChanged: () => setState(() => _error = null),
-            onSubmitted: _submit,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'For delivery updates. Only your email is verified.',
-            style: AppTextStyles.bodySm.copyWith(
-              fontSize: 11.5,
-              color: AppColors.textTertiary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-        if (_error != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            _error!,
-            style: AppTextStyles.bodySm.copyWith(
-              fontSize: 12,
-              color: AppColors.error,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-        const SizedBox(height: AppSpacing.lg),
+        AnimatedSize(
+          duration: AppMotion.base,
+          curve: AppMotion.emphasized,
+          alignment: Alignment.topCenter,
+          child: !_isSignup
+              ? const SizedBox(width: double.infinity)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: AppSpacing.md),
+                    _SheetField(
+                      fieldKey: const Key('auth_sheet_name_field'),
+                      controller: _nameCtrl,
+                      hint: 'Your full name',
+                      icon: Icons.person_outline_rounded,
+                      keyboardType: TextInputType.name,
+                      hasError: _error != null,
+                      onChanged: () => setState(() => _error = null),
+                      onSubmitted: _submit,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    _SheetField(
+                      fieldKey: const Key('auth_sheet_phone_field'),
+                      controller: _phoneCtrl,
+                      hint: '9876543210',
+                      prefixText: '+91',
+                      keyboardType: TextInputType.phone,
+                      hasError: _error != null,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(10),
+                      ],
+                      onChanged: () => setState(() => _error = null),
+                      onSubmitted: _submit,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    const AuthTrustLine(
+                      icon: Icons.info_outline_rounded,
+                      text: 'For delivery updates. Only your email is verified.',
+                    ),
+                  ],
+                ),
+        ),
+        AuthErrorSlot(
+          message: _error,
+          padding: const EdgeInsets.only(top: AppSpacing.md),
+        ),
+        const SizedBox(height: AppSpacing.xl),
         AppButton(
           key: const Key('auth_sheet_send_otp_btn'),
           label: _isSignup ? 'Create account' : 'Send code',
           onTap: _isLoading ? null : _submit,
           isLoading: _isLoading,
         ),
+        const SizedBox(height: AppSpacing.sm),
+        // Same as swiping the sheet away: the caller gets `false` and the
+        // guest stays where they were.
+        AppButton(
+          key: const Key('auth_sheet_not_now_btn'),
+          label: 'Not now',
+          variant: AppButtonVariant.ghost,
+          size: AppButtonSize.medium,
+          onTap: () => Navigator.of(context).pop(false),
+        ),
       ],
     );
   }
 }
 
+/// Small navy tile with a gold glyph that heads the sheet.
+class _IconTile extends StatelessWidget {
+  final IconData icon;
+  const _IconTile({required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        boxShadow: AppShadows.cta,
+      ),
+      child: Icon(icon, size: 21, color: AppColors.accent),
+    );
+  }
+}
+
+/// Segmented "Sign in | Create account" switch: a white thumb slides over a
+/// recessed track.
 class _PurposeToggle extends StatelessWidget {
   final AuthPurpose purpose;
   final ValueChanged<AuthPurpose> onChanged;
@@ -354,27 +378,22 @@ class _PurposeToggle extends StatelessWidget {
     Widget tab(String label, AuthPurpose value, Key key) {
       final active = purpose == value;
       return Expanded(
-        child: GestureDetector(
-          key: key,
-          onTap: () => onChanged(value),
-          behavior: HitTestBehavior.opaque,
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 38,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: active ? AppColors.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              border: active
-                  ? Border.all(color: AppColors.primary, width: 1.5)
-                  : null,
-            ),
-            child: Text(
-              label,
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 13,
-                fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                color: active ? AppColors.textPrimary : AppColors.textSecondary,
+        child: Semantics(
+          button: true,
+          selected: active,
+          child: GestureDetector(
+            key: key,
+            onTap: () => onChanged(value),
+            behavior: HitTestBehavior.opaque,
+            child: Center(
+              child: AnimatedDefaultTextStyle(
+                duration: AppMotion.fast,
+                style: AppTextStyles.labelLg.copyWith(
+                  fontSize: 13.5,
+                  color: active ? AppColors.textPrimary : AppColors.textSecondary,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                ),
+                child: Text(label),
               ),
             ),
           ),
@@ -383,19 +402,47 @@ class _PurposeToggle extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.all(3),
+      height: 46,
+      padding: const EdgeInsets.all(AppSpacing.xs),
       decoration: BoxDecoration(
-        color: AppColors.background,
+        color: AppColors.surfaceVariant,
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.divider),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          tab('Sign in', AuthPurpose.login, const Key('auth_sheet_tab_login')),
-          tab(
-            'Create account',
-            AuthPurpose.signup,
-            const Key('auth_sheet_tab_signup'),
+          AnimatedAlign(
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
+            alignment: purpose == AuthPurpose.login
+                ? Alignment.centerLeft
+                : Alignment.centerRight,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppColors.shadowMedium,
+                      blurRadius: 6,
+                      offset: Offset(0, 2),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              tab('Sign in', AuthPurpose.login, const Key('auth_sheet_tab_login')),
+              tab(
+                'Create account',
+                AuthPurpose.signup,
+                const Key('auth_sheet_tab_signup'),
+              ),
+            ],
           ),
         ],
       ),
@@ -432,60 +479,59 @@ class _SheetField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(
-          color: hasError ? AppColors.error : AppColors.divider,
-          width: 1.5,
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    final Widget? prefix = prefixText != null
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: AppSpacing.lg),
+              Text(
+                prefixText!,
+                style: AppTextStyles.bodyLg.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Container(width: 1, height: 22, color: AppColors.divider),
+              const SizedBox(width: AppSpacing.md),
+            ],
+          )
+        : icon != null
+            ? Icon(icon, size: 20)
+            : null;
+
+    return TextField(
+      key: fieldKey,
+      controller: controller,
+      keyboardType: keyboardType,
+      textInputAction: TextInputAction.done,
+      autofocus: autofocus,
+      inputFormatters: inputFormatters,
+      style: AppTextStyles.bodyLg.copyWith(
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w500,
+      ),
+      decoration: InputDecoration(
+        hintText: hint,
+        prefixIcon: prefix,
+        // The sheet is white, so fields sit on a faintly warmer fill.
+        fillColor: AppColors.surface3,
+        enabledBorder: border(
+          hasError ? AppColors.error.withValues(alpha: 0.7) : AppColors.divider,
+          1,
+        ),
+        focusedBorder: border(
+          hasError ? AppColors.error : AppColors.primary,
+          1.5,
         ),
       ),
-      child: Row(
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 20, color: AppColors.textSecondary),
-            const SizedBox(width: AppSpacing.sm + 2),
-          ],
-          if (prefixText != null) ...[
-            Text(
-              prefixText!,
-              style: AppTextStyles.titleMd.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Container(width: 1, height: 22, color: AppColors.divider),
-            const SizedBox(width: AppSpacing.md),
-          ],
-          Expanded(
-            child: TextField(
-              key: fieldKey,
-              controller: controller,
-              keyboardType: keyboardType,
-              textInputAction: TextInputAction.done,
-              autofocus: autofocus,
-              inputFormatters: inputFormatters,
-              style: AppTextStyles.bodyLg.copyWith(fontWeight: FontWeight.w500),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                filled: false,
-                hintText: hint,
-                isCollapsed: true,
-                contentPadding: EdgeInsets.zero,
-              ),
-              onSubmitted: (_) => onSubmitted(),
-              onChanged: (_) => onChanged(),
-            ),
-          ),
-        ],
-      ),
+      onSubmitted: (_) => onSubmitted(),
+      onChanged: (_) => onChanged(),
     );
   }
 }
@@ -506,6 +552,11 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
   String _code = '';
   bool _isVerifying = false;
   String? _error;
+
+  /// The last verify attempt was rejected — the boxes show it until the
+  /// customer edits the code. (Presentation only: a resend failure also sets
+  /// [_error] but says nothing about the digits.)
+  bool _codeRejected = false;
   int _seconds = 0;
   Timer? _timer;
 
@@ -544,19 +595,26 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
     setState(() {
       _isVerifying = true;
       _error = null;
+      _codeRejected = false;
     });
     final res = await ref.read(authProvider.notifier).verifyOtp(otp: _code);
     if (!mounted) return;
     setState(() => _isVerifying = false);
     await res.fold(
-      (failure) async => setState(() => _error = failure.message),
+      (failure) async => setState(() {
+        _error = failure.message;
+        _codeRejected = true;
+      }),
       (_) => widget.onVerified(),
     );
   }
 
   Future<void> _resend() async {
     if (_seconds > 0) return;
-    setState(() => _error = null);
+    setState(() {
+      _error = null;
+      _codeRejected = false;
+    });
     final res = await ref.read(authProvider.notifier).resendOtp();
     if (!mounted) return;
     res.fold((f) {
@@ -570,87 +628,62 @@ class _OtpStepState extends ConsumerState<_OtpStep> {
     final auth = ref.watch(authProvider);
     final target = auth.maskedEmail ?? auth.email ?? '';
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Row(
           children: [
-            Semantics(
-              label: 'Back',
-              child: IconButton(
-                key: const Key('auth_sheet_otp_back_btn'),
-                onPressed: widget.onBack,
-                icon: const Icon(Icons.arrow_back_rounded, size: 22),
-                color: AppColors.primary,
-              ),
+            HhBackButton(
+              key: const Key('auth_sheet_otp_back_btn'),
+              onPressed: widget.onBack,
             ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Enter the 6-digit code',
-                    style: AppTextStyles.titleLg.copyWith(fontSize: 17),
-                  ),
+                  Text('Enter the 6-digit code', style: AppTextStyles.titleLg),
                   const SizedBox(height: 2),
                   Text(
                     'Sent to $target',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+                    style: AppTextStyles.bodySm,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 40),
           ],
         ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xxl),
         OtpInputRow(
           key: const Key('auth_sheet_otp_row'),
           length: _length,
+          hasError: _codeRejected,
           onChanged: (v) => setState(() {
             _code = v;
             _error = null;
+            _codeRejected = false;
           }),
           onCompleted: _verify,
+          footer: OtpResendLink(
+            buttonKey: const Key('auth_sheet_resend_btn'),
+            secondsLeft: _seconds,
+            onResend: _resend,
+          ),
         ),
-        if (_error != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            _error!,
-            style: AppTextStyles.bodySm.copyWith(
-              fontSize: 12,
-              color: AppColors.error,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-        const SizedBox(height: AppSpacing.md),
-        if (_seconds > 0)
-          Text(
-            'Resend code in 0:${_seconds.toString().padLeft(2, '0')}',
-            style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
-          )
-        else
-          TextButton(
-            key: const Key('auth_sheet_resend_btn'),
-            onPressed: _resend,
-            child: Text(
-              'Resend code',
-              style: AppTextStyles.labelLg.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-                fontSize: 14,
-              ),
-            ),
-          ),
-        const SizedBox(height: AppSpacing.md),
-        if (_isVerifying)
-          const SizedBox(
-            height: 22,
-            width: 22,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.4,
-              valueColor: AlwaysStoppedAnimation(AppColors.accent),
-            ),
-          ),
+        AuthErrorSlot(
+          message: _error,
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        // A complete code verifies by itself; the button shows progress and
+        // lets the customer retry the same code after an error.
+        AppButton(
+          label: 'Verify',
+          isLoading: _isVerifying,
+          onTap: (_code.length == _length && !_isVerifying) ? _verify : null,
+        ),
       ],
     );
   }
@@ -668,14 +701,11 @@ class _SuccessStep extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.md,
-        ),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         decoration: BoxDecoration(
           color: AppColors.successSurface,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(color: AppColors.success.withOpacity(0.25)),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: AppColors.success.withValues(alpha: 0.2)),
         ),
         child: Row(
           children: [
@@ -688,7 +718,7 @@ class _SuccessStep extends StatelessWidget {
               ),
               child: const Icon(
                 Icons.check_rounded,
-                size: 24,
+                size: 22,
                 color: AppColors.textOnPrimary,
               ),
             ),
@@ -698,14 +728,13 @@ class _SuccessStep extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    "You're in!",
-                    style: AppTextStyles.titleLg.copyWith(fontSize: 16),
-                  ),
+                  Text("You're in", style: AppTextStyles.titleMd),
                   const SizedBox(height: 2),
                   Text(
                     'Continuing where you left off…',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 12),
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

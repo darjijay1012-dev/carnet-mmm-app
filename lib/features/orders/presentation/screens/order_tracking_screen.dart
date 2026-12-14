@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -9,13 +10,16 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/hh_status_badge.dart';
+import '../../../../core/widgets/hh_sticky_bar.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../domain/order_models.dart';
 import '../providers/orders_provider.dart';
 import '../widgets/cancel_modal.dart';
+import '../widgets/order_ui.dart';
 import '../widgets/timeline.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class OrderTrackingScreen extends ConsumerWidget {
   final String orderId;
@@ -47,40 +51,18 @@ class OrderTrackingScreen extends ConsumerWidget {
       },
       child: Scaffold(
         backgroundColor: AppColors.background,
-        appBar: AppBar(
-          leading: const Padding(
-            padding: EdgeInsets.all(10),
-            child: HhBackButton(),
+        extendBody: true,
+        appBar: HhAppBar(
+          title: 'Track shipment',
+          subtitle: orderAsync.maybeWhen(
+            data: (o) => 'Order #${o.orderNumber}',
+            orElse: () => null,
           ),
-          titleSpacing: 0,
-          title: Text(
-            'Track Shipment',
-            style: AppTextStyles.titleMd.copyWith(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          actions: [
-            orderAsync.maybeWhen(
-              data: (o) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                child: Center(
-                  child: Text(
-                    '#${o.orderNumber}',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textTertiary,
-                    ),
-                  ),
-                ),
-              ),
-              orElse: () => const SizedBox.shrink(),
-            ),
-          ],
         ),
         body: AsyncStateView<OrderDetail>(
           value: orderAsync,
           onRetry: () => ref.invalidate(orderDetailPollingProvider(orderId)),
+          loading: (_) => const _TrackingSkeleton(),
           data: (o) => _Body(order: o, toStep: _toStep),
         ),
         // Customers often land here straight after paying ("Track My Order") or
@@ -88,32 +70,35 @@ class OrderTrackingScreen extends ConsumerWidget {
         // too while the order is still cancellable (up to Packed).
         bottomNavigationBar: orderAsync.maybeWhen(
           data: (o) => o.canCancel
-              ? SafeArea(
-                  child: Container(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    decoration: const BoxDecoration(
-                      color: AppColors.surface,
-                      border: Border(top: BorderSide(color: AppColors.divider)),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'You can cancel until the order is dispatched.',
-                          style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
-                        ),
-                        const SizedBox(height: AppSpacing.sm),
-                        SizedBox(
-                          width: double.infinity,
-                          child: AppButton(
-                            key: const Key('order_tracking_cancel_btn'),
-                            label: 'Cancel Order',
-                            variant: AppButtonVariant.secondary,
-                            onTap: () => showCancelOrderSheet(context, ref, o),
+              ? HhStickyBar(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.info_outline_rounded,
+                            size: 14,
+                            color: AppColors.textTertiary,
                           ),
-                        ),
-                      ],
-                    ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              'You can cancel until the order is dispatched.',
+                              style: AppTextStyles.bodySm,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm + 2),
+                      AppButton(
+                        key: const Key('order_tracking_cancel_btn'),
+                        label: 'Cancel order',
+                        variant: AppButtonVariant.secondary,
+                        onTap: () => showCancelOrderSheet(context, ref, o),
+                      ),
+                    ],
                   ),
                 )
               : null,
@@ -129,171 +114,209 @@ class _Body extends StatelessWidget {
   final TimelineStep Function(OrderTimelineStep) toStep;
   const _Body({required this.order, required this.toStep});
 
+  @override
+  Widget build(BuildContext context) {
+    // Inside the Scaffold body this already includes the sticky bar, if any.
+    final bottomPad = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
+    return RevealScope(
+      child: ListView(
+        physics: const BouncingScrollPhysics(
+          parent: AlwaysScrollableScrollPhysics(),
+        ),
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          AppSpacing.xs,
+          AppSpacing.gutter,
+          bottomPad,
+        ),
+        children: [
+          Reveal(child: _ArrivalCard(order: order)),
+          Reveal(
+            index: 1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                4,
+                AppSpacing.xxxl - 4,
+                0,
+                AppSpacing.md,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      order.trackingFor == 'return'
+                          ? 'Return status'
+                          : 'Shipment status',
+                      style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+                    ),
+                  ),
+                  // The screen re-reads the order every few seconds.
+                  const HhStatusBadge(
+                    label: 'Live',
+                    background: AppColors.successSurface,
+                    foreground: AppColors.success,
+                    fontSize: 10.5,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Reveal(
+            index: 2,
+            child: HhCard(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg + 2,
+                AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: HhTimeline(steps: order.timeline.map(toStep).toList()),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Headline card: when it arrives (or where it stands), where it is going,
+/// and who is carrying it.
+class _ArrivalCard extends StatelessWidget {
+  final OrderDetail order;
+  const _ArrivalCard({required this.order});
+
+  /// Whether the headline is an expected date rather than a status.
+  bool get _showsDate =>
+      order.status != 'delivered' &&
+      order.expectedDelivery != null &&
+      order.status != 'cancelled' &&
+      order.status != 'returned';
+
   String _arrivalLabel() {
     if (order.status == 'delivered') return 'Delivered';
     if (order.expectedDelivery == null ||
         order.status == 'cancelled' ||
         order.status == 'returned') {
-      return order.statusLabel;
+      return orderStatusText(order.status, order.statusLabel);
     }
     return DateFormat('EEEE, d MMM').format(order.expectedDelivery!);
   }
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      children: [
-        Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.all(AppSpacing.xxl),
-          child: Column(
+    final isReturn = order.trackingFor == 'return';
+    final courier = order.courierLabel;
+    final awb = order.awb;
+    final hasCourier = courier != null && courier.isNotEmpty;
+    final hasAwb = awb != null && awb.isNotEmpty;
+    final place = [
+      order.address.city,
+      order.address.pincode,
+    ].where((e) => e.isNotEmpty).join(' – ');
+
+    return HhCard(
+      padding: const EdgeInsets.all(AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                switch (order.status) {
-                  'delivered' => 'DELIVERED',
-                  'cancelled' || 'returned' => 'ORDER STATUS',
-                  _ => 'ARRIVING',
-                },
-                style: AppTextStyles.labelMd.copyWith(
-                  fontSize: 11,
-                  color: AppColors.textTertiary,
-                  letterSpacing: 0.6,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _arrivalLabel(),
-                style: AppTextStyles.displayMd.copyWith(
-                  fontSize: 22,
-                  letterSpacing: -0.4,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.background,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 14,
-                      color: AppColors.accent,
-                    ),
-                    const SizedBox(width: 4),
                     Text(
-                      '${order.address.city} – ${order.address.pincode}',
-                      style: AppTextStyles.labelMd.copyWith(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      _showsDate ? 'ARRIVING' : 'ORDER STATUS',
+                      style: AppTextStyles.eyebrow,
                     ),
+                    const SizedBox(height: 6),
+                    Text(_arrivalLabel(), style: AppTextStyles.displayLg),
                   ],
                 ),
               ),
-              if (order.courierLabel != null &&
-                  order.courierLabel!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Courier: ${order.courierLabel}',
-                  style: AppTextStyles.labelMd.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-              if (order.awb != null && order.awb!.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(
-                  '${order.trackingFor == 'return' ? 'Return AWB' : 'AWB'}: ${order.awb}',
-                  style: AppTextStyles.mono.copyWith(
-                    fontSize: 11.5,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-              if (order.trackingFor == 'return' &&
-                  (order.awb == null || order.awb!.isEmpty)) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Your return pickup is being arranged. The tracking number appears here once it is booked.',
-                  style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
-                ),
-              ],
-              // Only rendered when the backend supplied a URL. The app never
-              // builds one itself — see OrderDetail.trackingUrl.
-              if (order.trackingUrl != null &&
-                  order.trackingUrl!.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _TrackOnCourierSiteButton(url: order.trackingUrl!),
+              // With a date as the headline, the status still needs saying.
+              if (_showsDate) ...[
+                const SizedBox(width: AppSpacing.sm),
+                OrderStatusLook.of(
+                  order.status,
+                ).badge(orderStatusText(order.status, order.statusLabel)),
               ],
             ],
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: HhCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(
-                      order.trackingFor == 'return'
-                          ? 'Return Status'
-                          : 'Shipment Status',
-                      style: AppTextStyles.titleMd.copyWith(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.successSurface,
-                        borderRadius: BorderRadius.circular(AppRadius.full),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.sync_rounded,
-                            size: 11,
-                            color: AppColors.success,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Live',
-                            style: AppTextStyles.labelMd.copyWith(
-                              fontSize: 10,
-                              color: AppColors.success,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.md + 2),
-                HhTimeline(steps: order.timeline.map(toStep).toList()),
+          if (place.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.sm + 2,
+                6,
+                AppSpacing.md,
+                6,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.location_on_outlined,
+                    size: 15,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    place,
+                    style: AppTextStyles.labelMd.copyWith(fontSize: 12.5),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (hasCourier || hasAwb) ...[
+            const SizedBox(height: AppSpacing.lg),
+            OrderFactsTile(
+              facts: [
+                if (hasCourier) OrderFact('Courier', courier),
+                if (hasAwb)
+                  OrderFact(isReturn ? 'Return AWB' : 'AWB', awb, mono: true),
               ],
             ),
-          ),
-        ),
-      ],
+          ],
+          if (isReturn && !hasAwb) ...[
+            const SizedBox(height: AppSpacing.md),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 1),
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: AppColors.textTertiary,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Your return pickup is being arranged. The tracking number appears here once it is booked.',
+                    style: AppTextStyles.bodySm.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          // Only rendered when the backend supplied a URL. The app never
+          // builds one itself — see OrderDetail.trackingUrl.
+          if (order.trackingUrl != null && order.trackingUrl!.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.lg),
+            _TrackOnCourierSiteButton(url: order.trackingUrl!),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -328,16 +351,80 @@ class _TrackOnCourierSiteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return OutlinedButton.icon(
-      onPressed: () => _open(context),
-      icon: const Icon(Icons.open_in_new, size: 16),
-      label: const Text('Track on courier site'),
-      style: OutlinedButton.styleFrom(
-        foregroundColor: AppColors.textPrimary,
-        side: const BorderSide(color: AppColors.divider),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    return AppButton(
+      label: 'Track on courier site',
+      variant: AppButtonVariant.secondary,
+      size: AppButtonSize.medium,
+      trailingIcon: const Icon(Icons.open_in_new_rounded),
+      onTap: () => _open(context),
+    );
+  }
+}
+
+/// Loading placeholder shaped like the arrival card and the timeline.
+class _TrackingSkeleton extends StatelessWidget {
+  const _TrackingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.xs,
+        AppSpacing.gutter,
+        AppSpacing.xxl,
       ),
+      children: [
+        HhCard(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const HhShimmerBox(width: 70, height: 10),
+              const SizedBox(height: 10),
+              const HhShimmerBox(width: 190, height: 24),
+              const SizedBox(height: AppSpacing.md),
+              HhShimmerBox(
+                width: 120,
+                height: 26,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              HhShimmerBox(
+                height: 64,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+            ],
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, AppSpacing.xxxl - 4, 0, AppSpacing.md),
+          child: HhShimmerBox(width: 140, height: 16),
+        ),
+        HhCard(
+          padding: const EdgeInsets.all(AppSpacing.xl),
+          child: Column(
+            children: [
+              for (var i = 0; i < 5; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.xl),
+                Row(
+                  children: [
+                    HhShimmerBox(
+                      width: 22,
+                      height: 22,
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                    ),
+                    const SizedBox(width: AppSpacing.md + 2),
+                    const Expanded(child: HhShimmerBox(height: 13)),
+                    const SizedBox(width: 90),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

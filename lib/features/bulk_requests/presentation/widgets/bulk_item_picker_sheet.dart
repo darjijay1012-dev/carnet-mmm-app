@@ -11,6 +11,8 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/async_state_view.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_back_button.dart';
 import '../../../categories/domain/category_models.dart';
 import '../../../categories/presentation/providers/categories_providers.dart';
 import '../../../products/domain/product_models.dart';
@@ -215,63 +217,52 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
             top: Radius.circular(AppRadius.sheet),
           ),
         ),
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg,
-          AppSpacing.md,
-          AppSpacing.lg,
-          0,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AppColors.stroke,
-                  borderRadius: BorderRadius.circular(AppRadius.full),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
+            const SheetHandle(),
+            const SizedBox(height: AppSpacing.xs),
             Row(
               children: [
                 if (_mode == _PickerMode.category) ...[
-                  InkWell(
-                    key: const Key('bulk_category_back_btn'),
-                    borderRadius: BorderRadius.circular(AppRadius.full),
-                    onTap: () => setState(() => _mode = _PickerMode.browse),
-                    child: const Padding(
-                      padding: EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.arrow_back_rounded,
-                        color: AppColors.textPrimary,
-                      ),
+                  Semantics(
+                    button: true,
+                    label: 'Back to categories',
+                    child: HhIconButton(
+                      key: const Key('bulk_category_back_btn'),
+                      icon: Icons.arrow_back_ios_new_rounded,
+                      iconSize: 16,
+                      onTap: () => setState(() => _mode = _PickerMode.browse),
                     ),
                   ),
-                  const SizedBox(width: AppSpacing.sm),
+                  const SizedBox(width: AppSpacing.md),
                 ],
                 Expanded(
-                  child: Text(
-                    _title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.displayMd.copyWith(
-                      fontSize: 20,
-                      letterSpacing: -0.3,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        _title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTextStyles.titleLg,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _subtitle,
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontSize: 12.5,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              _subtitle,
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
-            ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
             ...switch (_mode) {
               _PickerMode.custom => [_buildCustom()],
               _PickerMode.category => _buildCategory(),
@@ -337,23 +328,37 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
         controller: _search,
         onChanged: _onSearchChanged,
         textInputAction: TextInputAction.search,
-        style: AppTextStyles.bodyLg.copyWith(color: AppColors.textPrimary),
+        style: AppTextStyles.bodyLg.copyWith(
+          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w500,
+        ),
         decoration: InputDecoration(
           hintText: 'Search products',
+          fillColor: AppColors.background,
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md + 2,
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            borderSide: BorderSide.none,
+          ),
           prefixIcon: const Icon(
             Icons.search_rounded,
             color: AppColors.textTertiary,
+            size: 21,
           ),
           suffixIcon: _search.text.isEmpty
               ? null
               : IconButton(
+                  tooltip: 'Clear',
                   icon: const Icon(Icons.close_rounded, size: 18),
                   color: AppColors.textTertiary,
                   onPressed: _clearSearch,
                 ),
         ),
       ),
-      const SizedBox(height: AppSpacing.sm),
+      const SizedBox(height: AppSpacing.xs),
       Flexible(
         child: ListView(
           shrinkWrap: true,
@@ -374,7 +379,7 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
               else
                 for (final p in _results) ...[
                   _productRow(p),
-                  const Divider(height: 1),
+                  const Divider(height: 1, indent: 52),
                 ],
             ],
             _PickerRow(
@@ -390,7 +395,7 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
               ),
               onTap: () => _openCustom(typed),
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, indent: 52),
             const _SectionLabel('Browse by category'),
             AsyncStateView<List<CategoryItem>>(
               value: categories,
@@ -403,7 +408,7 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
                 return Column(
                   children: [
                     for (var i = 0; i < all.length; i++) ...[
-                      if (i > 0) const Divider(height: 1),
+                      if (i > 0) const Divider(height: 1, indent: 52),
                       _categoryRow(all[i], i),
                     ],
                   ],
@@ -436,7 +441,7 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
         added != null
             ? Icons.check_circle_rounded
             : Icons.add_circle_outline_rounded,
-        color: added != null ? AppColors.success : AppColors.accent,
+        color: added != null ? AppColors.success : AppColors.primary,
       ),
       onTap: () => _pickProduct(p),
     );
@@ -462,16 +467,19 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
         onPressed: () => _pickCategory(c),
         style: TextButton.styleFrom(
           foregroundColor: AppColors.primary,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-          minimumSize: const Size(0, 32),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          backgroundColor: added != null
+              ? AppColors.successSurface
+              : AppColors.primarySurface,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          minimumSize: const Size(0, 34),
+          shape: const StadiumBorder(),
         ),
         child: Text(
           added != null ? 'Add 1 more' : 'Add as category',
           style: AppTextStyles.labelMd.copyWith(
             fontSize: 12.5,
-            color: AppColors.primary,
-            fontWeight: FontWeight.w600,
+            color: added != null ? AppColors.success : AppColors.primary,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
@@ -507,11 +515,11 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
                 added != null
                     ? Icons.check_circle_rounded
                     : Icons.add_circle_outline_rounded,
-                color: added != null ? AppColors.success : AppColors.accent,
+                color: added != null ? AppColors.success : AppColors.primary,
               ),
               onTap: () => _pickCategory(c),
             ),
-            const Divider(height: 1),
+            const Divider(height: 1, indent: 52),
             const _SectionLabel('Products'),
             FutureBuilder<ProductPage>(
               future: _categoryProducts,
@@ -539,7 +547,7 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
                   children: [
                     for (final p in page.items) ...[
                       _productRow(p),
-                      const Divider(height: 1),
+                      const Divider(height: 1, indent: 52),
                     ],
                     if (page.hasMore)
                       const _InlineMessage(
@@ -558,8 +566,27 @@ class _BulkItemPickerSheetState extends ConsumerState<BulkItemPickerSheet> {
   List<Widget> _shimmerRows(int n) => List.generate(
         n,
         (_) => const Padding(
-          padding: EdgeInsets.symmetric(vertical: 6),
-          child: HhShimmerBox(height: 40),
+          padding: EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            children: [
+              HhShimmerBox(
+                width: 40,
+                height: 40,
+                borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+              ),
+              SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    HhShimmerBox(width: 160, height: 12),
+                    SizedBox(height: 6),
+                    HhShimmerBox(width: 90, height: 10),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       );
 }
@@ -571,15 +598,8 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md, bottom: AppSpacing.xs),
-      child: Text(
-        text,
-        style: AppTextStyles.titleMd.copyWith(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppColors.textSecondary,
-        ),
-      ),
+      padding: const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xs),
+      child: Text(text.toUpperCase(), style: AppTextStyles.eyebrow),
     );
   }
 }
@@ -600,11 +620,24 @@ class _InlineMessage extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+              style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5),
             ),
           ),
           if (actionLabel != null && onAction != null)
-            TextButton(onPressed: onAction, child: Text(actionLabel!)),
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentDark,
+              ),
+              child: Text(
+                actionLabel!,
+                style: AppTextStyles.labelLg.copyWith(
+                  fontSize: 13,
+                  color: AppColors.accentDark,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -646,11 +679,7 @@ class _PickerRow extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 14,
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTextStyles.labelLg.copyWith(fontSize: 14),
                   ),
                   if (sub != null && sub.isNotEmpty) ...[
                     const SizedBox(height: 2),
@@ -658,7 +687,7 @@ class _PickerRow extends StatelessWidget {
                       sub,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                      style: AppTextStyles.bodySm,
                     ),
                   ],
                 ],

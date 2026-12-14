@@ -1,23 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
-import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../../core/widgets/carnet_wordmark.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/auth_form_widgets.dart';
 
 class _OnboardPage {
   final String title;
   final String body;
-  final Widget illustration;
-  const _OnboardPage(this.title, this.body, this.illustration);
+  final String image;
+  const _OnboardPage(this.title, this.body, this.image);
 }
 
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -31,21 +32,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _controller = PageController();
   int _index = 0;
 
-  late final List<_OnboardPage> _pages = const [
+  static const List<_OnboardPage> _pages = [
     _OnboardPage(
-      'Premium Stationery for Every Need',
+      'Premium stationery for every need',
       "From school supplies to office essentials — discover hundreds of quality products from Carnet's trusted collection.",
-      _FlatlayIllustration(),
+      AppAssets.splashBg,
     ),
     _OnboardPage(
-      'Delivery Across Godhra & Panchmahal',
+      'Delivery across Godhra & Panchmahal',
       'Order from home and get your stationery delivered to your door. We share the delivery date for each order once it is confirmed.',
-      _DeliveryIllustration(),
+      AppAssets.paperReams,
     ),
     _OnboardPage(
-      'Pay Your Way — UPI, Cards, or COD',
+      'Pay your way — UPI, cards or COD',
       'Choose from UPI, credit/debit cards, net banking, or simply pay cash on delivery — safe, fast, and flexible.',
-      _PaymentIllustration(),
+      AppAssets.notebookStack,
     ),
   ];
 
@@ -62,8 +63,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       _finish();
     } else {
       _controller.nextPage(
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOut,
+        duration: AppMotion.slow,
+        curve: AppMotion.emphasized,
       );
     }
   }
@@ -71,13 +72,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _back() {
     if (_index > 0) {
       _controller.previousPage(
-        duration: const Duration(milliseconds: 280),
-        curve: Curves.easeOut,
+        duration: AppMotion.slow,
+        curve: AppMotion.emphasized,
       );
     }
   }
 
-  /// "Get Started" / "Skip": browse as a guest. Unchanged guest-first flow —
+  /// "Get started" / "Skip": browse as a guest. Unchanged guest-first flow —
   /// the sign-in sheet appears only when a protected action needs it.
   Future<void> _finish() => _completeAndGo(AppRoutes.home);
 
@@ -95,29 +96,83 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: PageView.builder(
-                key: const Key('onboarding_page_view'),
-                controller: _controller,
-                itemCount: _pages.length,
-                onPageChanged: (i) => setState(() => _index = i),
-                itemBuilder: (_, i) => _OnboardPageView(page: _pages[i]),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 560),
+              child: Column(
+                children: [
+                  _TopBar(showSkip: !_isLast, onSkip: _finish),
+                  Expanded(
+                    child: PageView.builder(
+                      key: const Key('onboarding_page_view'),
+                      controller: _controller,
+                      itemCount: _pages.length,
+                      onPageChanged: (i) => setState(() => _index = i),
+                      itemBuilder: (_, i) => _OnboardPageView(
+                        page: _pages[i],
+                        index: i,
+                        controller: _controller,
+                      ),
+                    ),
+                  ),
+                  _Footer(
+                    index: _index,
+                    total: _pages.length,
+                    isLast: _isLast,
+                    onNext: _next,
+                    onBack: _back,
+                    onLogin: _openLogin,
+                    onRegister: _openRegister,
+                  ),
+                ],
               ),
             ),
-            _Footer(
-              index: _index,
-              total: _pages.length,
-              isLast: _isLast,
-              onNext: _next,
-              onBack: _back,
-              onSkip: _finish,
-              onLogin: _openLogin,
-              onRegister: _openRegister,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Wordmark on the left, a quiet "Skip" on the right (until the last page,
+/// where "Get started" does the same thing).
+class _TopBar extends StatelessWidget {
+  final bool showSkip;
+  final VoidCallback onSkip;
+  const _TopBar({required this.showSkip, required this.onSkip});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.only(
+          left: AppSpacing.gutter,
+          right: AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            const CarnetWordmark(size: 22, color: AppColors.primary),
+            const Spacer(),
+            AnimatedSwitcher(
+              duration: AppMotion.base,
+              switchInCurve: AppMotion.emphasized,
+              switchOutCurve: AppMotion.exit,
+              child: showSkip
+                  ? TextButton(
+                      key: const Key('onboarding_skip_btn'),
+                      onPressed: onSkip,
+                      style: authLinkStyle(color: AppColors.textSecondary),
+                      child: const Text('Skip'),
+                    )
+                  : const SizedBox(height: 40),
             ),
           ],
         ),
@@ -126,62 +181,147 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   }
 }
 
+/// One page: a large photo card that drifts slower than the swipe (a gentle
+/// parallax), then the title and body, which fade as the page leaves.
 class _OnboardPageView extends StatelessWidget {
   final _OnboardPage page;
-  const _OnboardPageView({required this.page});
+  final int index;
+  final PageController controller;
+  const _OnboardPageView({
+    required this.page,
+    required this.index,
+    required this.controller,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final pad = Responsive.horizontalPadding(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(pad - 8, AppSpacing.sm, pad - 8, 0),
-      // Scrollable so a short screen clips nothing: the last page's footer
-      // (Get Started + Log in / Create account) is taller than the others.
-      child: SingleChildScrollView(
-        physics: const ClampingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1.05,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.xl),
-                child: page.illustration,
-              ),
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        // How far this page is from settled: 0 when centred, ±1 a page away.
+        var delta = 0.0;
+        if (controller.hasClients && controller.position.haveDimensions) {
+          delta = (controller.page ?? index.toDouble()) - index;
+        }
+        final fade = (1 - delta.abs() * 1.6).clamp(0.0, 1.0);
+
+        final text = Opacity(
+          opacity: fade,
+          child: Transform.translate(
+            // Copy runs slightly ahead of the photo, so the two separate.
+            offset: Offset(-delta * 28, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  page.title,
+                  key: ValueKey('t-${page.title}'),
+                  style: AppTextStyles.displayLg,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  page.body,
+                  key: ValueKey('b-${page.title}'),
+                  style: AppTextStyles.bodyLg,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.xl),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          ),
+        );
+
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            const padding = EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.xs,
+              AppSpacing.gutter,
+              0,
+            );
+            // A short screen scrolls a fixed-height photo instead of
+            // squeezing it, so the copy is never clipped.
+            if (constraints.maxHeight < 440) {
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                padding: padding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      height: 200,
+                      child: _PhotoCard(asset: page.image, delta: delta),
+                    ),
+                    const SizedBox(height: AppSpacing.xxl),
+                    text,
+                  ],
+                ),
+              );
+            }
+            return Padding(
+              padding: padding,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                        page.title,
-                        style: AppTextStyles.displayLg.copyWith(
-                          letterSpacing: -0.5,
-                          height: 1.25,
-                        ),
-                      )
-                      .animate(key: ValueKey('t-${page.title}'))
-                      .fadeIn(duration: 380.ms)
-                      .slideY(begin: 0.15, end: 0, duration: 380.ms),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                        page.body,
-                        style: AppTextStyles.bodyLg.copyWith(height: 1.6),
-                      )
-                      .animate(key: ValueKey('b-${page.title}'))
-                      .fadeIn(delay: 100.ms, duration: 380.ms)
-                      .slideY(
-                        begin: 0.15,
-                        end: 0,
-                        delay: 100.ms,
-                        duration: 380.ms,
-                      ),
+                  Expanded(
+                    child: _PhotoCard(asset: page.image, delta: delta),
+                  ),
+                  const SizedBox(height: AppSpacing.xxxl - AppSpacing.xs),
+                  text,
                 ],
               ),
-            ),
-          ],
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _PhotoCard extends StatelessWidget {
+  final String asset;
+
+  /// This page's offset from settled, -1…1.
+  final double delta;
+  const _PhotoCard({required this.asset, required this.delta});
+
+  /// How far the photo drifts against the swipe, as a share of card width.
+  static const double _drift = 0.14;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.xxl);
+    return Transform.scale(
+      scale: 1 - delta.abs().clamp(0.0, 1.0) * 0.04,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.surfaceVariant,
+          borderRadius: radius,
+          boxShadow: AppShadows.soft,
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              // The photo is wider than the card by the drift on each side,
+              // so shifting it never shows an edge.
+              final w = c.maxWidth * (1 + _drift * 2);
+              return OverflowBox(
+                minWidth: w,
+                maxWidth: w,
+                child: Transform.translate(
+                  offset: Offset(delta * c.maxWidth * _drift, 0),
+                  child: Image.asset(
+                    asset,
+                    width: w,
+                    height: c.maxHeight,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const ColoredBox(color: AppColors.surfaceVariant),
+                  ),
+                ),
+              );
+            },
+          ),
         ),
       ),
     );
@@ -194,7 +334,6 @@ class _Footer extends StatelessWidget {
   final bool isLast;
   final VoidCallback onNext;
   final VoidCallback onBack;
-  final VoidCallback onSkip;
   final VoidCallback onLogin;
   final VoidCallback onRegister;
   const _Footer({
@@ -203,472 +342,115 @@ class _Footer extends StatelessWidget {
     required this.isLast,
     required this.onNext,
     required this.onBack,
-    required this.onSkip,
     required this.onLogin,
     required this.onRegister,
   });
 
   @override
   Widget build(BuildContext context) {
-    final pad = Responsive.horizontalPadding(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(pad, 0, pad, AppSpacing.xxl),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: List.generate(total, (i) {
-                  final active = i == index;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 240),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    height: 6,
-                    width: active ? 22 : 6,
-                    decoration: BoxDecoration(
-                      color: active ? AppColors.accent : AppColors.stroke,
-                      borderRadius: BorderRadius.circular(AppRadius.full),
-                    ),
-                  );
-                }),
-              ),
-              Text(
-                '0${index + 1} / 0$total',
-                style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          if (isLast) ...[
-            AppButton(
-              key: const Key('onboarding_get_started_btn'),
-              label: 'Get Started',
-              onTap: onNext,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Browse as a guest, or sign in to track orders and save addresses.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodySm.copyWith(
-                fontSize: 11.5,
-                color: AppColors.textTertiary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Row(
-              children: [
-                Expanded(
-                  child: AppButton(
-                    key: const Key('onboarding_login_btn'),
-                    label: 'Log in',
-                    variant: AppButtonVariant.secondary,
-                    size: AppButtonSize.medium,
-                    onTap: onLogin,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: AppButton(
-                    key: const Key('onboarding_register_btn'),
-                    label: 'Create account',
-                    variant: AppButtonVariant.secondary,
-                    size: AppButtonSize.medium,
-                    onTap: onRegister,
-                  ),
-                ),
-              ],
-            ),
-          ] else
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                TextButton(
-                  key: Key(
-                    index == 0 ? 'onboarding_skip_btn' : 'onboarding_back_btn',
-                  ),
-                  onPressed: index == 0 ? onSkip : onBack,
-                  child: Text(
-                    index == 0 ? 'Skip' : '← Back',
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: AppColors.textTertiary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 120,
-                  child: AppButton(
-                    key: const Key('onboarding_next_btn'),
-                    label: 'Next →',
-                    onTap: onNext,
-                    size: AppButtonSize.medium,
-                    fullWidth: true,
-                  ),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// =================== Illustrations =====================
-
-class _FlatlayIllustration extends StatelessWidget {
-  const _FlatlayIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.surfaceVariant,
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          Expanded(
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: _IlloTile(
-                    label: 'NOTEBOOK FLATLAY',
-                    variant: HhPlaceholderVariant.cream,
-                    assetPath: AppAssets.backToSchool,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: _IlloTile(
-                    label: 'PEN SET',
-                    variant: HhPlaceholderVariant.navy,
-                    assetPath: AppAssets.ballPen,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Expanded(
-            child: Row(
-              children: [
-                // These tiles used to show caption text ("RULER", "PEN SET",
-                // …) on pattern placeholders; they now use the real photos
-                // bundled in assets/images.
-                Expanded(
-                  child: _IlloTile(
-                    label: 'SKETCH PENS',
-                    variant: HhPlaceholderVariant.defaultPattern,
-                    assetPath: AppAssets.sketchPens,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  flex: 2,
-                  child: _IlloTile(
-                    label: 'GEOMETRY + WATERCOLOUR',
-                    variant: HhPlaceholderVariant.defaultPattern,
-                    assetPath: AppAssets.geometryBox,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _IlloTile extends StatelessWidget {
-  final String label;
-  final HhPlaceholderVariant variant;
-  final String? assetPath;
-  const _IlloTile({
-    required this.label,
-    required this.variant,
-    this.assetPath,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return HhProductPlaceholder(
-      label: label,
-      variant: variant,
-      assetPath: assetPath,
-      borderRadius: BorderRadius.circular(AppRadius.md),
-      labelFontSize: 9,
-    );
-  }
-}
-
-
-class _DeliveryIllustration extends StatelessWidget {
-  const _DeliveryIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
+    final steps = Row(
+      key: const ValueKey('steps'),
       children: [
-        Container(color: const Color(0xFFDBE2EA)),
-        CustomPaint(painter: _MapPainter()),
-        // Pin
-        const Align(
-          alignment: Alignment(0, -0.4),
-          child: Icon(Icons.location_on, size: 36, color: AppColors.error),
+        AnimatedSize(
+          duration: AppMotion.base,
+          curve: AppMotion.emphasized,
+          child: index > 0
+              ? Padding(
+                  padding: const EdgeInsets.only(right: AppSpacing.md),
+                  child: AppButton(
+                    key: const Key('onboarding_back_btn'),
+                    label: 'Back',
+                    variant: AppButtonVariant.secondary,
+                    fullWidth: false,
+                    onTap: onBack,
+                  ),
+                )
+              : const SizedBox.shrink(),
         ),
-        // Delivery box
-        Center(
-          child: Container(
-            width: 140,
-            height: 110,
-            decoration: BoxDecoration(
-              color: const Color(0xFFA56D32),
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x2E000000),
-                  blurRadius: 32,
-                  offset: Offset(0, 12),
-                ),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 110,
-                  height: 24,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                  child: Text(
-                    'CARNET',
-                    style: AppTextStyles.mono.copyWith(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Container(
-                  width: 110,
-                  height: 3,
-                  color: Colors.black.withOpacity(0.15),
-                ),
-                const SizedBox(height: 3),
-                Container(
-                  width: 80,
-                  height: 3,
-                  color: Colors.black.withOpacity(0.15),
-                ),
-              ],
-            ),
-          ),
-        ),
-        // Location chip
-        Positioned(
-          bottom: AppSpacing.lg,
-          left: AppSpacing.lg,
-          child: Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md + 2,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x141C2951),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.local_shipping_outlined,
-                  size: 14,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Godhra · Panchmahal',
-                  style: AppTextStyles.labelMd.copyWith(
-                    fontSize: 11,
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
+        Expanded(
+          child: AppButton(
+            key: const Key('onboarding_next_btn'),
+            label: 'Next',
+            trailingIcon: const Icon(Icons.arrow_forward_rounded),
+            onTap: onNext,
           ),
         ),
       ],
     );
-  }
-}
 
-class _MapPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final grid = Paint()
-      ..color = AppColors.primary.withOpacity(0.08)
-      ..strokeWidth = 1;
-    const cell = 40.0;
-    for (double x = 0; x < size.width; x += cell) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
-    }
-    for (double y = 0; y < size.height; y += cell) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
-    }
+    final last = Column(
+      key: const ValueKey('last'),
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppButton(
+          key: const Key('onboarding_get_started_btn'),
+          label: 'Get started',
+          onTap: onNext,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Text(
+          'Browse as a guest, or sign in to track orders and save addresses.',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodySm,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        Row(
+          children: [
+            Expanded(
+              child: AppButton(
+                key: const Key('onboarding_login_btn'),
+                label: 'Log in',
+                variant: AppButtonVariant.secondary,
+                size: AppButtonSize.medium,
+                onTap: onLogin,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: AppButton(
+                key: const Key('onboarding_register_btn'),
+                label: 'Create account',
+                variant: AppButtonVariant.secondary,
+                size: AppButtonSize.medium,
+                onTap: onRegister,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
 
-    final road = Paint()
-      ..color = AppColors.primary.withOpacity(0.15)
-      ..strokeWidth = 22
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-    final path = Path()
-      ..moveTo(0, size.height * 0.55)
-      ..quadraticBezierTo(
-        size.width * 0.3,
-        size.height * 0.45,
-        size.width * 0.55,
-        size.height * 0.6,
-      )
-      ..quadraticBezierTo(
-        size.width * 0.8,
-        size.height * 0.7,
-        size.width,
-        size.height * 0.55,
-      );
-    canvas.drawPath(path, road);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
-}
-
-class _PaymentIllustration extends StatelessWidget {
-  const _PaymentIllustration();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: AppColors.background,
-      child: Stack(
-        alignment: Alignment.center,
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
+        AppSpacing.xxl,
+        AppSpacing.gutter,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Rings
-          Container(
-            width: 280,
-            height: 280,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.accent.withOpacity(0.18),
-                width: 2,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _PageIndicator(index: index, total: total),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          AnimatedSize(
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
+            alignment: Alignment.bottomCenter,
+            child: AnimatedSwitcher(
+              duration: AppMotion.base,
+              switchInCurve: AppMotion.emphasized,
+              switchOutCurve: AppMotion.exit,
+              layoutBuilder: (current, previous) => Stack(
+                alignment: Alignment.bottomCenter,
+                children: [...previous, ?current],
               ),
+              child: isLast ? last : steps,
             ),
-          ),
-          Container(
-            width: 200,
-            height: 200,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.accent.withOpacity(0.28),
-                width: 2,
-              ),
-            ),
-          ),
-          // Phone mock
-          Container(
-            width: 130,
-            height: 200,
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x401C2951),
-                  blurRadius: 40,
-                  offset: Offset(0, 16),
-                ),
-              ],
-            ),
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                children: [
-                  const SizedBox(height: AppSpacing.lg),
-                  Container(
-                    width: 36,
-                    height: 36,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.successSurface,
-                    ),
-                    child: const Icon(
-                      Icons.check_rounded,
-                      size: 20,
-                      color: AppColors.success,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Payment Success',
-                    style: AppTextStyles.labelMd.copyWith(fontSize: 8),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '₹330',
-                    style: AppTextStyles.priceMd.copyWith(fontSize: 14),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Container(
-                    height: 2,
-                    width: double.infinity,
-                    color: AppColors.surfaceVariant,
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    height: 2,
-                    width: 70,
-                    color: AppColors.surfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Floating chips
-          const Positioned(top: 20, left: 20, child: _PayChip(label: 'UPI')),
-          const Positioned(
-            top: 50,
-            right: 16,
-            child: _PayChip(label: 'Visa •••• 4242', dark: true),
-          ),
-          const Positioned(
-            bottom: 24,
-            right: 20,
-            child: _PayChip(label: 'COD', gold: true),
-          ),
-          const Positioned(
-            bottom: 16,
-            left: 24,
-            child: _PayChip(label: 'RuPay'),
           ),
         ],
       ),
@@ -676,42 +458,32 @@ class _PaymentIllustration extends StatelessWidget {
   }
 }
 
-class _PayChip extends StatelessWidget {
-  final String label;
-  final bool dark;
-  final bool gold;
-  const _PayChip({required this.label, this.dark = false, this.gold = false});
+/// Dots, with the current page drawn as a short navy capsule.
+class _PageIndicator extends StatelessWidget {
+  final int index;
+  final int total;
+  const _PageIndicator({required this.index, required this.total});
 
   @override
   Widget build(BuildContext context) {
-    final bg = dark
-        ? AppColors.primary
-        : gold
-        ? AppColors.accent
-        : AppColors.surface;
-    final fg = dark ? AppColors.textOnPrimary : AppColors.primary;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-        boxShadow: dark || gold
-            ? null
-            : const [
-                BoxShadow(
-                  color: Color(0x141C2951),
-                  blurRadius: 8,
-                  offset: Offset(0, 2),
-                ),
-              ],
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelMd.copyWith(
-          fontSize: 11,
-          color: fg,
-          fontWeight: FontWeight.w600,
-        ),
+    return Semantics(
+      label: 'Page ${index + 1} of $total',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < total; i++)
+            AnimatedContainer(
+              duration: AppMotion.base,
+              curve: AppMotion.emphasized,
+              margin: EdgeInsets.only(right: i == total - 1 ? 0 : 6),
+              height: 6,
+              width: i == index ? 20 : 6,
+              decoration: BoxDecoration(
+                color: i == index ? AppColors.primary : AppColors.stroke,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+              ),
+            ),
+        ],
       ),
     );
   }

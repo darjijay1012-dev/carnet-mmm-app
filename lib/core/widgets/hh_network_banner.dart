@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../network/connectivity_service.dart';
 import '../network/network_providers.dart';
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
@@ -49,7 +50,7 @@ class _HhNetworkBannerState extends ConsumerState<HhNetworkBanner> {
       NetworkStatus.offline => (
           true,
           AppColors.warningSurface,
-          AppColors.warning,
+          AppColors.warningDark,
           Icons.cloud_off_rounded,
           'Offline, showing saved data',
         ),
@@ -80,8 +81,8 @@ class _HhNetworkBannerState extends ConsumerState<HhNetworkBanner> {
     };
 
     return AnimatedSize(
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
+      duration: AppMotion.base,
+      curve: AppMotion.emphasized,
       child: visible
           ? Container(
               width: double.infinity,

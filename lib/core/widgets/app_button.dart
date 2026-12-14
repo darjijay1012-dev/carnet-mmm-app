@@ -1,9 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
-enum AppButtonVariant { primary, secondary, ghost, destructive }
+/// Button styles.
+///
+/// * [primary] — solid navy, the one main action on a screen.
+/// * [accent] — solid gold, reserved for promotional moments.
+/// * [secondary] — white with a hairline, the companion action.
+/// * [ghost] — text only.
+/// * [destructive] — solid red, for irreversible actions.
+enum AppButtonVariant { primary, accent, secondary, ghost, destructive }
 
 enum AppButtonSize { small, medium, large }
 
@@ -13,6 +23,7 @@ class AppButton extends StatefulWidget {
   final AppButtonVariant variant;
   final AppButtonSize size;
   final Widget? leadingIcon;
+  final Widget? trailingIcon;
   final bool isLoading;
   final bool fullWidth;
 
@@ -23,6 +34,7 @@ class AppButton extends StatefulWidget {
     this.variant = AppButtonVariant.primary,
     this.size = AppButtonSize.large,
     this.leadingIcon,
+    this.trailingIcon,
     this.isLoading = false,
     this.fullWidth = true,
   });
@@ -35,32 +47,49 @@ class _AppButtonState extends State<AppButton> {
   bool _pressed = false;
 
   double get _height => switch (widget.size) {
-        AppButtonSize.small => 36,
-        AppButtonSize.medium => 44,
-        AppButtonSize.large => 52,
+        AppButtonSize.small => 38,
+        AppButtonSize.medium => 46,
+        AppButtonSize.large => 54,
+      };
+
+  double get _radius => switch (widget.size) {
+        AppButtonSize.small => AppRadius.sm,
+        AppButtonSize.medium => AppRadius.md,
+        AppButtonSize.large => AppRadius.lg,
       };
 
   TextStyle _labelStyle(Color color) {
     final base = switch (widget.size) {
-      AppButtonSize.small => AppTextStyles.labelMd,
-      AppButtonSize.medium => AppTextStyles.labelLg,
-      AppButtonSize.large => AppTextStyles.labelLg.copyWith(fontSize: 15),
+      AppButtonSize.small => AppTextStyles.labelMd.copyWith(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
+      AppButtonSize.medium => AppTextStyles.button.copyWith(fontSize: 14),
+      AppButtonSize.large => AppTextStyles.button,
     };
     return base.copyWith(color: color);
   }
 
+  void _setPressed(bool v) {
+    if (_pressed != v) setState(() => _pressed = v);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final disabled = widget.onTap == null || widget.isLoading;
-    final colors = _resolveColors(disabled);
+    final disabled = widget.onTap == null && !widget.isLoading;
+    final interactive = widget.onTap != null && !widget.isLoading;
+    final c = _resolveColors(disabled);
+    final radius = BorderRadius.circular(_radius);
 
+    final iconTheme = IconThemeData(color: c.foreground, size: 18);
     final child = widget.isLoading
         ? SizedBox(
-            height: 22,
-            width: 22,
+            height: 20,
+            width: 20,
             child: CircularProgressIndicator(
-              strokeWidth: 2.4,
-              valueColor: AlwaysStoppedAnimation(colors.foreground),
+              strokeWidth: 2.2,
+              strokeCap: StrokeCap.round,
+              valueColor: AlwaysStoppedAnimation(c.foreground),
             ),
           )
         : Row(
@@ -68,45 +97,77 @@ class _AppButtonState extends State<AppButton> {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (widget.leadingIcon != null) ...[
-                IconTheme(
-                  data: IconThemeData(color: colors.foreground, size: 18),
-                  child: widget.leadingIcon!,
-                ),
+                IconTheme(data: iconTheme, child: widget.leadingIcon!),
                 const SizedBox(width: AppSpacing.sm),
               ],
-              Text(widget.label, style: _labelStyle(colors.foreground)),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  style: _labelStyle(c.foreground),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (widget.trailingIcon != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                IconTheme(data: iconTheme, child: widget.trailingIcon!),
+              ],
             ],
           );
 
     final button = AnimatedScale(
       scale: _pressed ? 0.97 : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: Material(
-        color: colors.background,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: colors.border != null
-              ? BorderSide(color: colors.border!, width: 1.5)
-              : BorderSide.none,
+      duration: AppMotion.fast,
+      curve: _pressed ? Curves.easeOut : AppMotion.spring,
+      child: AnimatedContainer(
+        duration: AppMotion.base,
+        curve: AppMotion.emphasized,
+        decoration: BoxDecoration(
+          color: c.background,
+          borderRadius: radius,
+          border: c.border != null
+              ? Border.all(color: c.border!, width: 1)
+              : null,
+          boxShadow: c.shadow,
         ),
-        child: InkWell(
-          onTap: disabled ? null : widget.onTap,
-          onTapDown: disabled ? null : (_) => setState(() => _pressed = true),
-          onTapUp: disabled ? null : (_) => setState(() => _pressed = false),
-          onTapCancel:
-              disabled ? null : () => setState(() => _pressed = false),
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            height: _height,
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: KeyedSubtree(
-                key: ValueKey(widget.isLoading),
-                child: child,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: interactive
+                ? () {
+                    HapticFeedback.selectionClick();
+                    widget.onTap!();
+                  }
+                : null,
+            onTapDown: interactive ? (_) => _setPressed(true) : null,
+            onTapUp: interactive ? (_) => _setPressed(false) : null,
+            onTapCancel: interactive ? () => _setPressed(false) : null,
+            borderRadius: radius,
+            child: SizedBox(
+              height: _height,
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: widget.size == AppButtonSize.small
+                      ? AppSpacing.md
+                      : AppSpacing.xl,
+                ),
+                child: Center(
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.base,
+                    switchInCurve: AppMotion.emphasized,
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a,
+                      child: ScaleTransition(
+                        scale: Tween(begin: 0.9, end: 1.0).animate(a),
+                        child: child,
+                      ),
+                    ),
+                    child: KeyedSubtree(
+                      key: ValueKey(widget.isLoading),
+                      child: child,
+                    ),
+                  ),
+                ),
               ),
             ),
           ),
@@ -120,36 +181,47 @@ class _AppButtonState extends State<AppButton> {
   }
 
   _ButtonColors _resolveColors(bool disabled) {
-    switch (widget.variant) {
-      case AppButtonVariant.primary:
-        return _ButtonColors(
-          background: disabled
-              ? AppColors.accent.withOpacity(0.5)
-              : AppColors.accent,
-          foreground: AppColors.textOnAccent,
-        );
-      case AppButtonVariant.secondary:
-        return _ButtonColors(
-          background: Colors.transparent,
-          foreground: disabled
-              ? AppColors.textTertiary
-              : AppColors.primary,
-          border: disabled ? AppColors.divider : AppColors.primary,
-        );
-      case AppButtonVariant.ghost:
-        return _ButtonColors(
-          background: Colors.transparent,
-          foreground: disabled
-              ? AppColors.textTertiary
-              : AppColors.textSecondary,
-        );
-      case AppButtonVariant.destructive:
-        return _ButtonColors(
-          background:
-              disabled ? AppColors.error.withOpacity(0.5) : AppColors.error,
-          foreground: AppColors.textOnPrimary,
-        );
+    if (disabled) {
+      return switch (widget.variant) {
+        AppButtonVariant.ghost => const _ButtonColors(
+            background: Colors.transparent,
+            foreground: AppColors.textTertiary,
+          ),
+        AppButtonVariant.secondary => const _ButtonColors(
+            background: AppColors.surface,
+            foreground: AppColors.textTertiary,
+            border: AppColors.divider,
+          ),
+        _ => const _ButtonColors(
+            background: AppColors.surfaceVariant,
+            foreground: AppColors.textTertiary,
+          ),
+      };
     }
+    return switch (widget.variant) {
+      AppButtonVariant.primary => const _ButtonColors(
+          background: AppColors.primary,
+          foreground: AppColors.textOnPrimary,
+          shadow: AppShadows.cta,
+        ),
+      AppButtonVariant.accent => const _ButtonColors(
+          background: AppColors.accent,
+          foreground: AppColors.textOnAccent,
+        ),
+      AppButtonVariant.secondary => const _ButtonColors(
+          background: AppColors.surface,
+          foreground: AppColors.primary,
+          border: AppColors.divider,
+        ),
+      AppButtonVariant.ghost => const _ButtonColors(
+          background: Colors.transparent,
+          foreground: AppColors.textSecondary,
+        ),
+      AppButtonVariant.destructive => const _ButtonColors(
+          background: AppColors.error,
+          foreground: AppColors.textOnPrimary,
+        ),
+    };
   }
 }
 
@@ -157,9 +229,11 @@ class _ButtonColors {
   final Color background;
   final Color foreground;
   final Color? border;
+  final List<BoxShadow>? shadow;
   const _ButtonColors({
     required this.background,
     required this.foreground,
     this.border,
+    this.shadow,
   });
 }

@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_status_badge.dart';
 import '../../../../core/widgets/network_image_widget.dart';
 import '../../../categories/presentation/screens/categories_screen.dart'
     show categoryIcon, categoryTint;
@@ -62,7 +65,7 @@ class BulkItemIcon extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: plain ? AppColors.surfaceVariant : categoryTint(tint, index),
+        color: plain ? AppColors.background : categoryTint(tint, index),
         borderRadius: radius,
       ),
       child: child,
@@ -70,7 +73,7 @@ class BulkItemIcon extends StatelessWidget {
   }
 }
 
-/// − [qty] + with the number editable, styled like [HhStepper]. Clamped to
+/// − [qty] + with the number editable, styled like `HhStepper`. Clamped to
 /// [BulkLimits.minQty]..[BulkLimits.maxQty].
 class BulkQtyControl extends StatefulWidget {
   final int value;
@@ -147,95 +150,116 @@ class _BulkQtyControlState extends State<BulkQtyControl> {
     final v = widget.value;
     return Container(
       height: h,
+      padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.divider, width: 1.5),
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: AppColors.divider),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.md - 1),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _QtyButton(
-              key: const Key('bulk_qty_minus'),
-              icon: Icons.remove_rounded,
-              size: h,
-              onTap: v > BulkLimits.minQty ? () => widget.onChanged(v - 1) : null,
-            ),
-            SizedBox(
-              width: 64,
-              child: TextField(
-                key: const Key('bulk_qty_field'),
-                controller: _ctrl,
-                focusNode: _focus,
-                textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                style: AppTextStyles.labelLg.copyWith(fontSize: 14),
-                onChanged: _typed,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  filled: false,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 8),
-                ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _QtyButton(
+            key: const Key('bulk_qty_minus'),
+            icon: Icons.remove_rounded,
+            size: h - 6,
+            semantic: 'Decrease quantity',
+            onTap: v > BulkLimits.minQty ? () => widget.onChanged(v - 1) : null,
+          ),
+          SizedBox(
+            width: 60,
+            child: TextField(
+              key: const Key('bulk_qty_field'),
+              controller: _ctrl,
+              focusNode: _focus,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.done,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(6),
+              ],
+              style: AppTextStyles.labelLg.copyWith(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+              onChanged: _typed,
+              decoration: const InputDecoration(
+                isDense: true,
+                filled: false,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                contentPadding: EdgeInsets.symmetric(vertical: 6),
               ),
             ),
-            _QtyButton(
-              key: const Key('bulk_qty_plus'),
-              icon: Icons.add_rounded,
-              size: h,
-              isGold: true,
-              onTap: v < BulkLimits.maxQty ? () => widget.onChanged(v + 1) : null,
-            ),
-          ],
-        ),
+          ),
+          _QtyButton(
+            key: const Key('bulk_qty_plus'),
+            icon: Icons.add_rounded,
+            size: h - 6,
+            filled: true,
+            semantic: 'Increase quantity',
+            onTap: v < BulkLimits.maxQty ? () => widget.onChanged(v + 1) : null,
+          ),
+        ],
       ),
     );
   }
 }
 
+/// A round − / + button, matching [HhStepper]'s: the − on paper, the + in
+/// solid navy.
 class _QtyButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
-  final bool isGold;
+  final bool filled;
+  final String semantic;
 
   const _QtyButton({
     super.key,
     required this.icon,
     required this.size,
+    required this.semantic,
     this.onTap,
-    this.isGold = false,
+    this.filled = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
-    return Material(
-      color: isGold
-          ? (enabled ? AppColors.accent : AppColors.accent.withOpacity(0.5))
-          : Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: semantic,
+      child: PressableScale(
+        pressedScale: 0.85,
+        onTap: onTap == null
+            ? null
+            : () {
+                HapticFeedback.selectionClick();
+                onTap!();
+              },
+        child: AnimatedContainer(
+          duration: AppMotion.fast,
           width: size,
           height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: filled
+                ? (enabled ? AppColors.primary : AppColors.surfaceVariant)
+                : AppColors.background,
+          ),
           child: Icon(
             icon,
-            size: size * 0.55,
-            color: isGold
-                ? AppColors.textPrimary
-                : (enabled ? AppColors.primary : AppColors.textTertiary),
+            size: size * 0.56,
+            color: filled
+                ? (enabled ? AppColors.textOnPrimary : AppColors.textTertiary)
+                : (enabled ? AppColors.textPrimary : AppColors.textTertiary),
           ),
         ),
       ),
@@ -243,7 +267,8 @@ class _QtyButton extends StatelessWidget {
   }
 }
 
-/// Rounded status pill, the same shape as the ticket status chip.
+/// Status pill for a bulk request or its payment — an [HhStatusBadge] with
+/// colours chosen for the status.
 class BulkPill extends StatelessWidget {
   final String label;
   final Color foreground;
@@ -281,26 +306,15 @@ class BulkPill extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Text(
-        label,
-        style: AppTextStyles.labelMd.copyWith(
-          fontSize: 10.5,
-          color: foreground,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => HhStatusBadge(
+        label: label,
+        background: background,
+        foreground: foreground,
+      );
 }
 
-/// Small grey section heading used inside cards ("Items", "Quote", …).
+/// The heading at the top of a card ("Items", "Quote", …), with an optional
+/// trailing widget such as a status pill or a count.
 class BulkCardTitle extends StatelessWidget {
   final String text;
   final Widget? trailing;
@@ -313,13 +327,10 @@ class BulkCardTitle extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: AppTextStyles.titleMd.copyWith(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTextStyles.titleMd.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
-        if (trailing != null) trailing!,
+        ?trailing,
       ],
     );
   }

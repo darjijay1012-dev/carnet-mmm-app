@@ -8,8 +8,7 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/carnet_wordmark.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_form_widgets.dart';
@@ -71,97 +70,62 @@ class _EmailEntryScreenState extends ConsumerState<EmailEntryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        elevation: 0,
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(fallback: AppRoutes.home),
-        ),
+      appBar: HhAppBar(
+        backFallback: AppRoutes.home,
+        actions: [
+          // Browsing never requires an account — the way back out has to
+          // be visible, or this screen reads as a wall.
+          TextButton(
+            key: const Key('auth_continueAsGuestBtn'),
+            onPressed: () => context.go(AppRoutes.home),
+            style: authLinkStyle(color: AppColors.textSecondary),
+            child: const Text('Continue as guest'),
+          ),
+        ],
       ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(
-                    child: CarnetWordmark(size: 32, color: AppColors.primary),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Text('Sign in with a code', style: AppTextStyles.titleLg),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Enter your email and we\'ll send you a sign-in code.',
-                    style: AppTextStyles.bodyMd.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xl),
-                  AppTextField(
-                    key: const Key('auth_emailField'),
-                    label: 'Email address',
-                    hint: 'you@example.com',
-                    controller: _emailCtrl,
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.done,
-                    validator: AuthValidators.email,
-                    prefix: const Icon(Icons.mail_outline_rounded, size: 20),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    AuthErrorBanner(message: _error!),
-                  ],
-                  const SizedBox(height: AppSpacing.xl),
-                  AppButton(
-                    key: const Key('auth_sendCodeBtn'),
-                    label: 'Send code',
-                    isLoading: _sending,
-                    onTap: _sending ? null : _continue,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'New here?',
-                        style: AppTextStyles.bodyMd.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                      TextButton(
-                        key: const Key('auth_goToSignupBtn'),
-                        onPressed: () => context.push(AppRoutes.signup),
-                        child: Text(
-                          'Create an account',
-                          style: AppTextStyles.labelMd.copyWith(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  // Browsing never requires an account — the way back out has to
-                  // be visible, or this screen reads as a wall.
-                  Center(
-                    child: TextButton(
-                      key: const Key('auth_continueAsGuestBtn'),
-                      onPressed: () => context.go(AppRoutes.home),
-                      child: Text(
-                        'Continue as guest',
-                        style: AppTextStyles.labelMd.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+      body: Form(
+        key: _formKey,
+        child: AuthFormLayout(
+          content: [
+            const AuthHeader(
+              title: 'Sign in with a code',
+              subtitle: "Enter your email and we'll send you a sign-in code.",
             ),
+            const SizedBox(height: AppSpacing.xxxl),
+            AppTextField(
+              key: const Key('auth_emailField'),
+              label: 'Email address',
+              hint: 'you@example.com',
+              controller: _emailCtrl,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              validator: AuthValidators.email,
+              prefix: const Icon(Icons.mail_outline_rounded, size: 20),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            const AuthTrustLine(
+              icon: Icons.lock_outline_rounded,
+              text: 'No password needed — just a 6-digit code.',
+            ),
+            AuthErrorSlot(message: _error),
+          ],
+          action: AppButton(
+            key: const Key('auth_sendCodeBtn'),
+            label: 'Send code',
+            isLoading: _sending,
+            onTap: _sending ? null : _continue,
+          ),
+          footer: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('New here?', style: AppTextStyles.bodyMd),
+              TextButton(
+                key: const Key('auth_goToSignupBtn'),
+                onPressed: () => context.push(AppRoutes.signup),
+                style: authLinkStyle(),
+                child: const Text('Create an account'),
+              ),
+            ],
           ),
         ),
       ),

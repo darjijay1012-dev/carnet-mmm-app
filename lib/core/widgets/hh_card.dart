@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'glass.dart';
 
+/// The standard white card: 20px corners, a hairline edge and a whisper of
+/// navy shadow. Tappable cards also scale down slightly under the finger.
 class HhCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
@@ -20,22 +23,23 @@ class HhCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.color,
     this.border,
-    this.radius = AppRadius.lg,
+    this.radius = AppRadius.xl,
     this.onTap,
     this.shadow,
   });
 
+  static const List<BoxShadow> _defaultShadow = [
+    BoxShadow(
+      color: Color(0x0A1C2951),
+      blurRadius: 16,
+      offset: Offset(0, 4),
+      spreadRadius: -4,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final br = BorderRadius.circular(radius);
-    final effectiveShadow = shadow ??
-        const [
-          BoxShadow(
-            color: Color(0x0A1C2951),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ];
 
     // Build using DecoratedBox + Padding (avoids Container's internal
     // padding+decoration interaction that can negative-pad inside
@@ -44,24 +48,25 @@ class HhCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: color ?? AppColors.surface,
         borderRadius: br,
-        border: border,
-        boxShadow: effectiveShadow,
+        border: border ?? Border.all(color: AppColors.divider.withValues(alpha: 0.8)),
+        boxShadow: shadow ?? _defaultShadow,
       ),
       child: ClipRRect(
         borderRadius: br,
-        child: Padding(padding: padding, child: child),
+        child: onTap == null
+            ? Padding(padding: padding, child: child)
+            : Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: onTap,
+                  child: Padding(padding: padding, child: child),
+                ),
+              ),
       ),
     );
 
     if (onTap != null) {
-      surface = Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: br,
-          child: surface,
-        ),
-      );
+      surface = PressableScale(pressedScale: 0.985, child: surface);
     }
 
     return margin == EdgeInsets.zero

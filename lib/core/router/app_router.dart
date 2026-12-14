@@ -45,28 +45,48 @@ import '../../features/shell/presentation/main_shell.dart';
 import '../../features/utility/presentation/screens/no_internet_screen.dart';
 import '../../features/utility/presentation/screens/offers_screen.dart';
 import '../../features/utility/presentation/screens/update_required_screen.dart';
+import '../theme/app_motion.dart';
 import 'app_routes.dart';
 
+/// Push transition: the new page glides in from the right while fading up,
+/// and the page underneath drifts a little to the left (parallax), so depth
+/// reads without a heavy slide.
 CustomTransitionPage<T> _fadeSlide<T>(Widget child, GoRouterState state) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 320),
-    reverseTransitionDuration: const Duration(milliseconds: 240),
-    transitionsBuilder: (context, animation, _, child) {
-      final curved = CurvedAnimation(
+    transitionDuration: const Duration(milliseconds: 380),
+    reverseTransitionDuration: const Duration(milliseconds: 280),
+    transitionsBuilder: (context, animation, secondary, child) {
+      final enter = CurvedAnimation(
         parent: animation,
-        curve: Curves.easeOutCubic,
+        curve: AppMotion.emphasized,
         reverseCurve: Curves.easeInCubic,
       );
-      return FadeTransition(
-        opacity: curved,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
-            end: Offset.zero,
-          ).animate(curved),
-          child: child,
+      final fade = CurvedAnimation(
+        parent: animation,
+        curve: const Interval(0, 0.6, curve: Curves.easeOut),
+        reverseCurve: const Interval(0.3, 1, curve: Curves.easeIn),
+      );
+      final under = CurvedAnimation(
+        parent: secondary,
+        curve: AppMotion.emphasized,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset.zero,
+          end: const Offset(-0.05, 0),
+        ).animate(under),
+        child: FadeTransition(
+          opacity: fade,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0.08, 0),
+              end: Offset.zero,
+            ).animate(enter),
+            child: child,
+          ),
         ),
       );
     },
@@ -77,9 +97,12 @@ CustomTransitionPage<T> _fade<T>(Widget child, GoRouterState state) {
   return CustomTransitionPage<T>(
     key: state.pageKey,
     child: child,
-    transitionDuration: const Duration(milliseconds: 320),
-    transitionsBuilder: (context, animation, _, child) =>
-        FadeTransition(opacity: animation, child: child),
+    transitionDuration: const Duration(milliseconds: 360),
+    reverseTransitionDuration: const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, _, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: animation, curve: AppMotion.emphasized),
+      child: child,
+    ),
   );
 }
 

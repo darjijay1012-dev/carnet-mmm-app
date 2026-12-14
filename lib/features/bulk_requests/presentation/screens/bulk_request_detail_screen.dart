@@ -10,10 +10,13 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_connection_state.dart';
+import '../../../../core/widgets/hh_list_group.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../data/bulk_requests_repository.dart';
 import '../../domain/bulk_request_models.dart';
 import '../providers/bulk_requests_provider.dart';
@@ -39,22 +42,34 @@ class BulkRequestDetailScreen extends ConsumerWidget {
       ref.read(bulkRequestsProvider.notifier).refresh();
     }
 
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(fallback: AppRoutes.bulkRequests),
-        ),
-        title: Text(
-          number.isEmpty ? 'Bulk request' : 'Request #$number',
-          style: AppTextStyles.titleLg,
-        ),
+      appBar: HhAppBar(
+        title: number.isEmpty ? 'Bulk request' : 'Request #$number',
+        backFallback: AppRoutes.bulkRequests,
       ),
       body: HhNetworkAware(
         child: async.when(
           skipLoadingOnRefresh: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => ListView(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.md,
+              AppSpacing.gutter,
+              AppSpacing.gutter,
+            ),
+            children: [
+              for (final h in const [150.0, 190.0, 110.0]) ...[
+                HhShimmerBox(
+                  height: h,
+                  borderRadius: BorderRadius.circular(AppRadius.xl),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
+            ],
+          ),
           error: (err, _) => HhConnectionState(
             issue: err is Failure && isConnectivityFailure(err)
                 ? ConnectionIssue.offline
@@ -64,46 +79,48 @@ class BulkRequestDetailScreen extends ConsumerWidget {
                 : "We couldn't load this request.",
             onRetry: refresh,
           ),
-          data: (r) => RefreshIndicator(
-            color: AppColors.primary,
-            onRefresh: refresh,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                _StatusCard(request: r),
-                const SizedBox(height: AppSpacing.md),
-                _ItemsCard(request: r),
-                if (r.notes != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  HhCard(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const BulkCardTitle('Your notes'),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          r.notes!,
-                          style: AppTextStyles.bodyMd.copyWith(height: 1.45),
-                        ),
-                      ],
-                    ),
+          data: (r) {
+            var i = 0; // stagger index for the cards
+            Widget card(Widget child) => Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: Reveal(index: i++, child: child),
+                );
+            return RefreshIndicator(
+              color: AppColors.primary,
+              backgroundColor: AppColors.surface,
+              onRefresh: refresh,
+              child: RevealScope(
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.gutter,
+                    AppSpacing.md,
+                    AppSpacing.gutter,
+                    bottomPad + AppSpacing.xl,
                   ),
-                ],
-                if (r.quote != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _QuoteCard(quote: r.quote!),
-                ],
-                if (r.invoice != null) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  _InvoiceCard(requestId: r.id, invoice: r.invoice!),
-                ],
-                const SizedBox(height: AppSpacing.md),
-                _PaymentCard(request: r),
-                const SizedBox(height: AppSpacing.xxl),
-              ],
-            ),
-          ),
+                  children: [
+                    card(_StatusCard(request: r)),
+                    card(_ItemsCard(request: r)),
+                    if (r.notes != null)
+                      card(HhCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const BulkCardTitle('Your notes'),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(r.notes!, style: AppTextStyles.bodyMd),
+                          ],
+                        ),
+                      )),
+                    if (r.quote != null) card(_QuoteCard(quote: r.quote!)),
+                    if (r.invoice != null)
+                      card(_InvoiceCard(requestId: r.id, invoice: r.invoice!)),
+                    card(_PaymentCard(request: r)),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -119,38 +136,29 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    final contact = [
-      if (r.email != null) r.email!,
-      if (r.phone != null) r.phone!,
-    ].join(' · ');
+    final facts = <(String, String)>[
+      if (r.businessName.isNotEmpty) ('Business', r.businessName),
+      if (r.email != null) ('Email', r.email!),
+      if (r.phone != null) ('Phone', r.phone!),
+      if (r.createdAt != null) ('Sent on', _date(r.createdAt)),
+    ];
     return HhCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           BulkCardTitle(
             'Status',
             trailing: BulkPill.status(r.status, r.statusLabel),
           ),
-          const SizedBox(height: AppSpacing.md),
-          if (r.businessName.isNotEmpty)
-            Text(
-              r.businessName,
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 14,
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
+          if (facts.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.sm),
+            for (var f = 0; f < facts.length; f++)
+              HhKeyValueRow(
+                label: facts[f].$1,
+                value: facts[f].$2,
+                divider: f < facts.length - 1,
+                padding: const EdgeInsets.symmetric(vertical: 10),
               ),
-            ),
-          if (contact.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(contact, style: AppTextStyles.bodySm.copyWith(fontSize: 12)),
-          ],
-          if (r.createdAt != null) ...[
-            const SizedBox(height: 6),
-            Text(
-              'Sent on ${_date(r.createdAt)}',
-              style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
-            ),
           ],
         ],
       ),
@@ -173,14 +181,14 @@ class _ItemsCard extends StatelessWidget {
             'Requested items',
             trailing: Text(
               '${request.totalQty} units',
-              style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+              style: AppTextStyles.bodySm,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
           if (items.isEmpty)
             Text('No items on this request.', style: AppTextStyles.bodyMd),
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0) const Divider(height: AppSpacing.lg),
+            if (i > 0) const Divider(height: AppSpacing.xl, indent: 52),
             Row(
               children: [
                 BulkItemIcon(
@@ -200,24 +208,22 @@ class _ItemsCard extends StatelessWidget {
                         items[i].name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 13.5,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTextStyles.labelLg.copyWith(fontSize: 14),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         items[i].subtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                        style: AppTextStyles.bodySm,
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.md),
                 Text(
                   '× ${items[i].qty}',
-                  style: AppTextStyles.labelLg.copyWith(fontSize: 14),
+                  style: AppTextStyles.priceMd.copyWith(fontSize: 14.5),
                 ),
               ],
             ),
@@ -232,21 +238,6 @@ class _QuoteCard extends StatelessWidget {
   final BulkQuote quote;
   const _QuoteCard({required this.quote});
 
-  Widget _row(String label, String value, {bool bold = false, Color? color}) {
-    final style = bold
-        ? AppTextStyles.titleMd.copyWith(fontSize: 15, fontWeight: FontWeight.w700)
-        : AppTextStyles.bodyMd.copyWith(fontSize: 13);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(value, style: style.copyWith(color: color)),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final q = quote;
@@ -260,13 +251,13 @@ class _QuoteCard extends StatelessWidget {
                 ? null
                 : Text(
                     'Valid until ${_date(q.validUntil)}',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                    style: AppTextStyles.bodySm,
                   ),
           ),
           const SizedBox(height: AppSpacing.md),
           for (final l in q.lines)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              padding: const EdgeInsets.only(bottom: AppSpacing.md),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -276,47 +267,65 @@ class _QuoteCard extends StatelessWidget {
                       children: [
                         Text(
                           l.name,
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: AppTextStyles.labelLg.copyWith(fontSize: 13.5),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           '${l.qty} × ${CurrencyFormatter.precise(l.unitPrice)}',
-                          style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                          style: AppTextStyles.bodySm.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.md),
                   Text(
                     CurrencyFormatter.precise(l.lineTotal),
-                    style: AppTextStyles.labelMd.copyWith(
-                      fontSize: 13,
-                      color: AppColors.textPrimary,
-                    ),
+                    style: AppTextStyles.priceMd.copyWith(fontSize: 13.5),
                   ),
                 ],
               ),
             ),
-          const Divider(height: AppSpacing.lg),
-          _row('Subtotal', CurrencyFormatter.precise(q.subtotal)),
+          const Divider(height: AppSpacing.md),
+          HhKeyValueRow(
+            label: 'Subtotal',
+            value: CurrencyFormatter.precise(q.subtotal),
+          ),
           if (q.discount > 0)
-            _row(
-              'Discount',
-              '−${CurrencyFormatter.precise(q.discount)}',
-              color: AppColors.success,
+            HhKeyValueRow(
+              label: 'Discount',
+              value: '−${CurrencyFormatter.precise(q.discount)}',
+              valueColor: AppColors.success,
             ),
-          _row(
-            'Delivery',
-            q.delivery > 0 ? CurrencyFormatter.precise(q.delivery) : 'Free',
+          HhKeyValueRow(
+            label: 'Delivery',
+            value: q.delivery > 0
+                ? CurrencyFormatter.precise(q.delivery)
+                : 'Free',
+            valueColor: q.delivery > 0 ? null : AppColors.success,
           ),
           const Divider(height: AppSpacing.lg),
-          _row('Total', CurrencyFormatter.precise(q.total), bold: true),
+          HhKeyValueRow(
+            label: 'Total',
+            value: CurrencyFormatter.precise(q.total),
+            emphasize: true,
+          ),
           if (q.notes != null) ...[
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              q.notes!,
-              style: AppTextStyles.bodySm.copyWith(fontSize: 12, height: 1.45),
+            const SizedBox(height: AppSpacing.md),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(AppRadius.md),
+              ),
+              child: Text(
+                q.notes!,
+                style: AppTextStyles.bodySm.copyWith(
+                  fontSize: 12.5,
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ),
           ],
         ],
@@ -377,36 +386,49 @@ class _InvoiceCardState extends ConsumerState<_InvoiceCard> {
           const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              const Icon(
-                Icons.receipt_long_outlined,
-                size: 20,
-                color: AppColors.primary,
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(AppRadius.sm + 2),
+                ),
+                child: const Icon(
+                  Icons.receipt_long_outlined,
+                  size: 19,
+                  color: AppColors.primary,
+                ),
               ),
-              const SizedBox(width: AppSpacing.sm + 2),
+              const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       inv.number.isEmpty ? 'Invoice' : 'Invoice ${inv.number}',
-                      style: AppTextStyles.mono.copyWith(fontSize: 13),
+                      style: AppTextStyles.mono.copyWith(
+                        fontSize: 13,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
-                    if (inv.issuedAt != null)
+                    if (inv.issuedAt != null) ...[
+                      const SizedBox(height: 2),
                       Text(
                         'Issued ${_date(inv.issuedAt)}',
-                        style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+                        style: AppTextStyles.bodySm,
                       ),
+                    ],
                   ],
                 ),
               ),
               if (inv.total != null)
                 Text(
                   CurrencyFormatter.precise(inv.total!),
-                  style: AppTextStyles.labelLg.copyWith(fontSize: 14),
+                  style: AppTextStyles.priceMd.copyWith(fontSize: 15),
                 ),
             ],
           ),
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.lg),
           AppButton(
             key: const Key('bulk_request_view_invoice_btn'),
             label: 'View invoice',
@@ -444,7 +466,7 @@ class _PaymentCard extends StatelessWidget {
             request.paymentStatus == 'paid'
                 ? 'Payment received — thank you.'
                 : "Payment is handled by our team — we'll contact you.",
-            style: AppTextStyles.bodyMd.copyWith(fontSize: 13, height: 1.45),
+            style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5),
           ),
         ],
       ),

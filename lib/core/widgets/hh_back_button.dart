@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../router/app_routes.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'glass.dart';
 
+/// Icon-only button. By default a white circle with a hairline edge — the
+/// shape every toolbar action in the app shares.
 class HhIconButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onTap;
@@ -14,56 +17,54 @@ class HhIconButton extends StatelessWidget {
   final bool circle;
   final bool shadow;
   final double iconSize;
+  final bool outlined;
 
   const HhIconButton({
     super.key,
     required this.icon,
     this.onTap,
-    this.size = 36,
+    this.size = 40,
     this.background,
     this.color,
-    this.circle = false,
+    this.circle = true,
     this.shadow = false,
     this.iconSize = 20,
+    this.outlined = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: background ?? Colors.transparent,
-      shape: circle
-          ? const CircleBorder()
-          : RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AppRadius.md),
-            ),
-      child: Ink(
+    final bg = background ?? AppColors.surface;
+    final transparent = bg.a == 0;
+    final shape = circle
+        ? const CircleBorder()
+        : RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.md));
+    return PressableScale(
+      pressedScale: 0.9,
+      child: Container(
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: circle ? BoxShape.circle : BoxShape.rectangle,
           borderRadius: circle ? null : BorderRadius.circular(AppRadius.md),
-          boxShadow: shadow
-              ? const [
-                  BoxShadow(
-                    color: Color(0x141C2951),
-                    blurRadius: 12,
-                    offset: Offset(0, 2),
-                  ),
-                ]
+          border: outlined && !transparent
+              ? Border.all(color: AppColors.divider)
               : null,
+          boxShadow: shadow ? AppShadows.float : null,
         ),
-        child: InkWell(
-          onTap: onTap,
-          customBorder: circle
-              ? const CircleBorder()
-              : RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                ),
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              icon,
-              size: iconSize,
-              color: color ?? AppColors.textPrimary,
+        child: Material(
+          color: bg,
+          shape: shape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: shape,
+            child: Center(
+              child: Icon(
+                icon,
+                size: iconSize,
+                color: color ?? AppColors.textPrimary,
+              ),
             ),
           ),
         ),
@@ -82,36 +83,55 @@ class HhBackButton extends StatelessWidget {
   final String fallback;
   final VoidCallback? onPressed;
 
+  /// Frosted variant for use over photos.
+  final bool glass;
+
   const HhBackButton({
     super.key,
-    this.circle = false,
+    this.circle = true,
     this.color,
     this.background,
     this.fallback = AppRoutes.home,
     this.onPressed,
+    this.glass = false,
   });
+
+  void _go(BuildContext context) {
+    if (onPressed != null) {
+      onPressed!();
+      return;
+    }
+    final router = GoRouter.of(context);
+    if (router.canPop()) {
+      router.pop();
+    } else {
+      router.go(fallback);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return HhIconButton(
-      icon: Icons.arrow_back_rounded,
-      circle: circle,
-      color: color,
-      background: background,
-      shadow: circle,
-      iconSize: 20,
-      onTap: () {
-        if (onPressed != null) {
-          onPressed!();
-          return;
-        }
-        final router = GoRouter.of(context);
-        if (router.canPop()) {
-          router.pop();
-        } else {
-          router.go(fallback);
-        }
-      },
+    const icon = Icons.arrow_back_ios_new_rounded;
+    if (glass) {
+      return GlassIconButton(
+        icon: icon,
+        iconSize: 17,
+        semanticLabel: 'Back',
+        iconColor: color,
+        onTap: () => _go(context),
+      );
+    }
+    return Semantics(
+      label: 'Back',
+      button: true,
+      child: HhIconButton(
+        icon: icon,
+        circle: circle,
+        color: color,
+        background: background,
+        iconSize: 17,
+        onTap: () => _go(context),
+      ),
     );
   }
 }

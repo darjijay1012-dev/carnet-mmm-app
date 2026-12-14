@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 
+/// Labelled text field. The label sits above the field (never floats inside
+/// it), so a filled form still reads as a list of answered questions.
 class AppTextField extends StatelessWidget {
   final String label;
   final String? hint;
@@ -44,11 +47,14 @@ class AppTextField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm, left: AppSpacing.xs),
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm, left: 2),
           child: Text(
             label,
-            style: AppTextStyles.labelMd
-                .copyWith(color: AppColors.textSecondary),
+            style: AppTextStyles.labelMd.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+              fontSize: 12.5,
+            ),
           ),
         ),
         TextFormField(
@@ -67,7 +73,10 @@ class AppTextField extends StatelessWidget {
           inputFormatters: inputFormatters,
           onChanged: onChanged,
           textInputAction: textInputAction,
-          style: AppTextStyles.bodyLg.copyWith(color: AppColors.textPrimary),
+          style: AppTextStyles.bodyLg.copyWith(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w500,
+          ),
           decoration: InputDecoration(
             hintText: hint,
             prefixIcon: prefix,

@@ -1,13 +1,16 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 
 enum HhPlaceholderVariant { defaultPattern, cream, navy }
 
+/// A product photo in its tile, with optional corner slots for badges and
+/// buttons. Falls back to a quiet branded tile when there is no image or the
+/// image fails, so a missing photo never leaves a hole in a grid.
 class HhProductPlaceholder extends StatelessWidget {
   final String label;
   final HhPlaceholderVariant variant;
@@ -25,6 +28,9 @@ class HhProductPlaceholder extends StatelessWidget {
   final Widget? overlay;
   final double labelFontSize;
   final BoxFit fit;
+
+  /// Inset of the corner slots from the tile edge.
+  final double slotInset;
 
   const HhProductPlaceholder({
     super.key,
@@ -44,6 +50,7 @@ class HhProductPlaceholder extends StatelessWidget {
     this.overlay,
     this.labelFontSize = 9,
     this.fit = BoxFit.cover,
+    this.slotInset = AppSpacing.sm,
   });
 
   @override
@@ -59,30 +66,28 @@ class HhProductPlaceholder extends StatelessWidget {
             Image.asset(
               assetPath!,
               fit: fit,
-              errorBuilder: (_, __, ___) => _patternFallback(),
+              errorBuilder: (_, __, ___) => _fallback(),
             )
-          else if (imageUrl != null)
+          else if (imageUrl != null && imageUrl!.isNotEmpty)
             CachedNetworkImage(
               imageUrl: imageUrl!,
               fit: fit,
-              placeholder: (_, __) => _PatternBg(variant: variant),
-              errorWidget: (_, __, ___) => _patternFallback(),
+              fadeInDuration: AppMotion.base,
+              fadeInCurve: AppMotion.emphasized,
+              placeholder: (_, __) => _PatternBg(variant: variant, shimmer: true),
+              errorWidget: (_, __, ___) => _fallback(),
             )
-          else ...[
-            _PatternBg(variant: variant),
-            Center(
-                child: _PlaceholderLabel(
-                    text: label, fontSize: labelFontSize)),
-          ],
+          else
+            _fallback(),
           if (overlay != null) overlay!,
           if (topLeft != null)
-            Positioned(top: AppSpacing.sm, left: AppSpacing.sm, child: topLeft!),
+            Positioned(top: slotInset, left: slotInset, child: topLeft!),
           if (topRight != null)
-            Positioned(top: AppSpacing.sm, right: AppSpacing.sm, child: topRight!),
+            Positioned(top: slotInset, right: slotInset, child: topRight!),
           if (bottomLeft != null)
-            Positioned(bottom: AppSpacing.sm, left: AppSpacing.sm, child: bottomLeft!),
+            Positioned(bottom: slotInset, left: slotInset, child: bottomLeft!),
           if (bottomRight != null)
-            Positioned(bottom: AppSpacing.sm, right: AppSpacing.sm, child: bottomRight!),
+            Positioned(bottom: slotInset, right: slotInset, child: bottomRight!),
         ],
       ),
     );
@@ -93,78 +98,68 @@ class HhProductPlaceholder extends StatelessWidget {
       content = SizedBox(width: width, height: height, child: content);
     }
 
-    return margin == EdgeInsets.zero ? content : Padding(padding: margin, child: content);
-  }
-
-  Widget _patternFallback() {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        _PatternBg(variant: variant),
-        Center(
-            child: _PlaceholderLabel(text: label, fontSize: labelFontSize)),
-      ],
+    return Semantics(
+      label: label,
+      image: true,
+      child: margin == EdgeInsets.zero
+          ? content
+          : Padding(padding: margin, child: content),
     );
   }
+
+  Widget _fallback() => Stack(
+        fit: StackFit.expand,
+        children: [
+          _PatternBg(variant: variant),
+          Center(
+            child: LayoutBuilder(
+              builder: (_, c) {
+                final s = (c.biggest.shortestSide * 0.28).clamp(14.0, 44.0);
+                return Icon(
+                  Icons.auto_stories_outlined,
+                  size: s,
+                  color: variant == HhPlaceholderVariant.navy
+                      ? AppColors.accent.withValues(alpha: 0.7)
+                      : AppColors.primary.withValues(alpha: 0.16),
+                );
+              },
+            ),
+          ),
+        ],
+      );
 }
 
 class _PatternBg extends StatelessWidget {
   final HhPlaceholderVariant variant;
-  const _PatternBg({required this.variant});
+  final bool shimmer;
+  const _PatternBg({required this.variant, this.shimmer = false});
 
   @override
   Widget build(BuildContext context) {
     if (variant == HhPlaceholderVariant.navy) {
-      return Container(
-        decoration: const BoxDecoration(
+      return const DecoratedBox(
+        decoration: BoxDecoration(gradient: AppColors.headerGradient),
+      );
+    }
+    final cream = variant == HhPlaceholderVariant.cream;
+    final a = cream ? AppColors.placeholderCreamA : AppColors.placeholderA;
+    final b = cream ? AppColors.placeholderCreamB : AppColors.placeholderB;
+    if (!shimmer) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [AppColors.primary, AppColors.primaryLight],
+            colors: [a, b],
           ),
         ),
       );
     }
     return Shimmer.fromColors(
-      baseColor: variant == HhPlaceholderVariant.cream
-          ? AppColors.placeholderCreamA
-          : AppColors.placeholderA,
-      highlightColor: variant == HhPlaceholderVariant.cream
-          ? AppColors.placeholderCreamB
-          : AppColors.placeholderB,
-      child: Container(
-        color: variant == HhPlaceholderVariant.cream
-            ? AppColors.placeholderCreamA
-            : AppColors.placeholderA,
-      ),
-    );
-  }
-}
-
-class _PlaceholderLabel extends StatelessWidget {
-  final String text;
-  final double fontSize;
-  const _PlaceholderLabel({required this.text, required this.fontSize});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withOpacity(0.9),
-        borderRadius: BorderRadius.circular(4),
-      ),
-      child: Text(
-        text.toUpperCase(),
-        textAlign: TextAlign.center,
-        style: GoogleFonts.jetBrainsMono(
-          fontSize: fontSize,
-          fontWeight: FontWeight.w500,
-          color: AppColors.primary.withOpacity(0.55),
-          letterSpacing: -0.2,
-          height: 1.2,
-        ),
-      ),
+      baseColor: a,
+      highlightColor: AppColors.shimmerHighlight,
+      period: const Duration(milliseconds: 1400),
+      child: ColoredBox(color: a),
     );
   }
 }
