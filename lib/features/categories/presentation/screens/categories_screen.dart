@@ -10,9 +10,8 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../../core/widgets/hh_app_bar.dart';
-import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_tab_scaffold.dart';
 import '../../../../core/widgets/reveal.dart';
 import '../../domain/category_models.dart';
 import '../providers/categories_providers.dart';
@@ -78,43 +77,32 @@ void openCategory(BuildContext context, CategoryItem c) {
   );
 }
 
-/// Grid geometry shared by the loaded grid and its skeleton, so the shimmer
-/// occupies exactly the space the cards will.
-const double _gap = 14;
-const double _cardInset = AppSpacing.sm;
-const double _tileAspect = 0.74;
-const double _labelBlock = 62;
-
-double _tileHeight(double itemW) => (itemW - _cardInset * 2) * _tileAspect;
-double _cardExtent(double itemW) =>
-    _cardInset + _tileHeight(itemW) + _labelBlock;
-
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final categories = ref.watch(categoriesListProvider);
-    final count = categories.valueOrNull?.length;
+    final cats = categories.valueOrNull;
+    final products = cats?.fold<int>(0, (a, c) => a + c.productCount);
     // A tab root: only offer a way back when something was pushed beneath it.
     final canPop = GoRouter.of(context).canPop();
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: HhAppBar(
-        showBack: canPop,
-        titleWidget: _Title(large: !canPop, count: count),
-        actions: [
-          Semantics(
-            label: 'Search',
-            button: true,
-            child: HhIconButton(
-              key: const Key('categories_search_btn'),
-              icon: Icons.search_rounded,
-              onTap: () => context.push(AppRoutes.search),
-            ),
-          ),
-        ],
-      ),
+    return HhTabScaffold(
+      title: 'Categories',
+      subtitle: cats == null || cats.isEmpty
+          ? 'Everything for school, office and art'
+          : '${cats.length} sections · $products products',
+      showBack: canPop,
+      actions: [
+        GlassIconButton(
+          key: const Key('categories_search_btn'),
+          icon: Icons.search_rounded,
+          tone: GlassTone.onNavy,
+          size: 40,
+          semanticLabel: 'Search',
+          onTap: () => context.push(AppRoutes.search),
+        ),
+      ],
       body: AsyncStateView<List<CategoryItem>>(
         value: categories,
         onRetry: () => ref.invalidate(categoriesListProvider),
@@ -122,13 +110,13 @@ class CategoriesScreen extends ConsumerWidget {
         emptyIcon: Icons.category_outlined,
         emptyTitle: 'No categories yet',
         emptyMessage: 'Categories will appear here once the store adds them.',
-        loading: (_) => const _CategoryGrid(itemCount: 6),
+        loading: (_) => const _Contents(itemCount: 7),
         data: (cats) => RevealScope(
-          child: _CategoryGrid(
+          child: _Contents(
             itemCount: cats.length,
             itemBuilder: (i) => Reveal(
               index: math.min(i, 8),
-              child: _CategoryCard(
+              child: _ContentsEntry(
                 key: Key('categories_item_${i}_card'),
                 category: cats[i],
                 index: i,
@@ -141,169 +129,246 @@ class CategoriesScreen extends ConsumerWidget {
   }
 }
 
-class _Title extends StatelessWidget {
-  final bool large;
-  final int? count;
-  const _Title({required this.large, this.count});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Categories',
-          style: large ? AppTextStyles.displayMd : AppTextStyles.titleLg,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (count != null && count! > 0)
-          Text(
-            'Shop across $count ${count == 1 ? 'category' : 'categories'}',
-            style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-      ],
-    );
-  }
-}
-
-/// Two columns of category cards (more on wide screens). Without an
-/// [itemBuilder] it draws the loading skeleton in the same geometry.
-class _CategoryGrid extends StatelessWidget {
+/// The catalogue as a notebook's contents page: numbered entries in the
+/// margin, a brass margin rule, ruled lines between entries and a dotted
+/// leader out to each section's size. Without an [itemBuilder] it draws the
+/// loading skeleton in the same geometry.
+class _Contents extends StatelessWidget {
   final int itemCount;
   final Widget Function(int index)? itemBuilder;
-  const _CategoryGrid({required this.itemCount, this.itemBuilder});
+  const _Contents({required this.itemCount, this.itemBuilder});
 
   @override
   Widget build(BuildContext context) {
-    final cols = Responsive.gridColumns(context);
     // The floating dock sits over the bottom of tab screens.
     final bottom = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
-    return LayoutBuilder(
-      builder: (context, c) {
-        final itemW =
-            (c.maxWidth - AppSpacing.gutter * 2 - _gap * (cols - 1)) / cols;
-        return GridView.builder(
-          physics: itemBuilder == null
-              ? const NeverScrollableScrollPhysics()
-              : const BouncingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.gutter,
-            AppSpacing.sm,
-            AppSpacing.gutter,
-            bottom,
-          ),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: cols,
-            crossAxisSpacing: _gap,
-            mainAxisSpacing: _gap,
-            mainAxisExtent: _cardExtent(itemW),
-          ),
-          itemCount: itemCount,
-          itemBuilder: (_, i) =>
-              itemBuilder?.call(i) ?? _CardSkeleton(itemW: itemW),
-        );
+    final wide = !Responsive.isMobile(context);
+    return ListView.builder(
+      physics: itemBuilder == null
+          ? const NeverScrollableScrollPhysics()
+          : const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+      padding: EdgeInsets.fromLTRB(
+        wide ? AppSpacing.huge : AppSpacing.gutter,
+        AppSpacing.xl,
+        wide ? AppSpacing.huge : AppSpacing.gutter,
+        bottom,
+      ),
+      itemCount: itemCount + 1,
+      itemBuilder: (_, i) {
+        if (i == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: AppSpacing.sm),
+            child: Text(
+              'CONTENTS',
+              style: AppTextStyles.eyebrow.copyWith(letterSpacing: 1.6),
+            ),
+          );
+        }
+        return itemBuilder?.call(i - 1) ?? const _EntrySkeleton();
       },
     );
   }
 }
 
-/// A white card holding a tinted tile with the category's line glyph, and
-/// the name and product count beneath it.
-class _CategoryCard extends StatelessWidget {
+/// Width of the margin column holding the entry number.
+const double _marginW = 40;
+
+class _ContentsEntry extends StatelessWidget {
   final CategoryItem category;
   final int index;
-  const _CategoryCard({super.key, required this.category, required this.index});
+  const _ContentsEntry({
+    super.key,
+    required this.category,
+    required this.index,
+  });
 
   @override
   Widget build(BuildContext context) {
     final count = category.productCount;
-    return HhCard(
-      padding: const EdgeInsets.all(_cardInset),
-      onTap: () => openCategory(context, category),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: categoryTint(category.tint, index),
-                // Inset by the card padding, so the corner steps down by it.
-                borderRadius: BorderRadius.circular(AppRadius.xl - _cardInset),
-              ),
-              child: Center(
-                child: Icon(
-                  categoryIcon(category.name),
-                  size: 40,
-                  color: AppColors.primary,
+    final subs = category.subcategories.map((s) => s.name).take(4).join(' · ');
+    return Semantics(
+      button: true,
+      label: '${category.name}, $count products',
+      child: PressableScale(
+        pressedScale: 0.985,
+        onTap: () => openCategory(context, category),
+        child: Container(
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: Color(0x141C2951))),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: _marginW,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 19),
+                    child: Text(
+                      (index + 1).toString().padLeft(2, '0'),
+                      style: AppTextStyles.serifItalic(
+                        AppTextStyles.displayLg.copyWith(
+                          fontSize: 17,
+                          color: AppColors.accentDark,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                // The margin rule.
+                Container(
+                  width: 1.2,
+                  color: AppColors.accent.withValues(alpha: 0.45),
+                ),
+                const SizedBox(width: AppSpacing.lg),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: _NameWithLeader(name: category.name),
+                            ),
+                            Text(
+                              '$count',
+                              style: AppTextStyles.priceMd.copyWith(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 15,
+                              color: AppColors.textTertiary,
+                            ),
+                          ],
+                        ),
+                        if (subs.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            subs,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextStyles.bodySm.copyWith(
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(
-            height: _labelBlock - _cardInset,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xs,
-                AppSpacing.md - 2,
-                AppSpacing.xs,
-                0,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    category.name,
-                    style: AppTextStyles.labelLg,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '$count ${count == 1 ? 'product' : 'products'}',
-                    style: AppTextStyles.bodySm,
-                    maxLines: 1,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _CardSkeleton extends StatelessWidget {
-  final double itemW;
-  const _CardSkeleton({required this.itemW});
+/// The entry name followed by a dotted leader that fills the rest of the
+/// line, as in a printed contents page. The dots run the full width behind
+/// the name, which sits on a paper-coloured backing; so the name always gets
+/// the room it needs, with no text measuring (which would go stale when the
+/// web font finishes loading).
+class _NameWithLeader extends StatelessWidget {
+  final String name;
+  const _NameWithLeader({required this.name});
 
   @override
   Widget build(BuildContext context) {
-    return HhCard(
-      padding: const EdgeInsets.all(_cardInset),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Stack(
+      alignment: Alignment.bottomLeft,
+      children: [
+        const Positioned(left: 0, right: 0, bottom: 0, child: _Leader()),
+        ColoredBox(
+          color: AppColors.background,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.titleMd.copyWith(
+                fontSize: 16.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The dotted leader between an entry's name and its count.
+class _Leader extends StatelessWidget {
+  const _Leader();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(8, 0, 8, 5),
+    child: CustomPaint(
+      size: const Size(double.infinity, 2),
+      painter: const _DotsPainter(),
+    ),
+  );
+}
+
+class _DotsPainter extends CustomPainter {
+  const _DotsPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()..color = AppColors.textTertiary.withValues(alpha: 0.6);
+    for (var x = 1.0; x < size.width; x += 5) {
+      canvas.drawCircle(Offset(x, size.height / 2), 0.9, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotsPainter old) => false;
+}
+
+class _EntrySkeleton extends StatelessWidget {
+  const _EntrySkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 74,
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0x141C2951))),
+      ),
+      child: Row(
         children: [
-          HhShimmerBox(
-            height: _tileHeight(itemW),
-            width: double.infinity,
-            borderRadius: BorderRadius.circular(AppRadius.xl - _cardInset),
+          const SizedBox(
+            width: _marginW,
+            child: HhShimmerBox(width: 20, height: 14),
           ),
-          const SizedBox(height: AppSpacing.md),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: HhShimmerBox(width: 92, height: 12),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-            child: HhShimmerBox(width: 56, height: 10),
+          Container(width: 1.2, color: AppColors.accent.withValues(alpha: 0.3)),
+          const SizedBox(width: AppSpacing.lg),
+          const Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                HhShimmerBox(width: 130, height: 14),
+                SizedBox(height: 8),
+                HhShimmerBox(width: 190, height: 10),
+              ],
+            ),
           ),
         ],
       ),

@@ -122,7 +122,10 @@ class MainShell extends ConsumerWidget {
   }
 }
 
-/// Floating frosted tab bar. A soft navy capsule slides to the active tab.
+/// Floating glass dock. Resting tabs are icons only; the active tab becomes
+/// an ink pill that opens to show its name, so the bar stays quiet and the
+/// current place is unmistakable. Switching tabs slides the pill across as
+/// the old one closes and the new one opens.
 class _GlassDock extends StatelessWidget {
   final int currentIndex;
   final int cartCount;
@@ -133,7 +136,7 @@ class _GlassDock extends StatelessWidget {
     required this.onTap,
   });
 
-  static const double _height = 66;
+  static const double _height = 64;
 
   @override
   Widget build(BuildContext context) {
@@ -146,47 +149,43 @@ class _GlassDock extends StatelessWidget {
         bottom > 0 ? bottom : AppSpacing.md,
       ),
       child: Glass(
-        borderRadius: BorderRadius.circular(AppRadius.xxl + 2),
-        blur: 26,
-        shadow: AppShadows.float,
+        borderRadius: BorderRadius.circular(_height / 2),
+        blur: 28,
+        shadow: const [
+          BoxShadow(
+            color: Color(0x241C2951),
+            blurRadius: 32,
+            offset: Offset(0, 14),
+            spreadRadius: -10,
+          ),
+          BoxShadow(
+            color: Color(0x0D1C2951),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
+        ],
         child: SizedBox(
           height: _height,
           child: LayoutBuilder(
-            builder: (context, c) {
-              final itemW = c.maxWidth / _tabs.length;
-              return Stack(
+            // Narrow phones (360 dp) tighten the resting tabs so the open
+            // "Categories" pill still fits.
+            builder: (context, c) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  AnimatedPositioned(
-                    duration: AppMotion.slow,
-                    curve: AppMotion.emphasized,
-                    left: itemW * currentIndex + 6,
-                    top: 7,
-                    bottom: 7,
-                    width: itemW - 12,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.07),
-                        borderRadius: BorderRadius.circular(AppRadius.xl),
-                      ),
+                  for (var i = 0; i < _tabs.length; i++)
+                    _DockItem(
+                      key: Key('shell_nav_${_tabs[i].label.toLowerCase()}_tab'),
+                      tab: _tabs[i],
+                      selected: i == currentIndex,
+                      compact: c.maxWidth < 350,
+                      badge: i == 2 ? cartCount : 0,
+                      onTap: () => onTap(i),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (var i = 0; i < _tabs.length; i++)
-                        Expanded(
-                          child: _DockItem(
-                            key: Key('shell_nav_${_tabs[i].label.toLowerCase()}_tab'),
-                            tab: _tabs[i],
-                            selected: i == currentIndex,
-                            badge: i == 2 ? cartCount : 0,
-                            onTap: () => onTap(i),
-                          ),
-                        ),
-                    ],
-                  ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
         ),
       ),
@@ -197,64 +196,98 @@ class _GlassDock extends StatelessWidget {
 class _DockItem extends StatelessWidget {
   final _Tab tab;
   final bool selected;
+  final bool compact;
   final int badge;
   final VoidCallback onTap;
   const _DockItem({
     super.key,
     required this.tab,
     required this.selected,
+    required this.compact,
     required this.badge,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textTertiary;
+    final fg = selected ? AppColors.textOnPrimary : AppColors.textSecondary;
+    final rest = compact ? 10.0 : 14.0;
     return Semantics(
       button: true,
       selected: selected,
       label: badge > 0 ? '${tab.label}, $badge items' : tab.label,
       child: PressableScale(
         onTap: onTap,
-        pressedScale: 0.88,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                AnimatedSwitcher(
-                  duration: AppMotion.base,
-                  switchInCurve: AppMotion.spring,
-                  transitionBuilder: (child, a) =>
-                      ScaleTransition(scale: a, child: child),
-                  child: Icon(
-                    selected ? tab.activeIcon : tab.icon,
-                    key: ValueKey(selected),
-                    color: color,
-                    size: 23,
+        pressedScale: 0.9,
+        child: AnimatedContainer(
+          duration: AppMotion.slow,
+          curve: AppMotion.emphasized,
+          height: 48,
+          constraints: BoxConstraints(minWidth: compact ? 42 : 52),
+          padding: EdgeInsets.symmetric(horizontal: selected ? 15 : rest),
+          decoration: BoxDecoration(
+            gradient: selected ? AppColors.inkButton : null,
+            color: selected ? null : Colors.transparent,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: selected
+                ? const [
+                    BoxShadow(
+                      color: Color(0x401C2951),
+                      blurRadius: 14,
+                      offset: Offset(0, 6),
+                      spreadRadius: -6,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  AnimatedSwitcher(
+                    duration: AppMotion.base,
+                    switchInCurve: AppMotion.spring,
+                    transitionBuilder: (child, a) =>
+                        ScaleTransition(scale: a, child: child),
+                    child: Icon(
+                      selected ? tab.activeIcon : tab.icon,
+                      key: ValueKey(selected),
+                      color: fg,
+                      size: 22,
+                    ),
                   ),
-                ),
-                if (badge > 0)
-                  Positioned(
-                    top: -6,
-                    right: -10,
-                    child: CountBadge(count: badge),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            AnimatedDefaultTextStyle(
-              duration: AppMotion.base,
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 10.5,
-                color: color,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                letterSpacing: 0.1,
+                  if (badge > 0)
+                    Positioned(
+                      top: -6,
+                      right: -9,
+                      child: CountBadge(count: badge),
+                    ),
+                ],
               ),
-              child: Text(tab.label, maxLines: 1),
-            ),
-          ],
+              AnimatedSize(
+                duration: AppMotion.slow,
+                curve: AppMotion.emphasized,
+                alignment: Alignment.centerLeft,
+                child: selected
+                    ? Padding(
+                        padding: const EdgeInsets.only(left: 8),
+                        child: Text(
+                          tab.label,
+                          maxLines: 1,
+                          style: AppTextStyles.labelMd.copyWith(
+                            color: AppColors.textOnPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: -0.1,
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
         ),
       ),
     );

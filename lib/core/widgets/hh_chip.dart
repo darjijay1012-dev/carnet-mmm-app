@@ -26,7 +26,7 @@ class HhChip extends StatelessWidget {
     this.leadingIcon,
     this.trailing,
     this.onTap,
-    this.height = 36,
+    this.height = 34,
   });
 
   Color get _bg => switch (variant) {
@@ -47,7 +47,7 @@ class HhChip extends StatelessWidget {
 
   Color get _iconColor => switch (variant) {
         HhChipVariant.active => AppColors.accent,
-        HhChipVariant.outline => AppColors.textSecondary,
+        HhChipVariant.outline => AppColors.textPrimary,
         _ => _fg,
       };
 
@@ -68,13 +68,14 @@ class HhChip extends StatelessWidget {
         color: _bg,
         borderRadius: BorderRadius.circular(AppRadius.full),
         border: _border,
+        gradient: variant == HhChipVariant.active ? AppColors.inkButton : null,
         boxShadow: variant == HhChipVariant.active
             ? const [
                 BoxShadow(
-                  color: Color(0x331C2951),
-                  blurRadius: 14,
-                  offset: Offset(0, 6),
-                  spreadRadius: -6,
+                  color: Color(0x2E1C2951),
+                  blurRadius: 12,
+                  offset: Offset(0, 5),
+                  spreadRadius: -5,
                 ),
               ]
             : null,
@@ -91,9 +92,10 @@ class HhChip extends StatelessWidget {
             style: AppTextStyles.labelMd.copyWith(
               color: _fg,
               fontSize: 12.5,
+              letterSpacing: -0.1,
               fontWeight: variant == HhChipVariant.active
-                  ? FontWeight.w700
-                  : FontWeight.w600,
+                  ? FontWeight.w600
+                  : FontWeight.w500,
             ),
             child: Text(label),
           ),

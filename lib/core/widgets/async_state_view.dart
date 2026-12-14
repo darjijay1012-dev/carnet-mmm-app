@@ -136,41 +136,11 @@ class _StateLayout extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
-                width: 96,
-                height: 96,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Transform.rotate(
-                      angle: -0.14,
-                      child: Container(
-                        width: 76,
-                        height: 76,
-                        decoration: BoxDecoration(
-                          color: AppColors.accentLight,
-                          borderRadius: BorderRadius.circular(AppRadius.xxl),
-                        ),
-                      ),
-                    ),
-                    Container(
-                      width: 76,
-                      height: 76,
-                      decoration: BoxDecoration(
-                        color: tint,
-                        borderRadius: BorderRadius.circular(AppRadius.xxl),
-                        border: Border.all(color: AppColors.divider),
-                        boxShadow: AppShadows.soft,
-                      ),
-                      child: Icon(icon, color: iconColor, size: 32),
-                    ),
-                  ],
-                ),
-              ),
+              _NotePage(icon: icon, iconColor: iconColor, tint: tint),
               const SizedBox(height: AppSpacing.xl),
               Text(
                 title,
-                style: AppTextStyles.titleLg,
+                style: AppTextStyles.displayLg,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -189,6 +159,97 @@ class _StateLayout extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A small notebook page — ruled lines, a brass margin rule and a folded
+/// corner — with the state's glyph written on it. Carnet means notebook; the
+/// empty and error moments are where the brand gets to speak quietly.
+class _NotePage extends StatelessWidget {
+  final IconData icon;
+  final Color iconColor;
+  final Color tint;
+  const _NotePage({
+    required this.icon,
+    required this.iconColor,
+    required this.tint,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 112,
+      height: 112,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // The page beneath, offset like a pad.
+          Transform.translate(
+            offset: const Offset(6, 6),
+            child: Transform.rotate(
+              angle: 0.06,
+              child: Container(
+                width: 84,
+                height: 98,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceVariant,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+              ),
+            ),
+          ),
+          Transform.rotate(
+            angle: -0.04,
+            child: Container(
+              width: 84,
+              height: 98,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                boxShadow: AppShadows.soft,
+              ),
+              child: CustomPaint(
+                painter: const _RulesPainter(),
+                child: Center(
+                  child: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: tint == AppColors.surface
+                          ? AppColors.primarySurface
+                          : tint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: iconColor, size: 22),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RulesPainter extends CustomPainter {
+  const _RulesPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rule = Paint()
+      ..color = AppColors.primary.withValues(alpha: 0.07)
+      ..strokeWidth = 1;
+    for (var y = 18.0; y < size.height - 6; y += 12) {
+      canvas.drawLine(Offset(8, y), Offset(size.width - 8, y), rule);
+    }
+    final margin = Paint()
+      ..color = AppColors.accent.withValues(alpha: 0.45)
+      ..strokeWidth = 1.2;
+    canvas.drawLine(const Offset(16, 6), Offset(16, size.height - 6), margin);
+  }
+
+  @override
+  bool shouldRepaint(_RulesPainter old) => false;
 }
 
 /// Renders an [AsyncValue] enforcing the loading → error → empty → data

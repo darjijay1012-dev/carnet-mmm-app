@@ -12,9 +12,12 @@ import '../utils/currency_formatter.dart';
 import 'glass.dart';
 import 'hh_product_placeholder.dart';
 
-/// Catalogue card: the photo on its own white tile, with the details set
-/// directly on the canvas beneath it — brand, name, price, and a round quick
-/// add button.
+/// The Hero tag a product photo flies under from a grid into its page.
+String productHeroTag(String productId) => 'product-photo-$productId';
+
+/// Catalogue card: the photo on its own paper tile — a frosted heart in one
+/// corner, quick add in the other — with brand, name and price set quietly
+/// on the canvas beneath. No card chrome: the photo is the card.
 ///
 /// Sizes itself to whatever box the grid or row gives it: the photo is square
 /// when there is room and gives up height to the text when there isn't.
@@ -26,6 +29,10 @@ class ProductCard extends StatelessWidget {
   final bool isWishlisted;
   final Widget? customBadge;
 
+  /// Lets the photo fly into the product page. Only pass this where each
+  /// product appears once on screen (Hero tags must be unique per route).
+  final bool hero;
+
   const ProductCard({
     super.key,
     required this.product,
@@ -34,13 +41,14 @@ class ProductCard extends StatelessWidget {
     this.onToggleWishlist,
     this.isWishlisted = false,
     this.customBadge,
+    this.hero = false,
   });
 
   bool get _outOfStock => product.stock == 0;
   bool get _hasDiscount => product.mrp > product.salePrice;
 
   /// Height of everything under the photo.
-  static const double _detailsHeight = 104;
+  static const double _detailsHeight = 92;
 
   @override
   Widget build(BuildContext context) {
@@ -56,41 +64,53 @@ class ProductCard extends StatelessWidget {
             final imageH = c.hasBoundedHeight
                 ? math.max(64.0, math.min(w, c.maxHeight - _detailsHeight))
                 : w;
+            Widget photo = HhProductPlaceholder(
+              label: product.imageLabel,
+              variant: product.imageVariant,
+              imageUrl: product.imageUrl,
+              assetPath: product.assetPath,
+              borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+            );
+            if (hero) {
+              photo = Hero(
+                tag: productHeroTag(product.id),
+                transitionOnUserGestures: true,
+                child: photo,
+              );
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
                   height: imageH,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(AppRadius.lg + 2),
-                      border: Border.all(color: AppColors.divider.withValues(alpha: 0.7)),
-                    ),
-                    child: HhProductPlaceholder(
-                      label: product.imageLabel,
-                      variant: product.imageVariant,
-                      imageUrl: product.imageUrl,
-                      assetPath: product.assetPath,
-                      borderRadius: BorderRadius.circular(AppRadius.lg + 1),
-                      topLeft: _buildBadge(),
-                      topRight: onToggleWishlist == null
-                          ? null
-                          : _WishlistButton(
-                              isWishlisted: isWishlisted,
-                              onTap: onToggleWishlist,
-                            ),
-                      overlay: _outOfStock ? const _OutOfStockOverlay() : null,
-                    ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      photo,
+                      if (_outOfStock) const _OutOfStockOverlay(),
+                      if (_buildBadge() case final badge?)
+                        Positioned(top: 8, left: 8, child: badge),
+                      if (onToggleWishlist != null)
+                        Positioned(
+                          top: 6,
+                          right: 6,
+                          child: _WishlistButton(
+                            isWishlisted: isWishlisted,
+                            onTap: onToggleWishlist,
+                          ),
+                        ),
+                      if (onAddToCart != null && !_outOfStock)
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: _AddButton(onTap: onAddToCart),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 10),
-                _Details(
-                  product: product,
-                  hasDiscount: _hasDiscount,
-                  onAdd: onAddToCart == null || _outOfStock ? null : onAddToCart,
-                  showAdd: onAddToCart != null,
-                ),
+                _Details(product: product, hasDiscount: _hasDiscount),
               ],
             );
           },
@@ -101,42 +121,29 @@ class ProductCard extends StatelessWidget {
 
   Widget? _buildBadge() {
     if (customBadge != null) return customBadge;
-    final children = <Widget>[];
+    if (_outOfStock) return null;
     if (_hasDiscount) {
-      children.add(_Badge(
+      return _Badge(
         label: '−${product.discountPercent}%',
-        bg: AppColors.accent,
-        fg: AppColors.textOnAccent,
-      ));
+        bg: AppColors.surface,
+        fg: AppColors.accentDark,
+      );
     }
     if (product.isNew) {
-      if (children.isNotEmpty) children.add(const SizedBox(height: 4));
-      children.add(const _Badge(
+      return const _Badge(
         label: 'NEW',
         bg: AppColors.primary,
         fg: AppColors.textOnPrimary,
-      ));
+      );
     }
-    if (children.isEmpty) return null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: children,
-    );
+    return null;
   }
 }
 
 class _Details extends StatelessWidget {
   final Product product;
   final bool hasDiscount;
-  final VoidCallback? onAdd;
-  final bool showAdd;
-  const _Details({
-    required this.product,
-    required this.hasDiscount,
-    required this.onAdd,
-    required this.showAdd,
-  });
+  const _Details({required this.product, required this.hasDiscount});
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +162,7 @@ class _Details extends StatelessWidget {
                     color: AppColors.textPrimary,
                     fontSize: 10,
                     fontWeight: FontWeight.w800,
+                    letterSpacing: 0.7,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -169,7 +177,7 @@ class _Details extends StatelessWidget {
                   product.rating.toStringAsFixed(1),
                   style: AppTextStyles.labelMd.copyWith(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
                   ),
                 ),
@@ -178,47 +186,47 @@ class _Details extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           SizedBox(
-            height: 33,
+            height: 32,
             child: Text(
               product.name,
               style: AppTextStyles.bodySm.copyWith(
                 fontSize: 12.5,
                 color: AppColors.textSecondary,
-                height: 1.3,
+                height: 1.28,
               ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           SizedBox(
-            height: 34,
+            height: 20,
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(
-                  child: Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.end,
-                    spacing: 5,
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Text(
-                        CurrencyFormatter.format(product.salePrice),
-                        style: AppTextStyles.priceMd.copyWith(fontSize: 15),
-                      ),
-                      if (hasDiscount)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 1.5),
-                          child: Text(
-                            CurrencyFormatter.format(product.mrp),
-                            style: AppTextStyles.priceStrikethrough
-                                .copyWith(fontSize: 11),
-                          ),
-                        ),
-                    ],
+                Flexible(
+                  child: Text(
+                    CurrencyFormatter.format(product.salePrice),
+                    style: AppTextStyles.priceMd.copyWith(fontSize: 14.5),
+                    maxLines: 1,
+                    overflow: TextOverflow.clip,
                   ),
                 ),
-                if (showAdd) _AddButton(onTap: onAdd),
+                if (hasDiscount) ...[
+                  const SizedBox(width: 5),
+                  Flexible(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 1.5),
+                      child: Text(
+                        CurrencyFormatter.format(product.mrp),
+                        style: AppTextStyles.priceStrikethrough
+                            .copyWith(fontSize: 11),
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -237,10 +245,13 @@ class _Badge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(AppRadius.full),
+        borderRadius: BorderRadius.circular(AppRadius.xs - 2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x0F1C2951), blurRadius: 6, offset: Offset(0, 2)),
+        ],
       ),
       child: Text(
         label,
@@ -249,6 +260,7 @@ class _Badge extends StatelessWidget {
           fontSize: 9.5,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.3,
+          height: 1.1,
         ),
       ),
     );
@@ -260,20 +272,23 @@ class _OutOfStockOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.surface.withValues(alpha: 0.5),
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.sm),
-          child: Glass(
-            borderRadius: BorderRadius.circular(AppRadius.full),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            child: Text(
-              'Out of stock',
-              style: AppTextStyles.labelMd.copyWith(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w700,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+      child: ColoredBox(
+        color: AppColors.background.withValues(alpha: 0.55),
+        child: Align(
+          alignment: Alignment.bottomLeft,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.sm),
+            child: Glass(
+              borderRadius: BorderRadius.circular(AppRadius.full),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              child: Text(
+                'Out of stock',
+                style: AppTextStyles.labelMd.copyWith(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -294,33 +309,47 @@ class _WishlistButton extends StatelessWidget {
       button: true,
       label: isWishlisted ? 'Remove from wishlist' : 'Add to wishlist',
       child: PressableScale(
-        pressedScale: 0.85,
+        pressedScale: 0.82,
         onTap: onTap == null
             ? null
             : () {
                 HapticFeedback.lightImpact();
                 onTap!();
               },
-        child: Glass(
-          blur: 12,
-          color: AppColors.glassFillStrong,
-          borderRadius: BorderRadius.circular(AppRadius.full),
-          child: SizedBox(
-            width: 30,
-            height: 30,
-            child: Center(
-              child: AnimatedSwitcher(
-                duration: AppMotion.base,
-                switchInCurve: AppMotion.spring,
-                transitionBuilder: (child, a) =>
-                    ScaleTransition(scale: a, child: child),
-                child: Icon(
-                  isWishlisted
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_border_rounded,
-                  key: ValueKey(isWishlisted),
-                  size: 15,
-                  color: isWishlisted ? AppColors.error : AppColors.textPrimary,
+        // A bigger hit area than the visible circle.
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: Glass(
+            blur: 12,
+            color: AppColors.glassFillStrong,
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            shadow: const [
+              BoxShadow(
+                color: Color(0x141C2951),
+                blurRadius: 8,
+                offset: Offset(0, 2),
+              ),
+            ],
+            child: SizedBox(
+              width: 30,
+              height: 30,
+              child: Center(
+                child: AnimatedSwitcher(
+                  duration: AppMotion.base,
+                  switchInCurve: AppMotion.spring,
+                  transitionBuilder: (child, a) => ScaleTransition(
+                    scale: Tween<double>(begin: 0.3, end: 1).animate(a),
+                    child: child,
+                  ),
+                  child: Icon(
+                    isWishlisted
+                        ? Icons.favorite_rounded
+                        : Icons.favorite_border_rounded,
+                    key: ValueKey(isWishlisted),
+                    size: 15,
+                    color:
+                        isWishlisted ? AppColors.error : AppColors.textPrimary,
+                  ),
                 ),
               ),
             ),
@@ -331,46 +360,73 @@ class _WishlistButton extends StatelessWidget {
   }
 }
 
-class _AddButton extends StatelessWidget {
+/// Quick add: a small ink disc on the photo. Pressing it gives a brief tick
+/// so the add is acknowledged right where the thumb is.
+class _AddButton extends StatefulWidget {
   final VoidCallback? onTap;
   const _AddButton({this.onTap});
 
   @override
+  State<_AddButton> createState() => _AddButtonState();
+}
+
+class _AddButtonState extends State<_AddButton> {
+  bool _ticked = false;
+
+  void _tap() {
+    HapticFeedback.lightImpact();
+    widget.onTap?.call();
+    setState(() => _ticked = true);
+    Future.delayed(const Duration(milliseconds: 1100), () {
+      if (mounted) setState(() => _ticked = false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final enabled = onTap != null;
     return Semantics(
       button: true,
       label: 'Add to cart',
       child: PressableScale(
-        pressedScale: 0.86,
-        onTap: onTap == null
-            ? null
-            : () {
-                HapticFeedback.lightImpact();
-                onTap!();
-              },
-        child: AnimatedContainer(
-          duration: AppMotion.base,
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: enabled ? AppColors.primary : AppColors.surfaceVariant,
-            shape: BoxShape.circle,
-            boxShadow: enabled
-                ? const [
-                    BoxShadow(
-                      color: Color(0x3D1C2951),
-                      blurRadius: 10,
-                      offset: Offset(0, 4),
-                      spreadRadius: -3,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Icon(
-            Icons.add_rounded,
-            size: 18,
-            color: enabled ? AppColors.textOnPrimary : AppColors.textTertiary,
+        pressedScale: 0.84,
+        onTap: widget.onTap == null ? null : _tap,
+        child: Padding(
+          padding: const EdgeInsets.all(2),
+          child: AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: _ticked ? AppColors.success : AppColors.primary,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 1.5),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x401C2951),
+                  blurRadius: 10,
+                  offset: Offset(0, 4),
+                  spreadRadius: -3,
+                ),
+              ],
+            ),
+            child: AnimatedSwitcher(
+              duration: AppMotion.base,
+              switchInCurve: AppMotion.spring,
+              transitionBuilder: (child, a) => ScaleTransition(
+                scale: a,
+                child: RotationTransition(
+                  turns: Tween<double>(begin: -0.12, end: 0).animate(a),
+                  child: child,
+                ),
+              ),
+              child: Icon(
+                _ticked ? Icons.check_rounded : Icons.add_rounded,
+                key: ValueKey(_ticked),
+                size: 17,
+                color: AppColors.textOnPrimary,
+              ),
+            ),
           ),
         ),
       ),

@@ -13,8 +13,10 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/network/api_failure.dart';
+import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
+import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../../core/widgets/hh_sticky_bar.dart';
 import '../../../../core/widgets/ruled_paper.dart';
@@ -78,33 +80,114 @@ class _ConfirmationScreenState extends ConsumerState<ConfirmationScreen> {
             ],
           ),
         ),
-        body: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + 150,
-          ),
-          child: Column(
-            children: [
-              _Hero(order: order),
-              Transform.translate(
-                offset: const Offset(0, -64),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.gutter,
-                  ),
-                  child: _OrderCardSlot(
-                    value: orderAsync,
-                    onRetry: () => ref.invalidate(
-                      orderDetailPollingProvider(widget.orderId),
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom + 150,
+              ),
+              child: Column(
+                children: [
+                  _Hero(order: order),
+                  Transform.translate(
+                    offset: const Offset(0, -64),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.gutter,
+                      ),
+                      child: _OrderCardSlot(
+                        value: orderAsync,
+                        onRetry: () => ref.invalidate(
+                          orderDetailPollingProvider(widget.orderId),
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            // The payment receipt drops in at the top like a system alert,
+            // then tucks itself away.
+            if (order != null)
+              Positioned(
+                top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                left: 0,
+                right: 0,
+                child: Center(child: _ReceiptIsland(order: order)),
+              ),
+          ],
         ),
       ),
     );
+  }
+}
+
+/// Small ink-glass pill, "✓ Paid ₹1,240" (or the cash-on-delivery amount),
+/// that drops from the top edge once the order loads and leaves on its own.
+class _ReceiptIsland extends StatelessWidget {
+  final OrderDetail order;
+  const _ReceiptIsland({required this.order});
+
+  @override
+  Widget build(BuildContext context) {
+    final paid = order.payment.status.toLowerCase() == 'paid';
+    final amount = CurrencyFormatter.format(order.total);
+    return IgnorePointer(
+      child: Glass(
+        tone: GlassTone.ink,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        padding: const EdgeInsets.fromLTRB(6, 6, AppSpacing.lg, 6),
+        shadow: AppShadows.float,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 24,
+              height: 24,
+              decoration: BoxDecoration(
+                color: paid ? AppColors.success : AppColors.accent,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                paid ? Icons.check_rounded : Icons.payments_outlined,
+                size: 14,
+                color: paid ? Colors.white : AppColors.textOnAccent,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm + 2),
+            Text(
+              paid ? 'Paid $amount' : 'Pay $amount on delivery',
+              style: AppTextStyles.labelLg.copyWith(
+                color: AppColors.textOnPrimary,
+                fontSize: 13.5,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ),
+      ),
+    )
+        .animate()
+        .fadeIn(delay: 700.ms, duration: AppMotion.base)
+        .scaleXY(
+          begin: 0.7,
+          end: 1,
+          delay: 700.ms,
+          duration: AppMotion.slow,
+          curve: AppMotion.spring,
+          alignment: Alignment.topCenter,
+        )
+        .moveY(
+          begin: -18,
+          end: 0,
+          delay: 700.ms,
+          duration: AppMotion.slow,
+          curve: AppMotion.settle,
+        )
+        .then(delay: 2600.ms)
+        .fadeOut(duration: AppMotion.base, curve: AppMotion.exit)
+        .moveY(end: -18, duration: AppMotion.base, curve: AppMotion.exit);
   }
 }
 
