@@ -13,7 +13,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
 import '../../../../core/widgets/glass.dart';
-import '../../../../core/widgets/hh_app_bar.dart';
+import '../../../../core/widgets/hh_tab_scaffold.dart';
 import '../../../../core/widgets/hh_list_group.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
@@ -33,15 +33,13 @@ class CartScreen extends ConsumerWidget {
     final cart = ref.watch(cartProvider);
     final count = cart.valueOrNull?.itemCount ?? 0;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: HhAppBar(
-        title: 'Your cart',
-        subtitle: count > 0 ? '$count ${count == 1 ? 'item' : 'items'}' : null,
-        glass: false,
-        // A tab root: back only when the cart was opened on top of something.
-        showBack: GoRouter.of(context).canPop(),
-      ),
+    return HhTabScaffold(
+      title: 'My cart',
+      subtitle: count > 0
+          ? '$count ${count == 1 ? 'item' : 'items'} in your bag'
+          : 'Nothing in your bag yet',
+      // A tab root: back only when the cart was opened on top of something.
+      showBack: GoRouter.of(context).canPop(),
       body: HhNetworkAware(
         child: AsyncStateView<CartData>(
           value: cart,

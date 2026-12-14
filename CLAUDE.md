@@ -75,42 +75,43 @@ GoRouter (`go_router: ^14`). All routes defined in `lib/core/router/app_router.d
 
 All tokens are in `lib/core/theme/` — never hardcode colors, text styles, spacing or durations.
 
-**Language:** warm paper canvas, white cards with hairlines, navy for primary actions and hero surfaces, gold as a small accent. Frosted glass is used only where content moves beneath it (tab dock, sticky action bars, pinned headers, buttons over photos). The brand motif is notebook ruling (`RuledPaper`) on navy surfaces.
+**Language — "ink & paper, under glass":** warm paper canvas, white cards with hairlines, navy ink for primary actions and hero surfaces, gold as a sparing brass accent. Tab roots and search use a navy header with a rounded paper sheet overlapping it. Frosted glass (lit gradient rim + soft sheen) is used only where content moves beneath it (tab dock, sticky action bars, pinned headers, buttons over photos, the confirmation receipt pill). The brand motif is the notebook: ruling (`RuledPaper`) on navy surfaces, a ruled note page for empty/error states, and the Categories tab laid out as a contents page (margin rule, serif numerals, dotted leaders).
 
 **Colors (`AppColors`):**
 - Brand (fixed): Navy `primary #1C2951` (+ `primaryLight`, `primaryDeep`), Gold `accent #E8A020` (+ `accentDark` for text/links on light), paper Beige `background #F5F3EF`
-- `headerGradient` for navy headers/heroes; glass fills `glassFill`, `glassOnNavy`, `glassCanvas`; navy-tinted shadows
+- Gradients: `headerGradient` (navy headers/heroes), `inkButton` (primary buttons, active chips/pills), `stage` (product photo stage); glass fills `glassFill`, `glassOnNavy`, `glassCanvas`, `glassInk`; `textOnPrimaryMuted` for secondary text on navy; navy-tinted shadows
 - Semantic: success `#2D9B4E`, warning `#F59E0B`, error `#E63946` (each with a surface variant)
 - 8 pastel category tints: cream, mint, lilac, sky, peach, sage, sand, rose
 
 **Typography (`AppTextStyles`):**
-- Plus Jakarta Sans (via `google_fonts`) for all UI text; tight tracking on large sizes
-- Scale: `headline`, `displayXl/Lg/Md`, `titleLg/Md`, `bodyLg/Md/Sm`, `labelLg/Md`, `eyebrow` (small caps over-lines), `button`, `priceXl/Lg/Md` (tabular figures), `priceStrikethrough`
+- Inter (via `google_fonts`) for all UI text; tight tracking on large sizes
+- Fraunces (editorial serif) only for `headline`, `displayXl`, `displayLg` — one serif headline per screen, never below 22 px; `AppTextStyles.serifItalic(style)` for the italic accent word
+- Scale: `headline`, `displayXl/Lg` (serif), `displayMd`, `titleLg/Md`, `bodyLg/Md/Sm`, `labelLg/Md`, `eyebrow` (small caps over-lines), `button`, `priceXl/Lg/Md` (tabular figures), `priceStrikethrough`
 - JetBrains Mono for `AppTextStyles.mono` (order numbers, AWB/tracking codes)
 - The Carnet wordmark (`CarnetWordmark`) is the logo and keeps its own Poppins setting
 
 **Spacing, radius, elevation, motion:**
 - `AppSpacing.xs(4)` → `AppSpacing.massive(64)`; page gutter `AppSpacing.gutter(20)`
-- `AppRadius.xs(8)` → `AppRadius.full(100)`; cards `xl(20)`, sheets `sheet(28)`
-- `AppShadows.soft / float / cta`
-- `AppMotion.fast(160) / base(280) / slow(460)`, curves `emphasized` (enter) and `exit`; `staggerFor(i)`
+- `AppRadius.xs(8)` → `AppRadius.full(100)`; cards `xl(18)`, sheets `sheet(28)`
+- `AppShadows.soft / float / lift / cta`
+- `AppMotion.fast(160) / base(280) / slow(460) / story(720)`, curves `emphasized` (enter), `exit`, `spring` (overshoot for taps/badges), `settle` (gentle overshoot for morphs); `staggerFor(i)`
 
 **Shared widgets in `lib/core/widgets/`:**
-- Surfaces & motion: `Glass`, `GlassIconButton`, `CountBadge`, `PressableScale`, `SheetHandle` (glass.dart); `RevealScope` + `Reveal` (staggered entrances that play once); `RuledPaper`
-- Structure: `HhAppBar` (top bar for pushed screens), `HhStickyBar` (frosted bottom action bar), `HhListGroup` / `HhListRow` / `HhKeyValueRow`, `HhSectionHeader`, `HhCard`
-- Controls: `AppButton` (primary = navy, `accent` = gold, `secondary`, `ghost`, `destructive`), `AppTextField`, `HhChip`, `HhStepper`, `HhBackButton` / `HhIconButton`
-- Commerce: `ProductCard`, `HhProductPlaceholder` (photo tile), `HhCategoryChip`, `HhStatusBadge`, `HhCheckoutStepper`, `HhConfetti`
+- Surfaces & motion: `Glass` (tones `light`, `onNavy`, `canvas`, `ink`), `GlassIconButton`, `GlassSheet`, `CountBadge`, `PressableScale`, `SheetHandle` (glass.dart); `RevealScope` + `Reveal` (staggered entrances that play once); `RuledPaper`
+- Structure: `HhTabScaffold` (navy header + overlapping paper sheet for tab roots: Cart, Orders, Categories), `HhAppBar` (top bar for pushed screens), `HhStickyBar` (frosted bottom action bar), `HhListGroup` / `HhListRow` / `HhKeyValueRow`, `HhSectionHeader`, `HhCard`
+- Controls: `AppButton` (primary = navy ink, `accent` = gold, `secondary`, `tonal`, `ghost`, `destructive`), `MorphButton` (CTA that tells its own story: idle → pulsing circle → green tick; used for Add to cart and Pay/Place order), `AppTextField`, `HhChip`, `HhStepper`, `HhBackButton` / `HhIconButton`
+- Commerce: `ProductCard` (pass `hero: true` where product ids are unique on the route, for the photo Hero into the product page via `productHeroTag(id)`), `HhProductPlaceholder` (photo tile), `HhCategoryChip`, `HhStatusBadge`, `HhCheckoutStepper`, `HhConfetti`
 - States: `AsyncStateView`, `HhEmptyView`, `HhErrorView`, `HhShimmerBox`, `HhConnectionState`, `HhNetworkBanner`
 
 **Screen conventions:**
 - Pushed screens: `Scaffold(backgroundColor: AppColors.background, appBar: HhAppBar(title: ...))`
-- Tab roots sit under the floating glass dock (`MainShell` uses `extendBody`), so their scroll views add `MediaQuery.paddingOf(context).bottom` to bottom padding
+- Tab roots use `HhTabScaffold` (or their own navy header in the same shape: Home, Profile) and sit under the floating glass dock (`MainShell` uses `extendBody`), so their scroll views add `MediaQuery.paddingOf(context).bottom` to bottom padding
 - Sticky CTAs: `bottomNavigationBar: HhStickyBar(...)` with `extendBody: true`
 - Preserve widget `Key`s — integration and widget tests depend on them
 
 ## Responsive Layout
 
-`Responsive.isMobile(context)` / `Responsive.isDesktop(context)` in `lib/core/utils/responsive.dart`. `MainShell` renders a floating frosted-glass tab dock on mobile and a side rail (92 px collapsed / 248 px expanded) on tablet+.
+`Responsive.isMobile(context)` / `Responsive.isDesktop(context)` in `lib/core/utils/responsive.dart`. `MainShell` renders a floating frosted-glass tab dock on mobile (icon-only items; the active tab expands into an ink pill with its label) and a side rail (92 px collapsed / 248 px expanded) on tablet+.
 
 ## Key Dependencies
 

@@ -29,7 +29,7 @@ import '../../../profile/presentation/providers/wishlist_provider.dart';
 import '../../data/reviews_repository.dart';
 import '../../domain/product_models.dart';
 import '../providers/products_providers.dart';
-import '../widgets/add_to_cart_sheet.dart';
+import '../../../../core/widgets/morph_button.dart';
 
 class ProductDetailScreen extends ConsumerStatefulWidget {
   final String productId;
@@ -44,6 +44,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   String _variant = '';
   int _qty = 1;
   bool _isBuying = false;
+
+  /// Add to cart tells its own story: busy circle → "Added" → back.
+  MorphState _addState = MorphState.idle;
   bool? _wishOverride;
   final ScrollController _scroll = ScrollController();
 
@@ -105,21 +108,38 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
     );
   }
 
-  void _addToCart(ProductDetail detail) {
-    final p = detail.card;
+  /// Adds the selected variant and quantity straight to the cart. The
+  /// button itself is the confirmation — it draws in to a spinner, opens
+  /// back out green with a tick, and the bag badge ticks up — so nothing
+  /// needs to pop over the page.
+  Future<void> _addToCart(ProductDetail detail) async {
+    if (_addState != MorphState.idle) return;
     final sel = _selectedVariant(detail);
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => AddToCartSheet(
-        product: p,
-        variantId: sel?.id,
-        variantLabel: sel?.name ?? (_variant.isNotEmpty ? _variant : null),
-        unitPrice: sel?.salePrice,
-        stock: sel?.stock,
-        initialQty: _qty,
-      ),
+    setState(() => _addState = MorphState.busy);
+    final res = await ref.read(cartProvider.notifier).addProduct(
+          detail.card,
+          variantId: sel?.id,
+          variantLabel: sel?.name ?? (_variant.isNotEmpty ? _variant : null),
+          unitPrice: sel?.salePrice,
+          qty: _qty,
+        );
+    if (!mounted) return;
+    res.fold(
+      (failure) {
+        setState(() => _addState = MorphState.idle);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            backgroundColor: AppColors.error,
+            content: Text(failure.message),
+          ));
+      },
+      (_) {
+        setState(() => _addState = MorphState.done);
+        Future.delayed(const Duration(milliseconds: 1600), () {
+          if (mounted) setState(() => _addState = MorphState.idle);
+        });
+      },
     );
   }
 
@@ -169,7 +189,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.surface,
         extendBody: true,
         bottomNavigationBar: detail == null ? null : _buyBar(detail),
         body: Stack(
@@ -284,23 +304,26 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
       child: Row(
         children: [
           Expanded(
+            flex: 2,
             child: AppButton(
-              key: const Key('product_detail_add_to_cart_btn'),
-              label: outOfStock ? 'Out of stock' : 'Add to cart',
+              key: const Key('product_detail_buy_now_btn'),
+              label: 'Buy now',
               variant: AppButtonVariant.secondary,
-              leadingIcon: outOfStock
-                  ? null
-                  : const Icon(Icons.shopping_bag_outlined),
-              onTap: outOfStock ? null : () => _addToCart(detail),
+              isLoading: _isBuying,
+              onTap: outOfStock ? null : () => _buyNow(detail),
             ),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: AppButton(
-              key: const Key('product_detail_buy_now_btn'),
-              label: 'Buy now',
-              isLoading: _isBuying,
-              onTap: outOfStock ? null : () => _buyNow(detail),
+            flex: 3,
+            child: MorphButton(
+              key: const Key('product_detail_add_to_cart_btn'),
+              label: outOfStock ? 'Out of stock' : 'Add to cart',
+              doneLabel: 'Added to cart',
+              leadingIcon:
+                  outOfStock ? null : const Icon(Icons.shopping_bag_outlined),
+              state: _addState,
+              onTap: outOfStock ? null : () => _addToCart(detail),
             ),
           ),
         ],
@@ -341,7 +364,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               offset: const Offset(0, -AppSpacing.xxl),
               child: Container(
                 decoration: const BoxDecoration(
-                  color: AppColors.background,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(AppRadius.sheet),
                   ),
@@ -675,7 +698,7 @@ class _VariantPicker extends StatelessWidget {
         Text.rich(
           TextSpan(
             children: [
-              TextSpan(text: 'Type', style: AppTextStyles.labelLg),
+              TextSpan(text: 'Select type', style: AppTextStyles.labelLg),
               TextSpan(
                 text: '  ·  $selected',
                 style: AppTextStyles.bodyMd.copyWith(fontSize: 13.5),
@@ -729,13 +752,22 @@ class _VariantTile extends StatelessWidget {
         child: AnimatedContainer(
           duration: AppMotion.base,
           curve: AppMotion.emphasized,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 42),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints: const BoxConstraints(minWidth: 46, minHeight: 42),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(AppRadius.md),
+            gradient: selected ? AppColors.inkButton : null,
+            color: selected
+                ? null
+                : soldOut
+                    ? AppColors.surface
+                    : AppColors.background,
+            borderRadius: BorderRadius.circular(AppRadius.sm),
             border: Border.all(
-              color: selected ? AppColors.primary : AppColors.divider,
+              color: selected
+                  ? AppColors.primary
+                  : soldOut
+                      ? AppColors.divider
+                      : Colors.transparent,
             ),
             boxShadow: selected ? AppShadows.cta : null,
           ),
@@ -780,38 +812,28 @@ class _Promises extends StatelessWidget {
         ),
     ];
     if (lines.isEmpty) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.lg,
-        vertical: AppSpacing.md,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Column(
-        children: [
-          for (var i = 0; i < lines.length; i++) ...[
-            if (i > 0) const SizedBox(height: AppSpacing.sm + 2),
-            Row(
-              children: [
-                Icon(lines[i].$1, size: 17, color: AppColors.primary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Text(
-                    lines[i].$2,
-                    style: AppTextStyles.bodySm.copyWith(
-                      fontSize: 12.5,
-                      color: AppColors.textSecondary,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < lines.length; i++) ...[
+          if (i > 0) const SizedBox(height: 6),
+          Row(
+            children: [
+              Icon(lines[i].$1, size: 15, color: AppColors.textTertiary),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  lines[i].$2,
+                  style: AppTextStyles.bodySm.copyWith(
+                    fontSize: 12.5,
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }
@@ -840,27 +862,26 @@ class _Highlights extends StatelessWidget {
         itemCount: features.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm + 2),
         itemBuilder: (_, i) => Container(
-          width: 118,
+          width: 112,
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.background,
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            border: Border.all(color: AppColors.divider),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: AppColors.accentSurface,
-                  borderRadius: BorderRadius.circular(AppRadius.xs),
+                width: 28,
+                height: 28,
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
                 ),
                 child: Icon(
                   _icons[i % _icons.length],
-                  size: 16,
-                  color: AppColors.accentDark,
+                  size: 15,
+                  color: AppColors.primary,
                 ),
               ),
               const Spacer(),
@@ -980,44 +1001,42 @@ class _GalleryState extends State<_Gallery> {
   Widget build(BuildContext context) {
     final images = widget.product.images;
 
+    // The first photo is the one that flew in from the grid (see
+    // ProductCard.hero); it lands here and the rest page in beside it.
+    Widget first(Widget child) => Hero(
+          tag: productHeroTag(widget.product.id),
+          transitionOnUserGestures: true,
+          child: child,
+        );
     final stage = images.isEmpty
         // No S3 images (e.g. demo products) → styled placeholder.
-        ? HhProductPlaceholder(
+        ? first(HhProductPlaceholder(
             label: widget.product.imageLabel,
             variant: widget.product.imageVariant,
             assetPath: widget.product.assetPath,
             imageUrl: widget.product.imageUrl,
             borderRadius: BorderRadius.zero,
-          )
+          ))
         : PageView.builder(
             controller: _controller,
             itemCount: images.length,
             onPageChanged: (i) => setState(() => _current = i),
-            itemBuilder: (_, i) => AppNetworkImage(
-              url: images[i],
-              fit: BoxFit.cover,
-            ),
+            itemBuilder: (_, i) {
+              final img = AppNetworkImage(url: images[i], fit: BoxFit.cover);
+              return i == 0 ? first(img) : img;
+            },
           );
 
     return AspectRatio(
       aspectRatio: 1 / 1.02,
       child: GestureDetector(
         onTap: _openViewer,
-        child: ColoredBox(
-          color: AppColors.surface,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(gradient: AppColors.stage),
           child: Stack(
             fit: StackFit.expand,
             children: [
-              // The photo settles into place as the page opens.
-              stage
-                  .animate()
-                  .fadeIn(duration: AppMotion.slow, curve: AppMotion.emphasized)
-                  .scale(
-                    begin: const Offset(1.08, 1.08),
-                    end: const Offset(1, 1),
-                    duration: 700.ms,
-                    curve: AppMotion.emphasized,
-                  ),
+              stage,
               // Soft fade at the bottom so the sheet edge sits cleanly.
               const Positioned(
                 left: 0,
@@ -1325,9 +1344,9 @@ class _Reviews extends ConsumerWidget {
                   width: double.infinity,
                   padding: const EdgeInsets.all(AppSpacing.lg),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
-                    border: Border.all(color: AppColors.divider),
+                    border: Border.all(color: AppColors.background),
                   ),
                   child: Row(
                     children: [
@@ -1378,9 +1397,9 @@ class _Reviews extends ConsumerWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.background),
       ),
       child: Row(
         children: [
@@ -1488,9 +1507,9 @@ class _ReviewCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.background,
         borderRadius: BorderRadius.circular(AppRadius.lg),
-        border: Border.all(color: AppColors.divider),
+        border: Border.all(color: AppColors.background),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

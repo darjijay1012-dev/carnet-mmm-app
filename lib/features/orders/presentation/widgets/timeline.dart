@@ -251,33 +251,50 @@ class _PulsingDotState extends State<_PulsingDot>
 }
 
 /// Hairline between two dots; fills top-down when the step above completes.
+///
+/// Painted rather than built from a `FractionallySizedBox`: the timeline rows
+/// are sized with `IntrinsicHeight`, and a fractional box with a height
+/// factor of 0 reports an infinite intrinsic height, which broke the layout
+/// of the whole timeline (and everything below it).
 class _Connector extends StatelessWidget {
   final bool filled;
   const _Connector({required this.filled});
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 2,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.full),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const ColoredBox(color: AppColors.divider),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: filled ? 1 : 0),
-              duration: AppMotion.slow,
-              curve: AppMotion.emphasized,
-              builder: (_, v, _) => FractionallySizedBox(
-                alignment: Alignment.topCenter,
-                heightFactor: v,
-                child: const ColoredBox(color: AppColors.primary),
-              ),
-            ),
-          ],
-        ),
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: filled ? 1 : 0),
+      duration: AppMotion.slow,
+      curve: AppMotion.emphasized,
+      builder: (_, v, _) => CustomPaint(
+        size: const Size(2, 0),
+        painter: _ConnectorPainter(v),
       ),
     );
   }
+}
+
+class _ConnectorPainter extends CustomPainter {
+  final double progress;
+  const _ConnectorPainter(this.progress);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = Radius.circular(size.width / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Offset.zero & size, r),
+      Paint()..color = AppColors.divider,
+    );
+    if (progress <= 0) return;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height * progress),
+        r,
+      ),
+      Paint()..color = AppColors.primary,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ConnectorPainter old) => old.progress != progress;
 }

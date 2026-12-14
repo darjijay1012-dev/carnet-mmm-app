@@ -12,7 +12,7 @@ import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../../core/widgets/hh_app_bar.dart';
+import '../../../../core/widgets/hh_tab_scaffold.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
@@ -50,26 +50,24 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     // height into the bottom padding.
     final bottomPad = MediaQuery.paddingOf(context).bottom + AppSpacing.xxl;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: HhAppBar(
-        showBack: canPop,
-        title: canPop ? 'My orders' : null,
-        titleWidget: canPop
-            ? null
-            : Text('My orders', style: AppTextStyles.displayMd),
-      ),
+    final count = ordersAsync.valueOrNull?.items.length;
+    return HhTabScaffold(
+      title: 'My orders',
+      subtitle: count == null || count == 0
+          ? 'Track, return and reorder'
+          : 'Track, return and reorder · $count shown',
+      showBack: canPop,
       body: HhNetworkAware(
         child: Column(
           children: [
             SizedBox(
-              height: 36 + AppSpacing.xs + AppSpacing.md,
+              height: 34 + AppSpacing.lg + AppSpacing.md,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(
                   AppSpacing.gutter,
-                  AppSpacing.xs,
+                  AppSpacing.lg,
                   AppSpacing.gutter,
                   AppSpacing.md,
                 ),

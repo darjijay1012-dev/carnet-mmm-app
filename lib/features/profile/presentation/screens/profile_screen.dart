@@ -483,7 +483,9 @@ class _ProfileHeader extends StatelessWidget {
                                 : 'Welcome',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: AppTextStyles.displayMd.copyWith(
+                            // The customer's name is this screen's one serif
+                            // headline, as the title is on the other tabs.
+                            style: AppTextStyles.displayLg.copyWith(
                               color: AppColors.textOnPrimary,
                             ),
                           ),

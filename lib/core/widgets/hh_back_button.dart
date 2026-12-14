@@ -83,8 +83,11 @@ class HhBackButton extends StatelessWidget {
   final String fallback;
   final VoidCallback? onPressed;
 
-  /// Frosted variant for use over photos.
+  /// Frosted variant for use over photos and navy surfaces.
   final bool glass;
+
+  /// The frost used when [glass] is on.
+  final GlassTone glassTone;
 
   const HhBackButton({
     super.key,
@@ -94,6 +97,7 @@ class HhBackButton extends StatelessWidget {
     this.fallback = AppRoutes.home,
     this.onPressed,
     this.glass = false,
+    this.glassTone = GlassTone.light,
   });
 
   void _go(BuildContext context) {
@@ -115,6 +119,8 @@ class HhBackButton extends StatelessWidget {
     if (glass) {
       return GlassIconButton(
         icon: icon,
+        tone: glassTone,
+        size: 40,
         iconSize: 17,
         semanticLabel: 'Back',
         iconColor: color,

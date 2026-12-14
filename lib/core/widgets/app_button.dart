@@ -8,12 +8,14 @@ import '../theme/app_text_styles.dart';
 
 /// Button styles.
 ///
-/// * [primary] — solid navy, the one main action on a screen.
-/// * [accent] — solid gold, reserved for promotional moments.
+/// * [primary] — lacquered ink, the one main action on a screen.
+/// * [accent] — brass, reserved for promotional moments.
 /// * [secondary] — white with a hairline, the companion action.
 /// * [ghost] — text only.
 /// * [destructive] — solid red, for irreversible actions.
-enum AppButtonVariant { primary, accent, secondary, ghost, destructive }
+/// * [tonal] — a paper-grey fill, for low-emphasis actions on white (the
+///   "Continue shopping" under a primary CTA).
+enum AppButtonVariant { primary, accent, secondary, ghost, destructive, tonal }
 
 enum AppButtonSize { small, medium, large }
 
@@ -47,7 +49,7 @@ class _AppButtonState extends State<AppButton> {
   bool _pressed = false;
 
   double get _height => switch (widget.size) {
-        AppButtonSize.small => 38,
+        AppButtonSize.small => 36,
         AppButtonSize.medium => 46,
         AppButtonSize.large => 54,
       };
@@ -62,7 +64,7 @@ class _AppButtonState extends State<AppButton> {
     final base = switch (widget.size) {
       AppButtonSize.small => AppTextStyles.labelMd.copyWith(
           fontSize: 12.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
         ),
       AppButtonSize.medium => AppTextStyles.button.copyWith(fontSize: 14),
       AppButtonSize.large => AppTextStyles.button,
@@ -117,19 +119,29 @@ class _AppButtonState extends State<AppButton> {
 
     final button = AnimatedScale(
       scale: _pressed ? 0.97 : 1.0,
-      duration: AppMotion.fast,
+      duration: _pressed ? const Duration(milliseconds: 110) : AppMotion.base,
       curve: _pressed ? Curves.easeOut : AppMotion.spring,
       child: AnimatedContainer(
         duration: AppMotion.base,
         curve: AppMotion.emphasized,
         decoration: BoxDecoration(
-          color: c.background,
+          color: c.gradient == null ? c.background : null,
+          gradient: c.gradient,
           borderRadius: radius,
           border: c.border != null
               ? Border.all(color: c.border!, width: 1)
               : null,
           boxShadow: c.shadow,
         ),
+        foregroundDecoration: c.gradient != null
+            ? BoxDecoration(
+                borderRadius: radius,
+                // The lit top edge of the lacquer.
+                border: const Border(
+                  top: BorderSide(color: Color(0x2EFFFFFF), width: 1),
+                ),
+              )
+            : null,
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
@@ -143,6 +155,8 @@ class _AppButtonState extends State<AppButton> {
             onTapUp: interactive ? (_) => _setPressed(false) : null,
             onTapCancel: interactive ? () => _setPressed(false) : null,
             borderRadius: radius,
+            splashColor: c.foreground.withValues(alpha: 0.08),
+            highlightColor: c.foreground.withValues(alpha: 0.04),
             child: SizedBox(
               height: _height,
               child: Padding(
@@ -201,6 +215,7 @@ class _AppButtonState extends State<AppButton> {
     return switch (widget.variant) {
       AppButtonVariant.primary => const _ButtonColors(
           background: AppColors.primary,
+          gradient: AppColors.inkButton,
           foreground: AppColors.textOnPrimary,
           shadow: AppShadows.cta,
         ),
@@ -221,18 +236,24 @@ class _AppButtonState extends State<AppButton> {
           background: AppColors.error,
           foreground: AppColors.textOnPrimary,
         ),
+      AppButtonVariant.tonal => const _ButtonColors(
+          background: AppColors.surfaceVariant,
+          foreground: AppColors.textPrimary,
+        ),
     };
   }
 }
 
 class _ButtonColors {
   final Color background;
+  final Gradient? gradient;
   final Color foreground;
   final Color? border;
   final List<BoxShadow>? shadow;
   const _ButtonColors({
     required this.background,
     required this.foreground,
+    this.gradient,
     this.border,
     this.shadow,
   });

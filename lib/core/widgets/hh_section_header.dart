@@ -40,7 +40,10 @@ class HhSectionHeader extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+                  style: AppTextStyles.titleLg.copyWith(
+                    fontSize: 17.5,
+                    letterSpacing: -0.45,
+                  ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 2),
@@ -67,15 +70,15 @@ class HhSectionHeader extends StatelessWidget {
                         actionLabel!,
                         style: AppTextStyles.labelMd.copyWith(
                           fontSize: 12.5,
-                          color: AppColors.accentDark,
-                          fontWeight: FontWeight.w700,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: 3),
                       const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16,
-                        color: AppColors.accentDark,
+                        Icons.arrow_forward_rounded,
+                        size: 13,
+                        color: AppColors.textSecondary,
                       ),
                     ],
                   ),

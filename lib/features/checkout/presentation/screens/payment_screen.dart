@@ -18,6 +18,7 @@ import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/glass.dart';
 import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_list_group.dart';
+import '../../../../core/widgets/morph_button.dart';
 import '../../../../core/widgets/hh_sticky_bar.dart';
 import '../../../../core/widgets/reveal.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
@@ -41,6 +42,10 @@ class PaymentScreen extends ConsumerStatefulWidget {
 class _PaymentScreenState extends ConsumerState<PaymentScreen> {
   bool _placing = false;
   bool _verifying = false;
+
+  /// A cash-on-delivery order went through: the pay button shows its tick
+  /// for a moment before the confirmation screen takes over.
+  bool _placed = false;
   String? _errorMessage;
 
   /// Set once an online order exists server-side but isn't paid yet. From
@@ -174,7 +179,15 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
           // COD path — cart is already cleared server-side.
           ref.read(cartProvider.notifier).refresh();
           ref.read(checkoutProvider.notifier).setPlacedOrder(placed.order.id);
-          context.go('${AppRoutes.codConfirm}?orderId=${placed.order.id}');
+          setState(() {
+            _placing = false;
+            _placed = true;
+          });
+          // Let the button finish its story (circle → tick) before moving on.
+          Future.delayed(AppMotion.story, () {
+            if (!mounted) return;
+            context.go('${AppRoutes.codConfirm}?orderId=${placed.order.id}');
+          });
         }
       },
     );
@@ -503,16 +516,22 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 ),
               ),
             ] else ...[
-              AppButton(
+              MorphButton(
                 key: const Key('payment_place_order_btn'),
                 label: online
                     ? 'Pay ${CurrencyFormatter.format(total)}'
                     : 'Place order · ${CurrencyFormatter.format(total)}',
+                doneLabel: 'Order placed',
                 leadingIcon: Icon(
                   online ? Icons.lock_rounded : Icons.check_rounded,
+                  size: 18,
                 ),
-                isLoading: _placing,
-                onTap: (_placing || addr == null || total <= 0)
+                state: _placed
+                    ? MorphState.done
+                    : _placing
+                        ? MorphState.busy
+                        : MorphState.idle,
+                onTap: (_placing || _placed || addr == null || total <= 0)
                     ? null
                     : _placeOrder,
               ),
@@ -528,7 +547,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                   const SizedBox(width: 5),
                   Text(
                     online
-                        ? 'Secure checkout · UPI, cards and net banking'
+                        ? 'Secured by Razorpay · UPI, cards, net banking'
                         : 'Pay in cash when your order arrives',
                     style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
                   ),

@@ -9,14 +9,13 @@ import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/glass.dart';
-import '../../../../core/widgets/hh_category_tile.dart';
 import '../../../../core/widgets/hh_chip.dart';
 import '../../../../core/widgets/reveal.dart';
 import '../../../../core/widgets/ruled_paper.dart';
 import '../../../categories/domain/category_models.dart';
 import '../../../categories/presentation/providers/categories_providers.dart';
 import '../../../categories/presentation/screens/categories_screen.dart'
-    show categoryIcon, categoryTint, openCategory;
+    show categoryIcon, openCategory;
 import '../../data/search_repository.dart';
 
 class SearchScreen extends ConsumerStatefulWidget {
@@ -282,7 +281,7 @@ class _Idle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shownCats = categories.length > 8 ? 8 : categories.length;
+    final shownCats = categories.length > 10 ? 10 : categories.length;
     var i = 0;
     return RevealScope(
       child: ListView(
@@ -324,6 +323,20 @@ class _Idle extends StatelessWidget {
           ],
           if (trending.isNotEmpty) ...[
             const _Heading('Trending now'),
+            for (var ti = 0; ti < trending.length && ti < 5; ti++)
+              Reveal(
+                index: i++,
+                child: _TermRow(
+                  key: Key('search_trending_${ti}_chip'),
+                  icon: Icons.trending_up_rounded,
+                  text: trending[ti],
+                  onTap: () => onSearch(trending[ti]),
+                  onFill: () => onFill(trending[ti]),
+                ),
+              ),
+          ],
+          if (categories.isNotEmpty) ...[
+            const _Heading('Browse by section'),
             Reveal(
               index: i++,
               child: Padding(
@@ -332,41 +345,13 @@ class _Idle extends StatelessWidget {
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
                   children: [
-                    for (var ti = 0; ti < trending.length; ti++)
-                      HhChip(
-                        key: Key('search_trending_${ti}_chip'),
-                        label: trending[ti],
-                        variant: HhChipVariant.outline,
-                        leadingIcon: Icons.trending_up_rounded,
-                        onTap: () => onSearch(trending[ti]),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-          if (categories.isNotEmpty) ...[
-            const _Heading('Browse categories'),
-            Reveal(
-              index: i++,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                child: GridView.count(
-                  crossAxisCount: 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 0.74,
-                  children: [
                     for (var ci = 0; ci < shownCats; ci++)
-                      Center(
-                        child: HhCategoryChip(
-                          key: Key('search_category_${ci}_chip'),
-                          label: categories[ci].name,
-                          icon: categoryIcon(categories[ci].name),
-                          tint: categoryTint(categories[ci].tint, ci),
-                          size: 58,
-                          onTap: () => openCategory(context, categories[ci]),
-                        ),
+                      HhChip(
+                        key: Key('search_category_${ci}_chip'),
+                        label: categories[ci].name,
+                        variant: HhChipVariant.outline,
+                        leadingIcon: categoryIcon(categories[ci].name),
+                        onTap: () => openCategory(context, categories[ci]),
                       ),
                   ],
                 ),

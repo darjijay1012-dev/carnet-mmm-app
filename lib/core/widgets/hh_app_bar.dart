@@ -8,7 +8,7 @@ import '../theme/app_text_styles.dart';
 import 'glass.dart';
 import 'hh_back_button.dart';
 
-/// The top bar every pushed screen shares: a round back button, a left-set
+/// The top bar every pushed screen shares: a round back button, a centred
 /// title (with an optional one-line subtitle) and trailing actions.
 ///
 /// The bar is canvas-tinted glass, so when a screen extends its body behind
@@ -27,6 +27,10 @@ class HhAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool glass;
   final Color? backgroundColor;
 
+  /// Centre the title between the back button and the actions (the default,
+  /// as on every pushed screen); turn off for long titles with subtitles.
+  final bool centerTitle;
+
   const HhAppBar({
     super.key,
     this.title,
@@ -40,9 +44,10 @@ class HhAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.bottomHeight = 0,
     this.glass = true,
     this.backgroundColor,
+    this.centerTitle = true,
   });
 
-  static const double barHeight = 64;
+  static const double barHeight = 60;
 
   @override
   Size get preferredSize => Size.fromHeight(barHeight + bottomHeight);
@@ -58,43 +63,53 @@ class HhAppBar extends StatelessWidget implements PreferredSizeWidget {
             height: barHeight,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Row(
-                children: [
-                  if (showBack) ...[
-                    HhBackButton(onPressed: onBack, fallback: backFallback),
-                    const SizedBox(width: AppSpacing.md),
-                  ] else
-                    const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: titleWidget ??
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (title != null)
-                              Text(
-                                title!,
-                                style: AppTextStyles.titleLg,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            if (subtitle != null)
-                              Text(
-                                subtitle!,
-                                style: AppTextStyles.bodySm.copyWith(
-                                  fontSize: 11.5,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+              child: NavigationToolbar(
+                centerMiddle: centerTitle,
+                middleSpacing: AppSpacing.md,
+                leading: showBack
+                    ? HhBackButton(onPressed: onBack, fallback: backFallback)
+                    : null,
+                middle: titleWidget ??
+                    Column(
+                      crossAxisAlignment: centerTitle
+                          ? CrossAxisAlignment.center
+                          : CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (title != null)
+                          Text(
+                            title!,
+                            style: AppTextStyles.titleMd.copyWith(
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.3,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        if (subtitle != null)
+                          Text(
+                            subtitle!,
+                            style: AppTextStyles.bodySm.copyWith(
+                              fontSize: 11.5,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                trailing: actions.isEmpty
+                    ? (showBack && centerTitle
+                        ? const SizedBox(width: 40)
+                        : null)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (var i = 0; i < actions.length; i++) ...[
+                            if (i > 0) const SizedBox(width: AppSpacing.sm),
+                            actions[i],
                           ],
-                        ),
-                  ),
-                  for (var i = 0; i < actions.length; i++) ...[
-                    if (i > 0) const SizedBox(width: AppSpacing.sm),
-                    actions[i],
-                  ],
-                ],
+                        ],
+                      ),
               ),
             ),
           ),

@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_sticky_bar.dart';
 import '../../../../core/widgets/reveal.dart';
+import '../../../auth/domain/auth_models.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/auth_validators.dart';
 
@@ -33,11 +34,26 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     super.initState();
     final user = ref.read(authProvider).user;
     if (user != null) {
-      _name.text = user.name ?? '';
-      // Stored as E.164 (+919876543210); the field edits the 10 national digits.
-      _phone.text = (user.phone ?? '').replaceFirst(RegExp(r'^\+91'), '');
-      _pincode.text = user.pincode ?? '';
+      _fill(user);
+    } else {
+      // Opened before the profile loaded (e.g. a cold deep link): fill the
+      // form once it arrives, unless the customer already started typing.
+      ref.listenManual(authProvider, (_, next) {
+        final u = next.user;
+        if (u == null || _touched) return;
+        setState(() => _fill(u));
+      });
     }
+  }
+
+  bool get _touched =>
+      _name.text.isNotEmpty || _phone.text.isNotEmpty || _pincode.text.isNotEmpty;
+
+  void _fill(AuthUser user) {
+    _name.text = user.name ?? '';
+    // Stored as E.164 (+919876543210); the field edits the 10 national digits.
+    _phone.text = (user.phone ?? '').replaceFirst(RegExp(r'^\+91'), '');
+    _pincode.text = user.pincode ?? '';
   }
 
   @override
