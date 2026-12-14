@@ -1,23 +1,32 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/constants/app_assets.dart';
 import '../../../../core/models/product.dart';
+import '../../../../core/network/api_failure.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/network/api_failure.dart';
-import '../../../../core/widgets/hh_connection_state.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/responsive.dart';
-import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_category_tile.dart';
-import '../../../../core/widgets/hh_product_placeholder.dart';
-import '../../../../core/widgets/carnet_wordmark.dart';
-import '../../../../core/widgets/hh_section_header.dart';
+import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/async_state_view.dart';
+import '../../../../core/widgets/carnet_wordmark.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_category_tile.dart';
+import '../../../../core/widgets/hh_chip.dart';
+import '../../../../core/widgets/hh_connection_state.dart';
+import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../../core/widgets/hh_section_header.dart';
 import '../../../../core/widgets/product_card.dart';
+import '../../../../core/widgets/reveal.dart';
+import '../../../../core/widgets/ruled_paper.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
 import '../../../cart/presentation/providers/cart_provider.dart';
@@ -45,6 +54,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Optimistic state for hearts tapped but not yet confirmed by the server.
   final Map<String, bool> _wishOverride = <String, bool>{};
   bool _authIntentHandled = false;
+
+  /// Which shelf the "Popular picks" grid shows; `null` = everything.
+  String? _shelf;
 
   bool _isWished(String id) => _wishOverride[id] ?? _serverWishIds.contains(id);
 
@@ -81,26 +93,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ..showSnackBar(
           SnackBar(
             backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              failure.message,
-              style: AppTextStyles.bodyMd.copyWith(
-                color: AppColors.textOnPrimary,
-              ),
-            ),
+            content: Text(failure.message),
           ),
         ),
       (_) => ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            backgroundColor: AppColors.primary,
-            behavior: SnackBarBehavior.floating,
-            content: Text(
-              '${p.name} added to cart',
-              style: AppTextStyles.bodyMd.copyWith(
-                color: AppColors.textOnPrimary,
-              ),
+            content: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle_rounded,
+                  color: AppColors.accent,
+                  size: 18,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '${p.name} added to cart',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            action: SnackBarAction(
+              label: 'View',
+              onPressed: () => context.go(AppRoutes.cart),
             ),
           ),
         ),
@@ -133,18 +152,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    ref.invalidate(homeCollectionsProvider);
+    ref.invalidate(categoriesListProvider);
+    ref.invalidate(homeBannersProvider);
+    try {
+      await ref.read(homeCollectionsProvider.future);
+    } catch (_) {
+      // The error state renders from the provider; nothing to do here.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     _maybeHandleAuthIntent();
     final wished = ref.watch(wishlistProvider).valueOrNull;
     if (wished != null) _serverWishIds = {for (final p in wished) p.id};
     final cartCount = ref.watch(cartItemCountProvider);
-    final isAuthed = ref.watch(authProvider).isAuthenticated;
+    final auth = ref.watch(authProvider);
+    final isAuthed = auth.isAuthenticated;
     final collections = ref.watch(homeCollectionsProvider);
     final loadingCollections = collections.isLoading;
     final bestSellers = _collection(collections, 'best_sellers', 0);
     final newArrivals = _collection(collections, 'new_arrivals', 1);
     final specialOffers = _collection(collections, 'back_to_school', 2);
+    final topPad = MediaQuery.paddingOf(context).top;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+
+    final header = _HomeHeaderDelegate(
+      topPadding: topPad,
+      cartCount: cartCount,
+      isAuthed: isAuthed,
+      firstName: _firstName(auth.user?.name),
+    );
 
     // With no cached collections and a failed load, every section below would
     // render as a bare header over empty space — which is how the feed looked
@@ -157,17 +197,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     if (nothingToShow) {
       final failure = collections.error;
       final offline = failure is Failure && isConnectivityFailure(failure);
-      return Scaffold(
-        backgroundColor: AppColors.background,
-        body: SafeArea(
-          child: Column(
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          body: Column(
             children: [
               SizedBox(
-                height: 64,
-                child: _TopBarDelegate(
-                  cartCount: cartCount,
-                  isAuthed: isAuthed,
-                ).build(context, 0, false),
+                height: header.minExtent,
+                child: header.build(context, header.maxExtent, true),
               ),
               Expanded(
                 child: HhConnectionState(
@@ -187,114 +225,131 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          slivers: [
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _TopBarDelegate(
-                cartCount: cartCount,
-                isAuthed: isAuthed,
+    final shelves = <_Shelf>[
+      if (bestSellers.isNotEmpty)
+        _Shelf('best', 'Best sellers', Icons.local_fire_department_outlined, bestSellers),
+      if (newArrivals.isNotEmpty)
+        _Shelf('new', 'New in', Icons.auto_awesome_outlined, newArrivals),
+      if (specialOffers.isNotEmpty)
+        _Shelf('offers', 'Offers', Icons.sell_outlined, specialOffers),
+    ];
+    final allPicks = _dedupe([bestSellers, newArrivals, specialOffers]);
+    final active = shelves.where((s) => s.id == _shelf).firstOrNull;
+    final picks = active?.products ?? allPicks;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: RefreshIndicator(
+          color: AppColors.primary,
+          backgroundColor: AppColors.surface,
+          edgeOffset: header.minExtent,
+          onRefresh: _refresh,
+          child: CustomScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            slivers: [
+              SliverPersistentHeader(pinned: true, delegate: header),
+              SliverToBoxAdapter(
+                child: Reveal(
+                  child: HhSectionHeader(
+                    title: 'Shop by category',
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.gutter,
+                      AppSpacing.xs,
+                      AppSpacing.gutter,
+                      AppSpacing.md,
+                    ),
+                    onAction: () => context.go(AppRoutes.categories),
+                  ),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(child: _HeroBanner()),
-            SliverToBoxAdapter(
-              child: HhSectionHeader(
-                title: 'Shop by Category',
-                onAction: () => context.go(AppRoutes.categories),
+              SliverToBoxAdapter(
+                child: Reveal(
+                  index: 1,
+                  child: _CategoryRail(
+                    categories: ref.watch(categoriesListProvider),
+                  ),
+                ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _CategoryRail(
-                categories: ref.watch(categoriesListProvider),
+              const SliverToBoxAdapter(
+                child: Reveal(index: 2, child: _HeroBanner()),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: HhSectionHeader(
-                key: const Key('home_best_sellers_view_all_btn'),
-                title: 'Best Sellers',
-                actionLabel: 'View All →',
-                onAction: () => context.push(AppRoutes.productListing),
+              const SliverToBoxAdapter(
+                child: Reveal(index: 3, child: _QuickLinks()),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: _productRow(bestSellers, loadingCollections),
-            ),
-            SliverToBoxAdapter(
-              child: HhSectionHeader(
-                key: const Key('home_new_arrivals_view_all_btn'),
-                title: 'New Arrivals ✨',
-                actionLabel: 'View All →',
-                onAction: () => context.push(AppRoutes.productListing),
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: _productRow(newArrivals, loadingCollections),
-            ),
-            const SliverToBoxAdapter(child: _BulkBanner()),
-            // Only while loading or when the collection has products: with
-            // nothing tagged, this used to end the feed on a bare
-            // "Special Offers" heading over empty space.
-            if (loadingCollections || specialOffers.isNotEmpty) ...[
               SliverToBoxAdapter(
                 child: HhSectionHeader(
-                  key: const Key('home_special_offers_view_all_btn'),
-                  title: 'Special Offers',
-                  onAction: () => context.push(AppRoutes.offers),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.lg,
-                  0,
-                  AppSpacing.lg,
-                  AppSpacing.xxl,
-                ),
-                sliver: SliverGrid(
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: Responsive.gridColumns(context),
-                    crossAxisSpacing: AppSpacing.md,
-                    mainAxisSpacing: AppSpacing.md,
-                    childAspectRatio: Responsive.isMobile(context)
-                        ? 0.62
-                        : 0.72,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (_, i) {
-                      if (loadingCollections && specialOffers.isEmpty) {
-                        return const HhShimmerBox(
-                          height: double.infinity,
-                          borderRadius: BorderRadius.all(
-                            Radius.circular(AppRadius.lg),
-                          ),
-                        );
-                      }
-                      final p = specialOffers[i];
-                      return ProductCard(
-                        key: ValueKey('home_productCard_${p.id}'),
-                        product: p,
-                        isWishlisted: _isWished(p.id),
-                        onToggleWishlist: () => _toggle(p.id),
-                        onAddToCart: () => _onAdd(p),
-                        onTap: () =>
-                            context.push('${AppRoutes.product}/${p.id}'),
-                      );
-                    },
-                    childCount: loadingCollections && specialOffers.isEmpty
-                        ? 4
-                        : specialOffers.length,
+                  key: const Key('home_best_sellers_view_all_btn'),
+                  title: 'Popular picks',
+                  actionLabel: _shelf == 'offers' ? 'All offers' : 'See all',
+                  onAction: () => context.push(
+                    _shelf == 'offers' ? AppRoutes.offers : AppRoutes.productListing,
                   ),
                 ),
               ),
-            ] else
-              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
-          ],
+              if (shelves.length > 1)
+                SliverToBoxAdapter(
+                  child: _ShelfChips(
+                    shelves: shelves,
+                    selected: _shelf,
+                    onSelect: (id) => setState(() => _shelf = id),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: _PicksGrid(
+                  // A new key when the shelf changes or products first
+                  // arrive, so the grid cascades in at those moments.
+                  key: ValueKey('${_shelf ?? 'all'}-${picks.isEmpty}'),
+                  loading: loadingCollections && picks.isEmpty,
+                  products: picks,
+                  itemBuilder: (p) => ProductCard(
+                    key: ValueKey('home_productCard_${p.id}'),
+                    product: p,
+                    isWishlisted: _isWished(p.id),
+                    onToggleWishlist: () => _toggle(p.id),
+                    onAddToCart: () => _onAdd(p),
+                    onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+                  ),
+                ),
+              ),
+              if (picks.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.gutter,
+                      AppSpacing.sm,
+                      AppSpacing.gutter,
+                      0,
+                    ),
+                    child: AppButton(
+                      key: const Key('home_special_offers_view_all_btn'),
+                      label: 'Browse all products',
+                      variant: AppButtonVariant.secondary,
+                      size: AppButtonSize.medium,
+                      trailingIcon: const Icon(Icons.arrow_forward_rounded),
+                      onTap: () => context.push(AppRoutes.productListing),
+                    ),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: SizedBox(height: bottomPad + AppSpacing.xxl),
+              ),
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  String? _firstName(String? name) {
+    final n = name?.trim();
+    if (n == null || n.isEmpty) return null;
+    return n.split(RegExp(r'\s+')).first;
   }
 
   /// Products for collection [key]; falls back to the collection at [index]
@@ -312,54 +367,306 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return index < list.length ? list[index].products : const [];
   }
 
-  Widget _productRow(List<Product> products, bool loading) {
-    if (loading && products.isEmpty) {
-      return SizedBox(
-        height: 286,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          itemCount: 3,
-          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-          itemBuilder: (_, __) => const SizedBox(
-            width: 160,
-            child: HhShimmerBox(
-              height: double.infinity,
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
+  /// Every product across the shelves, first appearance wins.
+  List<Product> _dedupe(List<List<Product>> lists) {
+    final seen = <String>{};
+    final out = <Product>[];
+    for (final l in lists) {
+      for (final p in l) {
+        if (seen.add(p.id)) out.add(p);
+      }
+    }
+    return out;
+  }
+}
+
+class _Shelf {
+  final String id;
+  final String label;
+  final IconData icon;
+  final List<Product> products;
+  const _Shelf(this.id, this.label, this.icon, this.products);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Header
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The navy header. Expanded, it greets the customer with a headline and the
+/// search field; as the page scrolls it folds into a compact pinned bar that
+/// keeps the wordmark, search and cart within reach.
+class _HomeHeaderDelegate extends SliverPersistentHeaderDelegate {
+  final double topPadding;
+  final int cartCount;
+  final bool isAuthed;
+  final String? firstName;
+
+  _HomeHeaderDelegate({
+    required this.topPadding,
+    required this.cartCount,
+    required this.isAuthed,
+    required this.firstName,
+  });
+
+  static const double _bar = 60;
+  static const double _cap = 26;
+  static const double _expandedBody = 200;
+
+  @override
+  double get minExtent => topPadding + _bar;
+
+  @override
+  double get maxExtent => topPadding + _bar + _expandedBody + _cap;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
+    final range = maxExtent - minExtent;
+    final t = (shrinkOffset / range).clamp(0.0, 1.0);
+    final bodyOpacity = (1 - shrinkOffset / 130).clamp(0.0, 1.0);
+    final compactOpacity = ((shrinkOffset - range * 0.55) / (range * 0.3))
+        .clamp(0.0, 1.0);
+    final capH = _cap * (1 - t);
+
+    return DecoratedBox(
+      decoration: const BoxDecoration(gradient: AppColors.headerGradient),
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          // Notebook ruling: the faint lines of a page, the brand's quiet motif.
+          const Positioned.fill(child: RuledPaper()),
+          // Body: greeting, headline, search. Rides up with the scroll.
+          Positioned(
+            top: topPadding + _bar + 6 - shrinkOffset,
+            left: AppSpacing.gutter,
+            right: AppSpacing.gutter,
+            child: Opacity(
+              opacity: bodyOpacity,
+              child: IgnorePointer(
+                ignoring: bodyOpacity < 0.4,
+                child: _HeaderBody(firstName: firstName),
+              ),
             ),
           ),
-        ),
-      );
-    }
-    if (products.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: 286,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        itemCount: products.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-        itemBuilder: (_, i) {
-          final p = products[i];
-          return SizedBox(
-            width: 160,
-            child: ProductCard(
-              key: ValueKey('home_productCard_${p.id}'),
-              product: p,
-              isWishlisted: _isWished(p.id),
-              onToggleWishlist: () => _toggle(p.id),
-              onAddToCart: () => _onAdd(p),
-              onTap: () => context.push('${AppRoutes.product}/${p.id}'),
+          // Top bar: wordmark and actions. Always present.
+          Positioned(
+            top: topPadding,
+            left: AppSpacing.gutter,
+            right: AppSpacing.lg,
+            height: _bar,
+            child: Row(
+              children: [
+                const CarnetWordmark(size: 24, color: AppColors.accent),
+                const Spacer(),
+                Opacity(
+                  opacity: compactOpacity,
+                  child: IgnorePointer(
+                    ignoring: compactOpacity < 0.5,
+                    child: GlassIconButton(
+                      key: const Key('home_compact_search_btn'),
+                      icon: Icons.search_rounded,
+                      tone: GlassTone.onNavy,
+                      semanticLabel: 'Search',
+                      onTap: () => context.push(AppRoutes.search),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                GlassIconButton(
+                  key: const Key('home_notifications_btn'),
+                  icon: Icons.notifications_none_rounded,
+                  tone: GlassTone.onNavy,
+                  semanticLabel: 'Notifications',
+                  onTap: () => context.push(AppRoutes.notifications),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                GlassIconButton(
+                  key: const Key('home_profile_icon_btn'),
+                  icon: isAuthed
+                      ? Icons.person_rounded
+                      : Icons.person_outline_rounded,
+                  tone: GlassTone.onNavy,
+                  semanticLabel: 'Profile',
+                  onTap: () async {
+                    if (isAuthed) {
+                      context.go(AppRoutes.profile);
+                      return;
+                    }
+                    await AuthInterceptSheet.show(
+                      context,
+                      heading: 'Sign in to view your profile',
+                    );
+                  },
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                GlassIconButton(
+                  key: const Key('home_cart_icon_btn'),
+                  icon: Icons.shopping_bag_outlined,
+                  tone: GlassTone.onNavy,
+                  badge: cartCount,
+                  semanticLabel: 'Cart',
+                  onTap: () => context.go(AppRoutes.cart),
+                ),
+              ],
             ),
-          );
-        },
+          ),
+          // The paper sheet's rounded top edge, overlapping the header.
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: -0.5,
+            height: capH + 0.5,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.sheet * (1 - t)),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_HomeHeaderDelegate old) =>
+      old.cartCount != cartCount ||
+      old.isAuthed != isAuthed ||
+      old.firstName != firstName ||
+      old.topPadding != topPadding;
+}
+
+class _HeaderBody extends StatelessWidget {
+  final String? firstName;
+  const _HeaderBody({this.firstName});
+
+  String get _greeting {
+    final h = DateTime.now().hour;
+    final part = h < 12
+        ? 'Good morning'
+        : h < 17
+            ? 'Good afternoon'
+            : 'Good evening';
+    return firstName == null ? part : '$part, $firstName';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          _greeting,
+          style: AppTextStyles.labelLg.copyWith(
+            color: AppColors.textOnPrimary.withValues(alpha: 0.66),
+            fontWeight: FontWeight.w500,
+            fontSize: 13.5,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text.rich(
+          TextSpan(
+            children: [
+              const TextSpan(text: 'Write your\nnext chapter '),
+              TextSpan(
+                text: '✦',
+                style: TextStyle(
+                  color: AppColors.accent,
+                  fontSize: 22,
+                  height: 1,
+                  shadows: [
+                    Shadow(
+                      color: AppColors.accent.withValues(alpha: 0.6),
+                      blurRadius: 12,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          style: AppTextStyles.headline.copyWith(color: AppColors.textOnPrimary),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        const _SearchPill(),
+      ],
+    );
+  }
+}
+
+class _SearchPill extends StatelessWidget {
+  const _SearchPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Search products',
+      child: PressableScale(
+        key: const Key('home_search_bar'),
+        pressedScale: 0.98,
+        onTap: () => context.push(AppRoutes.search),
+        child: Container(
+          height: 52,
+          padding: const EdgeInsets.only(left: AppSpacing.lg, right: 6),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 24,
+                offset: Offset(0, 10),
+                spreadRadius: -10,
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.search_rounded,
+                color: AppColors.textTertiary,
+                size: 21,
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  'Search notebooks, pens, art…',
+                  style: AppTextStyles.bodyMd.copyWith(
+                    color: AppColors.textTertiary,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(AppRadius.md - 2),
+                ),
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  color: AppColors.accent,
+                  size: 19,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Horizontal "Shop by Category" rail, driven by the live `/categories` feed.
-/// Shows shimmer chips while loading and simply collapses on error/empty so the
+// ─────────────────────────────────────────────────────────────────────────────
+// Categories
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// Horizontal "Shop by category" rail, driven by the live `/categories` feed.
+/// Shows shimmer tiles while loading and simply collapses on error/empty so the
 /// rest of the home feed still renders.
 class _CategoryRail extends StatelessWidget {
   final AsyncValue<List<CategoryItem>> categories;
@@ -370,30 +677,36 @@ class _CategoryRail extends StatelessWidget {
     final cats = categories.valueOrNull ?? const <CategoryItem>[];
     if (categories.isLoading && cats.isEmpty) {
       return SizedBox(
-        height: 110,
+        height: 108,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter),
           itemCount: 6,
-          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-          itemBuilder: (_, __) => const SizedBox(
-            width: 72,
-            child: HhShimmerBox(
-              height: double.infinity,
-              borderRadius: BorderRadius.all(Radius.circular(AppRadius.lg)),
-            ),
+          separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
+          itemBuilder: (_, __) => const Column(
+            children: [
+              HhShimmerBox(
+                width: 64,
+                height: 64,
+                borderRadius: BorderRadius.all(Radius.circular(20)),
+              ),
+              SizedBox(height: AppSpacing.sm),
+              HhShimmerBox(width: 52, height: 10),
+            ],
           ),
         ),
       );
     }
     if (cats.isEmpty) return const SizedBox.shrink();
     return SizedBox(
-      height: 110,
+      height: 108,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.gutter - 6),
         itemCount: cats.length,
-        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.xs),
         itemBuilder: (_, i) {
           final c = cats[i];
           return HhCategoryChip(
@@ -409,107 +722,136 @@ class _CategoryRail extends StatelessWidget {
   }
 }
 
-class _TopBarDelegate extends SliverPersistentHeaderDelegate {
-  final int cartCount;
-  final bool isAuthed;
-  _TopBarDelegate({required this.cartCount, required this.isAuthed});
+// ─────────────────────────────────────────────────────────────────────────────
+// Popular picks
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ShelfChips extends StatelessWidget {
+  final List<_Shelf> shelves;
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+  const _ShelfChips({
+    required this.shelves,
+    required this.selected,
+    required this.onSelect,
+  });
 
   @override
-  double get minExtent => 64;
-  @override
-  double get maxExtent => 64;
+  Widget build(BuildContext context) {
+    final items = <(String?, String, IconData)>[
+      (null, 'All', Icons.apps_rounded),
+      for (final s in shelves) (s.id, s.label, s.icon),
+    ];
+    return SizedBox(
+      height: 52,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.gutter,
+          0,
+          AppSpacing.gutter,
+          AppSpacing.md + 2,
+        ),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (_, i) {
+          final (id, label, icon) = items[i];
+          return HhChip(
+            key: Key('home_shelf_${id ?? 'all'}_chip'),
+            label: label,
+            leadingIcon: icon,
+            variant: selected == id ? HhChipVariant.active : HhChipVariant.outline,
+            onTap: () => onSelect(id),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Two-column grid (more on wide screens) of square-photo product cards. A
+/// fresh [RevealScope] per shelf makes switching shelves cascade the new
+/// products in.
+class _PicksGrid extends StatelessWidget {
+  final bool loading;
+  final List<Product> products;
+  final Widget Function(Product) itemBuilder;
+
+  const _PicksGrid({
+    super.key,
+    required this.loading,
+    required this.products,
+    required this.itemBuilder,
+  });
 
   @override
-  Widget build(_, __, ___) {
-    return Builder(
-      builder: (context) {
-        return Container(
-          height: 64,
-          color: AppColors.surface,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Row(
-            children: [
-              // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
-              // navy on the light app bar. 28sp / 14sp per brand spec.
-              const CarnetWordmark(size: 28, color: AppColors.primary),
-              const Spacer(),
-              Semantics(
-                label: 'Profile',
-                child: HhIconButton(
-                  key: const Key('home_profile_icon_btn'),
-                  icon: isAuthed ? Icons.person : Icons.person_outline,
-                  onTap: () async {
-                    if (isAuthed) {
-                      context.go(AppRoutes.profile);
-                      return;
-                    }
-                    await AuthInterceptSheet.show(
-                      context,
-                      heading: 'Sign in to view your profile',
-                    );
-                  },
-                ),
-              ),
-              Semantics(
-                label: 'Notifications',
-                child: HhIconButton(
-                  key: const Key('home_notifications_btn'),
-                  icon: Icons.notifications_none_rounded,
-                  onTap: () => context.push(AppRoutes.notifications),
-                ),
-              ),
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Semantics(
-                    label: 'Cart',
-                    child: HhIconButton(
-                      key: const Key('home_cart_icon_btn'),
-                      icon: Icons.shopping_cart_outlined,
-                      onTap: () => context.go(AppRoutes.cart),
-                    ),
-                  ),
-                  if (cartCount > 0)
-                    Positioned(
-                      top: 4,
-                      right: 4,
-                      child: Container(
-                        constraints: const BoxConstraints(
-                          minWidth: 16,
-                          minHeight: 16,
-                        ),
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        decoration: const BoxDecoration(
-                          color: AppColors.error,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$cartCount',
-                          style: AppTextStyles.labelMd.copyWith(
-                            color: AppColors.textOnPrimary,
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            height: 1.2,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ],
+  Widget build(BuildContext context) {
+    if (!loading && products.isEmpty) return const SizedBox.shrink();
+    final cols = Responsive.gridColumns(context);
+    return LayoutBuilder(
+      builder: (context, c) {
+        const gap = 14.0;
+        final itemW =
+            (c.maxWidth - AppSpacing.gutter * 2 - gap * (cols - 1)) / cols;
+        final extent = itemW + 112;
+        return RevealScope(
+          child: GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              0,
+              AppSpacing.gutter,
+              AppSpacing.lg,
+            ),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: cols,
+              crossAxisSpacing: gap,
+              mainAxisSpacing: AppSpacing.lg,
+              mainAxisExtent: extent,
+            ),
+            itemCount: loading ? cols * 2 : products.length,
+            itemBuilder: (_, i) {
+              if (loading) return _CardSkeleton(size: itemW);
+              return Reveal(index: math.min(i, 8), child: itemBuilder(products[i]));
+            },
           ),
         );
       },
     );
   }
-
-  @override
-  bool shouldRebuild(_TopBarDelegate old) =>
-      old.cartCount != cartCount || old.isAuthed != isAuthed;
 }
 
-/// The hero slot at the top of Home.
+class _CardSkeleton extends StatelessWidget {
+  final double size;
+  const _CardSkeleton({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        HhShimmerBox(
+          width: size,
+          height: size,
+          borderRadius: BorderRadius.circular(AppRadius.lg + 2),
+        ),
+        const SizedBox(height: 12),
+        const HhShimmerBox(width: 60, height: 10),
+        const SizedBox(height: 8),
+        const HhShimmerBox(width: double.infinity, height: 12),
+        const SizedBox(height: 10),
+        const HhShimmerBox(width: 70, height: 16),
+      ],
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Banners
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// The hero slot on Home.
 ///
 /// Everything in it comes from `GET /v1/home/banners`, which the admin panel
 /// writes. Nothing here is hardcoded: if the store switches every banner off,
@@ -537,6 +879,14 @@ class _HeroBanner extends ConsumerWidget {
   }
 }
 
+const double _heroHeight = 168;
+const EdgeInsets _heroPadding = EdgeInsets.fromLTRB(
+  AppSpacing.gutter,
+  AppSpacing.md,
+  AppSpacing.gutter,
+  0,
+);
+
 /// The hero's shape with no content in it, for the first open on a device.
 class _HeroSkeleton extends StatelessWidget {
   const _HeroSkeleton();
@@ -544,18 +894,10 @@ class _HeroSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Container(
-        height: 172,
-        decoration: BoxDecoration(
-          color: AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
+      padding: _heroPadding,
+      child: HhShimmerBox(
+        height: _heroHeight,
+        borderRadius: BorderRadius.circular(AppRadius.xxl),
       ),
     );
   }
@@ -581,31 +923,28 @@ class _HeroSlide extends StatelessWidget {
           progress == null ? child : const _TextHero(bare: true),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        0,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.xl),
-        child: SizedBox(
-          height: 172,
-          width: double.infinity,
-          child: link != null && link.startsWith('/')
-              ? InkWell(
-                  key: const Key('home_hero_banner_btn'),
-                  onTap: () => context.push(link),
-                  child: image,
-                )
-              : image,
+      padding: _heroPadding,
+      child: PressableScale(
+        pressedScale: 0.98,
+        onTap: link != null && link.startsWith('/')
+            ? () => context.push(link)
+            : null,
+        child: ClipRRect(
+          key: const Key('home_hero_banner_btn'),
+          borderRadius: BorderRadius.circular(AppRadius.xxl),
+          child: SizedBox(
+            height: _heroHeight,
+            width: double.infinity,
+            child: image,
+          ),
         ),
       ),
     );
   }
 }
 
-/// Several published banners, swiped through, with a dot per banner.
+/// Several published banners, swiped through, with an indicator per banner.
+/// Advances on its own every few seconds until the customer swipes.
 class _HeroCarousel extends StatefulWidget {
   const _HeroCarousel({required this.banners});
 
@@ -618,9 +957,27 @@ class _HeroCarousel extends StatefulWidget {
 class _HeroCarouselState extends State<_HeroCarousel> {
   final _controller = PageController();
   int _page = 0;
+  Timer? _auto;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.banners.length > 1) {
+      _auto = Timer.periodic(const Duration(seconds: 6), (_) {
+        if (!mounted || !_controller.hasClients) return;
+        final next = (_page + 1) % widget.banners.length;
+        _controller.animateToPage(
+          next,
+          duration: AppMotion.slow,
+          curve: AppMotion.emphasized,
+        );
+      });
+    }
+  }
 
   @override
   void dispose() {
+    _auto?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -633,24 +990,35 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     return Column(
       children: [
         SizedBox(
-          height: 172 + AppSpacing.lg,
-          child: PageView(
-            controller: _controller,
-            onPageChanged: (i) => setState(() => _page = i),
-            children: [for (final b in widget.banners) _HeroSlide(banner: b)],
+          height: _heroHeight + AppSpacing.md,
+          child: NotificationListener<ScrollStartNotification>(
+            onNotification: (n) {
+              // A swipe by hand ends the slideshow.
+              if (n.dragDetails != null) _auto?.cancel();
+              return false;
+            },
+            child: PageView(
+              controller: _controller,
+              onPageChanged: (i) => setState(() => _page = i),
+              children: [
+                for (final b in widget.banners) _HeroSlide(banner: b),
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (var i = 0; i < widget.banners.length; i++)
-              Container(
-                width: i == _page ? 16 : 6,
+              AnimatedContainer(
+                duration: AppMotion.base,
+                curve: AppMotion.emphasized,
+                width: i == _page ? 20 : 6,
                 height: 6,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
                 decoration: BoxDecoration(
-                  color: i == _page ? AppColors.primary : AppColors.divider,
+                  color: i == _page ? AppColors.primary : AppColors.stroke,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),
@@ -680,119 +1048,124 @@ class _TextHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (bare) {
-      return Container(
-        color: AppColors.primary,
-        width: double.infinity,
-        height: 172,
+      return const DecoratedBox(
+        decoration: BoxDecoration(gradient: AppColors.headerGradient),
+        child: SizedBox(width: double.infinity, height: _heroHeight),
       );
     }
+    void open() {
+      final link = banner?.deepLink;
+      context.push(
+        link != null && link.startsWith('/') ? link : AppRoutes.productListing,
+      );
+    }
+
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        0,
-      ),
-      child: Container(
-        height: 172,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          child: Row(
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
+      padding: _heroPadding,
+      child: PressableScale(
+        pressedScale: 0.98,
+        onTap: open,
+        child: Container(
+          height: _heroHeight,
+          decoration: BoxDecoration(
+            gradient: AppColors.headerGradient,
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            boxShadow: AppShadows.cta,
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.xxl),
+            child: Stack(
+              children: [
+                const Positioned.fill(child: RuledPaper()),
+                Positioned(
+                  right: -18,
+                  top: 18,
+                  bottom: 18,
+                  width: 150,
+                  child: Transform.rotate(
+                    angle: -0.08,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x55000000),
+                            blurRadius: 24,
+                            offset: Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: const HhProductPlaceholder(
+                        label: 'Notebook stack',
+                        variant: HhPlaceholderVariant.cream,
+                        assetPath: AppAssets.notebookStack,
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    150,
+                    AppSpacing.lg,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        banner?.tag ?? 'STUDENT SALE',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 10,
-                          color: AppColors.textOnPrimary.withOpacity(0.65),
-                          letterSpacing: 1,
-                          fontWeight: FontWeight.w600,
+                        (banner?.tag ?? 'STUDENT SALE').toUpperCase(),
+                        style: AppTextStyles.eyebrow.copyWith(
+                          color: AppColors.accent,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         banner?.title ?? 'Back to School',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.displayMd.copyWith(
                           color: AppColors.textOnPrimary,
-                          fontSize: 20,
-                          letterSpacing: -0.5,
+                          fontSize: 21,
                           height: 1.15,
                         ),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: 4),
                       Text(
-                        banner?.subtitle ?? 'Up to 30% Off',
+                        banner?.subtitle ?? 'Up to 30% off',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelLg.copyWith(
-                          color: AppColors.accent,
-                          fontSize: 13,
+                        style: AppTextStyles.bodySm.copyWith(
+                          color: AppColors.textOnPrimary.withValues(alpha: 0.72),
+                          fontSize: 12.5,
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm + 2),
-                      SizedBox(
-                        width: 116,
-                        height: 32,
-                        child: Material(
+                      const SizedBox(height: AppSpacing.md),
+                      Container(
+                        key: const Key('home_hero_shop_now_btn'),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
                           color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(AppRadius.sm),
-                          child: InkWell(
-                            key: const Key('home_hero_shop_now_btn'),
-                            onTap: () {
-                              final link = banner?.deepLink;
-                              context.push(
-                                link != null && link.startsWith('/')
-                                    ? link
-                                    : AppRoutes.productListing,
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(AppRadius.sm),
-                            child: Center(
-                              child: Text(
-                                banner?.ctaText ?? 'Shop Now →',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                        ),
+                        child: Text(
+                          (banner?.ctaText ?? 'Shop now').replaceAll('→', '').trim(),
+                          style: AppTextStyles.labelMd.copyWith(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textOnAccent,
                           ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ),
-              SizedBox(
-                width: 130,
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: HhProductPlaceholder(
-                    label: 'NOTEBOOK STACK',
-                    variant: HhPlaceholderVariant.cream,
-                    assetPath: AppAssets.notebookStack,
-                    aspectRatio: 1,
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -800,79 +1173,147 @@ class _TextHero extends StatelessWidget {
   }
 }
 
-class _BulkBanner extends StatelessWidget {
-  const _BulkBanner();
+/// Two shortcuts under the banners: the store's current offers, and bulk
+/// ordering for schools and offices.
+class _QuickLinks extends StatelessWidget {
+  const _QuickLinks();
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
+        AppSpacing.gutter,
         AppSpacing.lg,
-        AppSpacing.xl,
-        AppSpacing.lg,
+        AppSpacing.gutter,
         0,
       ),
-      // Opens the bulk request form (guests are asked to sign in first by the
-      // router's protected-route guard).
-      child: Semantics(
-        button: true,
-        label: 'Bulk orders: enquire now',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => context.push(AppRoutes.bulkOrder),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.primary, AppColors.primaryLight],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _QuickLink(
+                key: const Key('home_offers_link'),
+                eyebrow: 'Deals',
+                title: 'Offers & coupons',
+                icon: Icons.local_offer_outlined,
+                semantic: 'Offers and coupons',
+                onTap: () => context.push(AppRoutes.offers),
               ),
-              borderRadius: BorderRadius.circular(AppRadius.xl),
             ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Bulk Orders for Schools & Offices',
-                        style: AppTextStyles.titleMd.copyWith(
-                          color: AppColors.textOnPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          height: 1.25,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Special pricing for schools, colleges and offices',
-                        style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 12,
-                          color: AppColors.textOnPrimary.withOpacity(0.7),
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Text(
-                        'Enquire Now →',
-                        style: AppTextStyles.labelLg.copyWith(
-                          color: AppColors.accent,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                const HhProductPlaceholder(
-                  label: 'PAPER REAMS',
-                  assetPath: AppAssets.paperReams,
-                  width: 80,
-                  height: 80,
-                ),
-              ],
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: _QuickLink(
+                key: const Key('home_bulk_link'),
+                eyebrow: 'Schools & offices',
+                title: 'Bulk orders',
+                icon: Icons.inventory_2_outlined,
+                navy: true,
+                semantic: 'Bulk orders: enquire now',
+                // Opens the bulk request form (guests are asked to sign in
+                // first by the router's protected-route guard).
+                onTap: () => context.push(AppRoutes.bulkOrder),
+              ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickLink extends StatelessWidget {
+  final String eyebrow;
+  final String title;
+  final IconData icon;
+  final bool navy;
+  final String semantic;
+  final VoidCallback onTap;
+
+  const _QuickLink({
+    super.key,
+    required this.eyebrow,
+    required this.title,
+    required this.icon,
+    required this.semantic,
+    required this.onTap,
+    this.navy = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = navy ? AppColors.textOnPrimary : AppColors.textPrimary;
+    return Semantics(
+      button: true,
+      label: semantic,
+      child: PressableScale(
+        pressedScale: 0.97,
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 112),
+          decoration: BoxDecoration(
+            color: navy ? null : AppColors.accentSurface,
+            gradient: navy ? AppColors.headerGradient : null,
+            borderRadius: BorderRadius.circular(AppRadius.xl),
+            border: navy ? null : Border.all(color: AppColors.accentLight, width: 1.5),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              if (navy) const Positioned.fill(child: RuledPaper(marginFromRight: 28)),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: navy
+                                ? AppColors.glassOnNavy
+                                : AppColors.surface,
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 18,
+                            color: navy ? AppColors.accent : AppColors.accentDark,
+                          ),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 18,
+                          color: navy ? AppColors.accent : AppColors.accentDark,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      eyebrow.toUpperCase(),
+                      style: AppTextStyles.eyebrow.copyWith(
+                        color: navy
+                            ? AppColors.textOnPrimary.withValues(alpha: 0.6)
+                            : AppColors.accentDark,
+                        fontSize: 9.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      title,
+                      style: AppTextStyles.labelLg.copyWith(
+                        color: fg,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -28,6 +28,7 @@ class AppNetworkImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        fadeInDuration: const Duration(milliseconds: 280),
         placeholder: (context, _) => _ShimmerBox(width: width, height: height),
         errorWidget: (context, _, __) => _Placeholder(width: width, height: height),
       ),
@@ -64,11 +65,11 @@ class _Placeholder extends StatelessWidget {
     return Container(
       width: width,
       height: height,
-      color: AppColors.surfaceVariant,
+      color: AppColors.placeholderA,
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.photo_camera_outlined,
-        color: AppColors.textTertiary,
+      child: Icon(
+        Icons.auto_stories_outlined,
+        color: AppColors.primary.withValues(alpha: 0.18),
         size: 32,
       ),
     );

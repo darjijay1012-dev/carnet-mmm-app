@@ -3,18 +3,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/async_state_view.dart';
-import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
+import '../../../../core/widgets/hh_sticky_bar.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../data/orders_repository.dart';
 import '../../domain/order_models.dart';
 import '../providers/orders_provider.dart';
+import '../widgets/order_ui.dart';
 
 class ReturnScreen extends ConsumerStatefulWidget {
   final String orderId;
@@ -95,151 +99,187 @@ class _ReturnScreenState extends ConsumerState<ReturnScreen> {
   @override
   Widget build(BuildContext context) {
     final orderAsync = ref.watch(orderDetailProvider(widget.orderId));
+    final orderNumber = orderAsync.valueOrNull?.orderNumber;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text('Request Return', style: AppTextStyles.titleLg),
+      extendBody: true,
+      appBar: HhAppBar(
+        title: 'Request a return',
+        subtitle: orderNumber == null ? null : 'Order #$orderNumber',
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: AppButton(
-            key: const Key('return_submit_btn'),
-            label: _submitting ? 'Submitting…' : 'Submit Return Request',
-            onTap: _submitting ? null : _submit,
-          ),
+      bottomNavigationBar: HhStickyBar(
+        child: AppButton(
+          key: const Key('return_submit_btn'),
+          label: 'Submit return request',
+          isLoading: _submitting,
+          onTap: _submitting ? null : _submit,
         ),
       ),
       body: AsyncStateView<OrderDetail>(
         value: orderAsync,
         onRetry: () =>
             ref.read(orderDetailProvider(widget.orderId).notifier).refresh(),
-        data: (order) => ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.accentSurface,
-                border: Border.all(color: AppColors.accent.withOpacity(0.3)),
-                borderRadius: BorderRadius.circular(AppRadius.md),
+        data: (order) => Builder(
+          // Inside the Scaffold body the bottom padding includes the bar.
+          builder: (context) => RevealScope(
+            child: ListView(
+              physics: const BouncingScrollPhysics(),
+              keyboardDismissBehavior:
+                  ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.gutter,
+                AppSpacing.xs,
+                AppSpacing.gutter,
+                MediaQuery.paddingOf(context).bottom + AppSpacing.xxl,
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: AppColors.accent,
+              children: [
+                const Reveal(child: _PolicyNote()),
+                Reveal(
+                  index: 1,
+                  child: _SectionTitle(
+                    'Items to return',
+                    trailing: _selectedItems.isEmpty
+                        ? null
+                        : '${_selectedItems.length} of ${order.items.length} selected',
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(
-                            text: 'You can request a return within ',
-                          ),
-                          TextSpan(
-                            text: '7 days',
-                            style: AppTextStyles.labelMd.copyWith(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const TextSpan(
-                            text:
-                                ' of delivery. The item must be unused and in original packaging.',
-                          ),
-                        ],
-                        style: AppTextStyles.bodyMd.copyWith(
-                          fontSize: 12,
-                          height: 1.5,
-                        ),
-                      ),
+                ),
+                for (var ri = 0; ri < order.items.length; ri++) ...[
+                  if (ri > 0) const SizedBox(height: AppSpacing.sm + 2),
+                  Reveal(
+                    index: 2 + ri,
+                    child: _ReturnItemTile(
+                      key: Key('return_item_${ri}_checkbox'),
+                      item: order.items[ri],
+                      selected: _selectedItems.contains(order.items[ri].id),
+                      onToggle: () {
+                        setState(() {
+                          final id = order.items[ri].id;
+                          if (_selectedItems.contains(id)) {
+                            _selectedItems.remove(id);
+                          } else {
+                            _selectedItems.add(id);
+                          }
+                        });
+                      },
                     ),
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Select Items to Return',
-              style: AppTextStyles.titleMd.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm + 2),
-            for (var ri = 0; ri < order.items.length; ri++) ...[
-              _ReturnItemTile(
-                key: Key('return_item_${ri}_checkbox'),
-                item: order.items[ri],
-                selected: _selectedItems.contains(order.items[ri].id),
-                onToggle: () {
-                  setState(() {
-                    final id = order.items[ri].id;
-                    if (_selectedItems.contains(id)) {
-                      _selectedItems.remove(id);
-                    } else {
-                      _selectedItems.add(id);
-                    }
-                  });
-                },
-              ),
-              const SizedBox(height: AppSpacing.sm),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Reason for Return',
-              style: AppTextStyles.titleMd.copyWith(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            DropdownButtonFormField<String>(
-              value: _reason,
-              items: [
-                for (final r in _reasons)
-                  DropdownMenuItem(value: r, child: Text(r)),
-              ],
-              onChanged: (v) {
-                if (v != null) setState(() => _reason = v);
-              },
-              decoration: InputDecoration(
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  borderSide: const BorderSide(
-                    color: AppColors.divider,
-                    width: 1.5,
-                  ),
+                const _SectionTitle('Reason for return'),
+                ChoiceGroup(
+                  options: _reasons,
+                  selected: _reason,
+                  onSelect: (r) => setState(() => _reason = r),
                 ),
-                filled: true,
-                fillColor: AppColors.surface,
-              ),
+                const SizedBox(height: AppSpacing.xxl),
+                AppTextField(
+                  key: const Key('return_notes_field'),
+                  label: 'Additional notes (optional)',
+                  hint: 'Tell us what happened…',
+                  controller: _notes,
+                  maxLines: 4,
+                  textInputAction: TextInputAction.newline,
+                ),
+              ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            AppTextField(
-              key: const Key('return_notes_field'),
-              label: 'Additional Notes',
-              hint: 'Tell us what happened…',
-              controller: _notes,
-              maxLines: 4,
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  final String? trailing;
+  const _SectionTitle(this.text, {this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        4,
+        AppSpacing.xxxl - 4,
+        0,
+        AppSpacing.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Text(
+              text,
+              style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+            ),
+          ),
+          if (trailing != null)
+            Text(
+              trailing!,
+              style: AppTextStyles.bodySm.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The return window and condition, as a quiet gold-tinted note.
+class _PolicyNote extends StatelessWidget {
+  const _PolicyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md + 2),
+      decoration: BoxDecoration(
+        color: AppColors.accentSurface,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: AppColors.accent.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(top: 1),
+            child: Icon(
+              Icons.info_outline_rounded,
+              size: 18,
+              color: AppColors.accentDark,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm + 2),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  const TextSpan(text: 'You can request a return within '),
+                  TextSpan(
+                    text: '7 days',
+                    style: AppTextStyles.labelMd.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const TextSpan(
+                    text:
+                        ' of delivery. The item must be unused and in original packaging.',
+                  ),
+                ],
+              ),
+              style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An order line as a selectable white card: navy edge, tint and check when
+/// it is part of the return.
 class _ReturnItemTile extends StatelessWidget {
   final OrderItemLine item;
   final bool selected;
@@ -253,55 +293,84 @@ class _ReturnItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return HhCard(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      onTap: onToggle,
-      child: Row(
-        children: [
-          Container(
-            width: 20,
-            height: 20,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.primary : AppColors.surface,
-              border: Border.all(
-                color: selected ? AppColors.primary : AppColors.stroke,
-                width: 1.5,
-              ),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: selected
-                ? const Icon(
-                    Icons.check_rounded,
-                    size: 12,
-                    color: AppColors.textOnPrimary,
+    final radius = BorderRadius.circular(AppRadius.xl);
+    final variant = item.variantLabel;
+    return Semantics(
+      checked: selected,
+      button: true,
+      label: item.name,
+      child: PressableScale(
+        pressedScale: 0.985,
+        child: AnimatedContainer(
+          duration: AppMotion.base,
+          curve: AppMotion.emphasized,
+          decoration: BoxDecoration(
+            color: selected
+                ? Color.alphaBlend(
+                    AppColors.primarySurface.withValues(alpha: 0.5),
+                    AppColors.surface,
                   )
-                : null,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          HhProductPlaceholder(
-            label: item.brand ?? 'ITEM',
-            imageUrl: item.thumbnail,
-            width: 48,
-            height: 48,
-            labelFontSize: 7,
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.name,
-                  style: AppTextStyles.labelMd.copyWith(fontSize: 12),
-                ),
-                Text(
-                  'Qty: ${item.qty} · ${CurrencyFormatter.format(item.lineTotal)}',
-                  style: AppTextStyles.bodySm.copyWith(fontSize: 11),
-                ),
-              ],
+                : AppColors.surface,
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? AppColors.primary : AppColors.divider,
+              width: selected ? 1.5 : 1,
             ),
           ),
-        ],
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onToggle,
+              borderRadius: radius,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md + 2),
+                child: Row(
+                  children: [
+                    ChoiceMark(selected: selected, multi: true),
+                    const SizedBox(width: AppSpacing.md + 2),
+                    Container(
+                      width: 52,
+                      height: 52,
+                      foregroundDecoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        border: Border.all(color: AppColors.divider),
+                      ),
+                      child: HhProductPlaceholder(
+                        label: item.brand ?? 'Item',
+                        imageUrl: item.thumbnail,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: AppTextStyles.labelLg,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            [
+                              if (variant != null && variant.isNotEmpty)
+                                variant,
+                              'Qty ${item.qty}',
+                              CurrencyFormatter.format(item.lineTotal),
+                            ].join('  ·  '),
+                            style: AppTextStyles.bodySm,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

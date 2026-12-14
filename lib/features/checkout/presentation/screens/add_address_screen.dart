@@ -12,8 +12,9 @@ import '../../../../core/utils/phone.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_chip.dart';
+import '../../../../core/widgets/hh_sticky_bar.dart';
 import '../../../app_config/data/app_config_repository.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../profile/domain/address_models.dart';
@@ -168,193 +169,251 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
 
   @override
   Widget build(BuildContext context) {
+    const gap = SizedBox(height: AppSpacing.lg);
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-            padding: EdgeInsets.all(10), child: HhBackButton()),
-        title: Text('Add New Address', style: AppTextStyles.titleLg),
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: AppButton(
-            key: const Key('add_address_save_btn'),
-            label: _saving ? 'Saving…' : 'Save Address',
-            onTap: _saving ? null : _save,
-          ),
+      extendBody: true,
+      appBar: const HhAppBar(title: 'New address'),
+      bottomNavigationBar: HhStickyBar(
+        child: AppButton(
+          key: const Key('add_address_save_btn'),
+          label: 'Save address',
+          isLoading: _saving,
+          onTap: _saving ? null : _save,
         ),
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          children: [
-            AppTextField(
-              key: const Key('add_address_name_field'),
-              label: 'Full Name',
-              controller: _name,
-              validator: Validators.name,
+        child: Builder(
+          // Inside the Scaffold body the bottom padding includes the bar.
+          builder: (context) => ListView(
+            physics: const BouncingScrollPhysics(),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.xs,
+              AppSpacing.gutter,
+              MediaQuery.paddingOf(context).bottom + AppSpacing.xxl,
             ),
-            const SizedBox(height: AppSpacing.md + 2),
-            AppTextField(
-              key: const Key('add_address_phone_field'),
-              label: 'Mobile Number',
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              validator: _phoneValidator,
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppTextField(
-                        key: const Key('add_address_pincode_field'),
-                        label: 'Pincode',
-                        controller: _pincode,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(6),
-                        ],
-                        suffix: _pincodeLookupBusy
-                            ? const Padding(
-                                padding: EdgeInsets.all(12),
-                                child: SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.primary,
+            children: [
+              const _SectionTitle('Contact', first: true),
+              AppTextField(
+                key: const Key('add_address_name_field'),
+                label: 'Full name',
+                controller: _name,
+                validator: Validators.name,
+              ),
+              gap,
+              AppTextField(
+                key: const Key('add_address_phone_field'),
+                label: 'Mobile number',
+                controller: _phone,
+                keyboardType: TextInputType.phone,
+                validator: _phoneValidator,
+              ),
+              const _SectionTitle('Address'),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AppTextField(
+                          key: const Key('add_address_pincode_field'),
+                          label: 'Pincode',
+                          controller: _pincode,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                            LengthLimitingTextInputFormatter(6),
+                          ],
+                          suffix: _pincodeLookupBusy
+                              ? const Padding(
+                                  padding: EdgeInsets.all(14),
+                                  child: SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      strokeCap: StrokeCap.round,
+                                      color: AppColors.primary,
+                                    ),
+                                  ),
+                                )
+                              : null,
+                          validator: _pincodeValidator,
+                        ),
+                        if (_pincodeError != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6, left: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 1),
+                                  child: Icon(
+                                    Icons.error_outline_rounded,
+                                    size: 13,
+                                    color: AppColors.error,
                                   ),
                                 ),
-                              )
-                            : null,
-                        validator: _pincodeValidator,
-                      ),
-                      if (_pincodeError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 4, left: 6),
-                          child: Text(
-                            _pincodeError!,
-                            style: AppTextStyles.bodySm
-                                .copyWith(color: AppColors.error, fontSize: 11),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    _pincodeError!,
+                                    style: AppTextStyles.bodySm.copyWith(
+                                      color: AppColors.error,
+                                      fontSize: 11.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: AppTextField(
-                    key: const Key('add_address_city_field'),
-                    label: 'City',
-                    controller: _city,
-                    validator: (v) => _required(v, 'City'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            AppTextField(
-              key: const Key('add_address_state_field'),
-              label: 'State',
-              controller: _state,
-              validator: (v) => _required(v, 'State'),
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            AppTextField(
-              key: const Key('add_address_line1_field'),
-              label: 'Address Line 1',
-              controller: _line1,
-              validator: (v) => _required(v, 'Address line 1'),
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            AppTextField(
-              key: const Key('add_address_line2_field'),
-              label: 'Address Line 2 (Optional)',
-              hint: 'Apartment, suite, etc.',
-              controller: _line2,
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            AppTextField(
-              key: const Key('add_address_landmark_field'),
-              label: 'Landmark (Optional)',
-              controller: _landmark,
-            ),
-            const SizedBox(height: AppSpacing.md + 2),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 6, left: 2),
-              child: Text(
-                'Address Type',
-                style: AppTextStyles.labelMd.copyWith(
-                  fontSize: 12,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ),
-            Row(
-              children: [
-                for (final t in ['Home', 'Office', 'Other'])
-                  Padding(
-                    padding: const EdgeInsets.only(right: AppSpacing.sm),
-                    child: HhChip(
-                      key: Key('add_address_type_${t.toLowerCase()}_chip'),
-                      label: t,
-                      variant: _type == t
-                          ? HhChipVariant.active
-                          : HhChipVariant.outline,
-                      onTap: () => setState(() => _type = t),
+                      ],
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.md),
-              ),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    key: const Key('add_address_default_checkbox'),
-                    onTap: () => setState(() => _default = !_default),
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color:
-                            _default ? AppColors.accent : AppColors.surface,
-                        border: Border.all(
-                          color:
-                              _default ? AppColors.accent : AppColors.stroke,
-                          width: 1.5,
-                        ),
-                        borderRadius: BorderRadius.circular(4),
-                      ),
-                      child: _default
-                          ? const Icon(Icons.check_rounded,
-                              size: 12, color: AppColors.textPrimary)
-                          : null,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: AppTextField(
+                      key: const Key('add_address_city_field'),
+                      label: 'City',
+                      controller: _city,
+                      validator: (v) => _required(v, 'City'),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm + 2),
-                  Text(
-                    'Make this my default address',
-                    style: AppTextStyles.labelMd.copyWith(fontSize: 13),
                   ),
                 ],
               ),
-            ),
-          ],
+              gap,
+              AppTextField(
+                key: const Key('add_address_state_field'),
+                label: 'State',
+                controller: _state,
+                validator: (v) => _required(v, 'State'),
+              ),
+              gap,
+              AppTextField(
+                key: const Key('add_address_line1_field'),
+                label: 'Address line 1',
+                hint: 'House no., building, street',
+                controller: _line1,
+                validator: (v) => _required(v, 'Address line 1'),
+              ),
+              gap,
+              AppTextField(
+                key: const Key('add_address_line2_field'),
+                label: 'Address line 2 (optional)',
+                hint: 'Apartment, suite, etc.',
+                controller: _line2,
+              ),
+              gap,
+              AppTextField(
+                key: const Key('add_address_landmark_field'),
+                label: 'Landmark (optional)',
+                controller: _landmark,
+                textInputAction: TextInputAction.done,
+              ),
+              const _SectionTitle('Save as'),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final t in ['Home', 'Office', 'Other'])
+                    Semantics(
+                      selected: _type == t,
+                      button: true,
+                      child: HhChip(
+                        key: Key('add_address_type_${t.toLowerCase()}_chip'),
+                        label: t,
+                        leadingIcon: switch (t) {
+                          'Office' => Icons.work_outline_rounded,
+                          'Other' => Icons.place_outlined,
+                          _ => Icons.home_outlined,
+                        },
+                        height: 40,
+                        variant: _type == t
+                            ? HhChipVariant.active
+                            : HhChipVariant.outline,
+                        onTap: () => setState(() => _type = t),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xl),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.divider),
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    onTap: () => setState(() => _default = !_default),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                        AppSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Make this my default address',
+                                  style: AppTextStyles.labelLg,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Picked first at checkout',
+                                  style: AppTextStyles.bodySm,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.md),
+                          Switch(
+                            key: const Key('add_address_default_checkbox'),
+                            value: _default,
+                            onChanged: (_) =>
+                                setState(() => _default = !_default),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// Heading for a group of fields.
+class _SectionTitle extends StatelessWidget {
+  final String text;
+  final bool first;
+  const _SectionTitle(this.text, {this.first = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        4,
+        first ? AppSpacing.md : AppSpacing.xxxl - 4,
+        0,
+        AppSpacing.md + 2,
+      ),
+      child: Text(text, style: AppTextStyles.titleLg.copyWith(fontSize: 17)),
     );
   }
 }

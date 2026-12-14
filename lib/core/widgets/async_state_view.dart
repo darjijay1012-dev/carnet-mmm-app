@@ -48,53 +48,28 @@ class HhErrorView extends StatelessWidget {
     super.key,
     required this.message,
     this.onRetry,
-    this.padding = const EdgeInsets.all(AppSpacing.xl),
+    this.padding = const EdgeInsets.all(AppSpacing.xxl),
   });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: padding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.errorSurface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.cloud_off_rounded,
-                  color: AppColors.error, size: 30),
+    return _StateLayout(
+      padding: padding,
+      icon: Icons.cloud_off_rounded,
+      iconColor: AppColors.error,
+      tint: AppColors.errorSurface,
+      title: 'Something went wrong',
+      message: message,
+      action: onRetry == null
+          ? null
+          : AppButton(
+              label: 'Try again',
+              size: AppButtonSize.medium,
+              variant: AppButtonVariant.secondary,
+              fullWidth: false,
+              leadingIcon: const Icon(Icons.refresh_rounded),
+              onTap: onRetry,
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Something went wrong',
-              style: AppTextStyles.titleMd,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              style: AppTextStyles.bodyMd,
-              textAlign: TextAlign.center,
-            ),
-            if (onRetry != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              AppButton(
-                label: 'Retry',
-                size: AppButtonSize.medium,
-                variant: AppButtonVariant.secondary,
-                fullWidth: false,
-                leadingIcon: const Icon(Icons.refresh_rounded),
-                onTap: onRetry,
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -113,35 +88,103 @@ class HhEmptyView extends StatelessWidget {
     required this.title,
     required this.message,
     this.action,
-    this.padding = const EdgeInsets.all(AppSpacing.xl),
+    this.padding = const EdgeInsets.all(AppSpacing.xxl),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return _StateLayout(
+      padding: padding,
+      icon: icon,
+      iconColor: AppColors.primary,
+      tint: AppColors.surface,
+      title: title,
+      message: message,
+      action: action,
+    );
+  }
+}
+
+/// Shared composition for empty and error states: a soft stacked tile with
+/// the glyph, a title, a sentence of help and an optional action.
+class _StateLayout extends StatelessWidget {
+  final EdgeInsets padding;
+  final IconData icon;
+  final Color iconColor;
+  final Color tint;
+  final String title;
+  final String message;
+  final Widget? action;
+
+  const _StateLayout({
+    required this.padding,
+    required this.icon,
+    required this.iconColor,
+    required this.tint,
+    required this.title,
+    required this.message,
+    this.action,
   });
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: padding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                color: AppColors.primarySurface,
-                shape: BoxShape.circle,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Transform.rotate(
+                      angle: -0.14,
+                      child: Container(
+                        width: 76,
+                        height: 76,
+                        decoration: BoxDecoration(
+                          color: AppColors.accentLight,
+                          borderRadius: BorderRadius.circular(AppRadius.xxl),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: BoxDecoration(
+                        color: tint,
+                        borderRadius: BorderRadius.circular(AppRadius.xxl),
+                        border: Border.all(color: AppColors.divider),
+                        boxShadow: AppShadows.soft,
+                      ),
+                      child: Icon(icon, color: iconColor, size: 32),
+                    ),
+                  ],
+                ),
               ),
-              child: Icon(icon, color: AppColors.primary, size: 34),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Text(title, style: AppTextStyles.titleMd, textAlign: TextAlign.center),
-            const SizedBox(height: AppSpacing.xs),
-            Text(message, style: AppTextStyles.bodyMd, textAlign: TextAlign.center),
-            if (action != null) ...[
-              const SizedBox(height: AppSpacing.lg),
-              action!,
+              const SizedBox(height: AppSpacing.xl),
+              Text(
+                title,
+                style: AppTextStyles.titleLg,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message,
+                style: AppTextStyles.bodyMd,
+                textAlign: TextAlign.center,
+              ),
+              if (action != null) ...[
+                const SizedBox(height: AppSpacing.xl),
+                action!,
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -191,7 +234,13 @@ class AsyncStateView<T> extends StatelessWidget {
       },
       loading: () =>
           loading?.call(context) ??
-          const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+          const Center(
+            child: CircularProgressIndicator(
+              color: AppColors.primary,
+              strokeWidth: 2.4,
+              strokeCap: StrokeCap.round,
+            ),
+          ),
       error: (e, _) => HhErrorView(
         message: e is Failure
             ? e.message

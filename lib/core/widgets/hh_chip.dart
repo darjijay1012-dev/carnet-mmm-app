@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import '../theme/app_motion.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
+import 'glass.dart';
 
 enum HhChipVariant { neutral, active, gold, outline, success }
 
+/// Pill chip. [HhChipVariant.active] is the selected state (solid navy);
+/// [HhChipVariant.outline] is the resting state of a selectable chip. The
+/// change between them animates.
 class HhChip extends StatelessWidget {
   final String label;
   final HhChipVariant variant;
@@ -21,7 +26,7 @@ class HhChip extends StatelessWidget {
     this.leadingIcon,
     this.trailing,
     this.onTap,
-    this.height = 32,
+    this.height = 36,
   });
 
   Color get _bg => switch (variant) {
@@ -34,10 +39,16 @@ class HhChip extends StatelessWidget {
 
   Color get _fg => switch (variant) {
         HhChipVariant.active => AppColors.textOnPrimary,
-        HhChipVariant.gold => AppColors.textPrimary,
-        HhChipVariant.outline => AppColors.textSecondary,
+        HhChipVariant.gold => AppColors.textOnAccent,
+        HhChipVariant.outline => AppColors.textPrimary,
         HhChipVariant.success => AppColors.success,
         HhChipVariant.neutral => AppColors.textSecondary,
+      };
+
+  Color get _iconColor => switch (variant) {
+        HhChipVariant.active => AppColors.accent,
+        HhChipVariant.outline => AppColors.textSecondary,
+        _ => _fg,
       };
 
   Border? get _border => variant == HhChipVariant.outline
@@ -46,44 +57,64 @@ class HhChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final content = Container(
+    final content = AnimatedContainer(
+      duration: AppMotion.base,
+      curve: AppMotion.emphasized,
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md + 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: leadingIcon != null ? AppSpacing.md : AppSpacing.lg - 2,
+      ),
       decoration: BoxDecoration(
         color: _bg,
         borderRadius: BorderRadius.circular(AppRadius.full),
         border: _border,
+        boxShadow: variant == HhChipVariant.active
+            ? const [
+                BoxShadow(
+                  color: Color(0x331C2951),
+                  blurRadius: 14,
+                  offset: Offset(0, 6),
+                  spreadRadius: -6,
+                ),
+              ]
+            : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (leadingIcon != null) ...[
-            Icon(leadingIcon, size: 14, color: _fg),
-            const SizedBox(width: AppSpacing.xs + 2),
+            Icon(leadingIcon, size: 15, color: _iconColor),
+            const SizedBox(width: 6),
           ],
-          Text(
-            label,
+          AnimatedDefaultTextStyle(
+            duration: AppMotion.base,
             style: AppTextStyles.labelMd.copyWith(
               color: _fg,
               fontSize: 12.5,
-              fontWeight:
-                  variant == HhChipVariant.active ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: variant == HhChipVariant.active
+                  ? FontWeight.w700
+                  : FontWeight.w600,
             ),
+            child: Text(label),
           ),
           if (trailing != null) ...[
-            const SizedBox(width: AppSpacing.xs + 2),
+            const SizedBox(width: 6),
             DefaultTextStyle.merge(
               style: TextStyle(color: _fg),
-              child: trailing!,
+              child: IconTheme.merge(
+                data: IconThemeData(color: _fg, size: 15),
+                child: trailing!,
+              ),
             ),
           ],
         ],
       ),
     );
     if (onTap == null) return content;
-    return InkWell(
+    return PressableScale(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.full),
+      haptic: true,
+      pressedScale: 0.94,
       child: content,
     );
   }

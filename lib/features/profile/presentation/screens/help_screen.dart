@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
-import '../../../../core/widgets/hh_network_banner.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/config/support_contact.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/hh_list_group.dart';
+import '../../../../core/widgets/hh_network_banner.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/widgets/auth_intercept_sheet.dart';
 import '../../data/support_repository.dart';
@@ -160,256 +163,239 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text('Help & Support', style: AppTextStyles.titleLg),
-      ),
-      body: HhNetworkAware(child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
-          Text(
-            'Get in touch with our customer support team',
-            style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
+      appBar: const HhAppBar(title: 'Help & support'),
+      body: HhNetworkAware(
+        child: RevealScope(
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.md,
+              AppSpacing.gutter,
+              bottomPad + AppSpacing.xxl,
+            ),
             children: [
-              Expanded(
-                child: _ContactCard(
-                  key: const Key('help_contact_whatsapp_card'),
-                  icon: Icons.chat_outlined,
-                  label: 'WhatsApp',
-                  sub: 'Chat with us',
-                  tint: AppColors.tintMint,
-                  color: AppColors.success,
-                  onTap: () => _openUrl(
-                    SupportContact.whatsAppUrl,
-                    'WhatsApp is not installed on this device.',
-                  ),
+              Reveal(
+                child: HhListGroup(
+                  header: 'Contact us',
+                  children: [
+                    HhListRow(
+                      key: const Key('help_contact_call_card'),
+                      icon: Icons.phone_outlined,
+                      iconColor: AppColors.accentDark,
+                      iconTint: AppColors.accentSurface,
+                      title: 'Call us',
+                      subtitle: SupportContact.hours,
+                      onTap: () => _openUrl(
+                        SupportContact.telUrl,
+                        'No dialler on this device.',
+                      ),
+                    ),
+                    HhListRow(
+                      key: const Key('help_contact_whatsapp_card'),
+                      icon: Icons.chat_outlined,
+                      iconColor: AppColors.success,
+                      iconTint: AppColors.successSurface,
+                      title: 'WhatsApp',
+                      subtitle: 'Chat with us',
+                      onTap: () => _openUrl(
+                        SupportContact.whatsAppUrl,
+                        'WhatsApp is not installed on this device.',
+                      ),
+                    ),
+                    HhListRow(
+                      key: const Key('help_contact_email_card'),
+                      icon: Icons.mail_outline_rounded,
+                      iconTint: AppColors.primarySurface,
+                      title: 'Email',
+                      subtitle: 'We reply within 24 hours',
+                      onTap: () => _openUrl(
+                        SupportContact.mailtoUrl(subject: 'Carnet app support'),
+                        'No mail app set up on this device.',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Expanded(
-                child: _ContactCard(
-                  key: const Key('help_contact_call_card'),
-                  icon: Icons.phone_outlined,
-                  label: 'Call',
-                  sub: '10am – 9pm',
-                  tint: AppColors.accentSurface,
-                  color: AppColors.accent,
-                  onTap: () => _openUrl(
-                    SupportContact.telUrl,
-                    'No dialler on this device.',
-                  ),
+              const SizedBox(height: AppSpacing.xxxl - 4),
+              Reveal(
+                index: 1,
+                child: HhListGroup(
+                  header: 'Frequently asked questions',
+                  children: [
+                    for (var i = 0; i < _faqs.length; i++)
+                      _FaqTile(
+                        key: Key('help_faq_${i}_row'),
+                        faq: _faqs[i],
+                        open: _openFaqs.contains(i),
+                        onTap: () => setState(() => _openFaqs.contains(i)
+                            ? _openFaqs.remove(i)
+                            : _openFaqs.add(i)),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm + 2),
-              Expanded(
-                child: _ContactCard(
-                  key: const Key('help_contact_email_card'),
-                  icon: Icons.mail_outline_rounded,
-                  label: 'Email',
-                  sub: 'Within 24h',
-                  tint: AppColors.primarySurface,
-                  color: AppColors.primary,
-                  onTap: () => _openUrl(
-                    SupportContact.mailtoUrl(subject: 'Carnet app support'),
-                    'No mail app set up on this device.',
-                  ),
+              const SizedBox(height: AppSpacing.xxxl),
+              Reveal(
+                index: 2,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Still need help?', style: AppTextStyles.titleLg),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Raise a ticket and our team will get back to you.',
+                      style: AppTextStyles.bodySm,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    HhCard(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Form(
+                        key: _formKey,
+                        // Without this, an error stays red after the user has
+                        // fixed the field — it would only clear on the next
+                        // submit.
+                        autovalidateMode: AutovalidateMode.onUserInteraction,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppTextField(
+                              key: const Key('help_subject_field'),
+                              label: 'Subject',
+                              hint: "What's your concern?",
+                              controller: _subject,
+                              validator: (v) {
+                                final s = v?.trim() ?? '';
+                                // Matches the backend's createTicketSchema
+                                // (3–160).
+                                if (s.length < 3) return 'Give it a short title.';
+                                if (s.length > 160) return 'Max 160 characters.';
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            AppTextField(
+                              key: const Key('help_order_id_field'),
+                              label: 'Order ID (optional)',
+                              hint: 'CN-XXXXXX',
+                              controller: _orderId,
+                            ),
+                            const SizedBox(height: AppSpacing.lg),
+                            AppTextField(
+                              key: const Key('help_description_field'),
+                              label: 'Describe your issue',
+                              hint: 'Tell us more…',
+                              maxLines: 4,
+                              controller: _description,
+                              textInputAction: TextInputAction.newline,
+                              validator: (v) {
+                                final s = v?.trim() ?? '';
+                                if (s.length < 2) return 'Tell us what went wrong.';
+                                if (s.length > 4000) return 'Max 4000 characters.';
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: AppSpacing.xl),
+                            AppButton(
+                              key: const Key('help_raise_ticket_btn'),
+                              label: 'Raise a ticket',
+                              isLoading: _busy,
+                              onTap: _busy ? null : _raiseTicket,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text(
-            'Frequently Asked Questions',
-            style: AppTextStyles.titleMd.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          HhCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0; i < _faqs.length; i++) ...[
-                  InkWell(
-                    onTap: () => setState(() => _openFaqs.contains(i)
-                        ? _openFaqs.remove(i)
-                        : _openFaqs.add(i)),
-                    child: Padding(
-                    key: Key('help_faq_${i}_row'),
-                    padding: const EdgeInsets.all(AppSpacing.md + 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                _faqs[i].q,
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 13.5,
-                                  fontWeight: _openFaqs.contains(i)
-                                      ? FontWeight.w600
-                                      : FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                            Icon(
-                              _openFaqs.contains(i)
-                                  ? Icons.expand_more_rounded
-                                  : Icons.chevron_right_rounded,
-                              size: 16,
-                              color: AppColors.textTertiary,
-                            ),
-                          ],
-                        ),
-                        if (_openFaqs.contains(i) && _faqs[i].a != null) ...[
-                          const SizedBox(height: AppSpacing.sm),
-                          Text(
-                            _faqs[i].a!,
-                            style: AppTextStyles.bodyMd.copyWith(
-                              fontSize: 12.5,
-                              height: 1.55,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  ),
-                  if (i < _faqs.length - 1)
-                    const Divider(
-                      color: Color(0xFFEFEEEA),
-                      height: 1,
-                      indent: 14,
-                      endIndent: 14,
-                    ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Text(
-            'Still need help?',
-            style: AppTextStyles.titleMd.copyWith(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          HhCard(
-            child: Form(
-              key: _formKey,
-              // Without this, an error stays red after the user has fixed the
-              // field — it would only clear on the next submit.
-              autovalidateMode: AutovalidateMode.onUserInteraction,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AppTextField(
-                    key: const Key('help_subject_field'),
-                    label: 'Subject',
-                    hint: "What's your concern?",
-                    controller: _subject,
-                    validator: (v) {
-                      final s = v?.trim() ?? '';
-                      // Matches the backend's createTicketSchema (3–160).
-                      if (s.length < 3) return 'Give it a short title.';
-                      if (s.length > 160) return 'Max 160 characters.';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    key: const Key('help_order_id_field'),
-                    label: 'Order ID (Optional)',
-                    hint: 'CN-XXXXXX',
-                    controller: _orderId,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppTextField(
-                    key: const Key('help_description_field'),
-                    label: 'Describe Your Issue',
-                    hint: 'Tell us more...',
-                    maxLines: 4,
-                    controller: _description,
-                    textInputAction: TextInputAction.newline,
-                    validator: (v) {
-                      final s = v?.trim() ?? '';
-                      if (s.length < 2) return 'Tell us what went wrong.';
-                      if (s.length > 4000) return 'Max 4000 characters.';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: AppSpacing.md + 2),
-                  AppButton(
-                    key: const Key('help_raise_ticket_btn'),
-                    label: 'Raise a Ticket',
-                    isLoading: _busy,
-                    onTap: _busy ? null : _raiseTicket,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      )),
+        ),
+      ),
     );
   }
 }
 
-class _ContactCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String sub;
-  final Color tint;
-  final Color color;
-  final VoidCallback? onTap;
-  const _ContactCard({
+/// One question in the FAQ group. The answer unfolds beneath it and the
+/// chevron turns to point at it.
+class _FaqTile extends StatelessWidget {
+  final _Faq faq;
+  final bool open;
+  final VoidCallback onTap;
+
+  const _FaqTile({
     super.key,
-    required this.icon,
-    required this.label,
-    required this.sub,
-    required this.tint,
-    required this.color,
-    this.onTap,
+    required this.faq,
+    required this.open,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return HhCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(AppSpacing.md + 2),
-      child: Column(
-        children: [
-          Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: tint,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-            ),
-            child: Icon(icon, size: 20, color: color),
+    final answer = faq.a;
+    return Semantics(
+      expanded: open,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md + 2,
           ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: AppTextStyles.labelMd.copyWith(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-            ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AnimatedDefaultTextStyle(
+                      duration: AppMotion.base,
+                      curve: AppMotion.emphasized,
+                      style: AppTextStyles.labelLg.copyWith(
+                        fontSize: 14,
+                        fontWeight: open ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                      child: Text(faq.q),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  AnimatedRotation(
+                    turns: open ? 0.5 : 0,
+                    duration: AppMotion.base,
+                    curve: AppMotion.emphasized,
+                    child: Icon(
+                      Icons.expand_more_rounded,
+                      size: 20,
+                      color: open ? AppColors.primary : AppColors.textTertiary,
+                    ),
+                  ),
+                ],
+              ),
+              AnimatedSize(
+                duration: AppMotion.base,
+                curve: AppMotion.emphasized,
+                alignment: Alignment.topCenter,
+                child: open && answer != null
+                    ? Padding(
+                        padding: const EdgeInsets.only(
+                          top: AppSpacing.sm,
+                          right: AppSpacing.xxl,
+                        ),
+                        child: Text(
+                          answer,
+                          style: AppTextStyles.bodyMd.copyWith(
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      )
+                    : const SizedBox(width: double.infinity),
+              ),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(sub, style: AppTextStyles.bodySm.copyWith(fontSize: 10)),
-        ],
+        ),
       ),
     );
   }

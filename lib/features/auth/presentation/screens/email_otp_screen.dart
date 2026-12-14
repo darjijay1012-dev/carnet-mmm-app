@@ -8,7 +8,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../domain/auth_models.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/auth_form_widgets.dart';
@@ -29,6 +29,11 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
   bool _verifying = false;
   bool _resending = false;
   String? _error;
+
+  /// The last verify attempt was rejected — the boxes show it until the
+  /// customer edits the code. (Presentation only: a resend failure also sets
+  /// [_error] but says nothing about the digits.)
+  bool _codeRejected = false;
 
   Timer? _ticker;
   int _resendIn = 0;
@@ -61,6 +66,7 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
     setState(() {
       _verifying = true;
       _error = null;
+      _codeRejected = false;
     });
 
     final res = await ref.read(authProvider.notifier).verifyOtp(otp: _code);
@@ -69,7 +75,10 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
 
     res.fold((f) {
       // A lockout carries the time it lifts; showing it beats "try again later".
-      setState(() => _error = f.message);
+      setState(() {
+        _error = f.message;
+        _codeRejected = true;
+      });
     }, (result) => finishSignIn(context, ref, result));
   }
 
@@ -78,6 +87,7 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
     setState(() {
       _resending = true;
       _error = null;
+      _codeRejected = false;
     });
 
     final res = await ref.read(authProvider.notifier).resendOtp();
@@ -108,112 +118,52 @@ class _EmailOtpScreenState extends ConsumerState<EmailOtpScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text(
-          isSignup ? 'Verify email' : 'Enter code',
-          style: AppTextStyles.titleLg,
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                isSignup ? 'Check your inbox' : 'We sent you a code',
-                style: AppTextStyles.titleMd,
-              ),
-              const SizedBox(height: 6),
-              RichText(
-                text: TextSpan(
-                  style: AppTextStyles.bodyMd.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                  children: [
-                    const TextSpan(text: 'Enter the 6-digit code sent to '),
-                    TextSpan(
-                      text: masked,
-                      style: AppTextStyles.labelMd.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xl),
-              OtpInputRow(
-                onChanged: (v) => setState(() {
-                  _code = v;
-                  _error = null;
-                }),
-                onCompleted: _verify,
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: AppSpacing.md),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.sm + 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.errorSurface,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: AppTextStyles.bodySm.copyWith(
-                      color: AppColors.error,
-                      fontSize: 12.5,
-                    ),
+      appBar: const HhAppBar(),
+      body: AuthFormLayout(
+        content: [
+          AuthHeader(
+            title: isSignup ? 'Check your inbox' : 'We sent you a code',
+            subtitleSpan: TextSpan(
+              children: [
+                const TextSpan(text: 'Enter the 6-digit code sent to '),
+                TextSpan(
+                  text: masked,
+                  style: AppTextStyles.labelLg.copyWith(
+                    color: AppColors.textPrimary,
                   ),
                 ),
               ],
-              const SizedBox(height: AppSpacing.xl),
-              AppButton(
-                key: const Key('auth_verifyCodeBtn'),
-                label: 'Verify',
-                isLoading: _verifying,
-                onTap: (_code.length == 6 && !_verifying) ? _verify : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              Center(
-                child: _resendIn > 0
-                    ? Text(
-                        'Resend code in ${_resendIn}s',
-                        style: AppTextStyles.bodyMd.copyWith(
-                          color: AppColors.textTertiary,
-                        ),
-                      )
-                    : TextButton(
-                        key: const Key('auth_resendCodeBtn'),
-                        onPressed: _resending ? null : _resend,
-                        child: Text(
-                          _resending ? 'Sending…' : 'Resend code',
-                          style: AppTextStyles.labelMd.copyWith(
-                            color: AppColors.accent,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Center(
-                child: TextButton(
-                  onPressed: () => context.pop(),
-                  child: Text(
-                    isSignup ? 'Use a different email' : 'Wrong email?',
-                    style: AppTextStyles.labelMd.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xxxl),
+          OtpInputRow(
+            hasError: _codeRejected,
+            onChanged: (v) => setState(() {
+              _code = v;
+              _error = null;
+              _codeRejected = false;
+            }),
+            onCompleted: _verify,
+            footer: OtpResendLink(
+              buttonKey: const Key('auth_resendCodeBtn'),
+              secondsLeft: _resendIn,
+              busy: _resending,
+              onResend: _resend,
+            ),
+          ),
+          AuthErrorSlot(message: _error, padding: const EdgeInsets.only(top: AppSpacing.md)),
+        ],
+        action: AppButton(
+          key: const Key('auth_verifyCodeBtn'),
+          label: 'Verify',
+          isLoading: _verifying,
+          onTap: (_code.length == 6 && !_verifying) ? _verify : null,
+        ),
+        footer: Center(
+          child: TextButton(
+            onPressed: () => context.pop(),
+            style: authLinkStyle(color: AppColors.textSecondary),
+            child: Text(isSignup ? 'Use a different email' : 'Wrong email?'),
           ),
         ),
       ),

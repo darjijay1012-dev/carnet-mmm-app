@@ -1,19 +1,21 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
-import '../../../../core/constants/app_assets.dart';
-import '../../../../core/constants/app_strings.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../../../../core/constants/app_strings.dart';
 import '../../../../core/router/app_routes.dart';
-import '../../../../core/utils/app_version.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
+import '../../../../core/utils/app_version.dart';
 import '../../../../core/widgets/carnet_wordmark.dart';
+import '../../../../core/widgets/ruled_paper.dart';
 import '../../../app_config/presentation/providers/app_config_provider.dart';
 import '../providers/auth_provider.dart';
 
@@ -99,113 +101,122 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.primary,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Background image with dark navy overlay
-          Image.asset(
-            AppAssets.splashBg,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) =>
-                Container(color: AppColors.primary),
-          ),
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xE61C2951),
-                  Color(0xF21C2951),
-                  Color(0xFF1C2951),
-                ],
-              ),
-            ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.giant),
-              child: Column(
-                children: [
-                  const Spacer(),
-                  // Wordmark only (no icon): "Carnet" SemiBold + "MMM" Regular,
-                  // gold on the navy splash. 40sp / 20sp per brand spec.
-                  const CarnetWordmark(size: 40, color: AppColors.accent)
-                      .animate()
-                      .scale(
-                        begin: const Offset(0.6, 0.6),
-                        end: const Offset(1, 1),
-                        duration: 600.ms,
-                        curve: Curves.elasticOut,
+    const onNavy = AppColors.textOnPrimary;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.primary,
+        body: DecoratedBox(
+          decoration: const BoxDecoration(gradient: AppColors.headerGradient),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const Positioned.fill(child: RuledPaper(spacing: 34)),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.gutter,
+                    vertical: AppSpacing.giant,
+                  ),
+                  child: Column(
+                    children: [
+                      const Spacer(),
+                      // Wordmark only (no icon): "Carnet" SemiBold + "MMM"
+                      // Regular, gold on the navy splash. 40sp / 20sp per
+                      // brand spec.
+                      const CarnetWordmark(size: 40, color: AppColors.accent)
+                          .animate()
+                          .fadeIn(duration: 700.ms, curve: AppMotion.emphasized)
+                          .scale(
+                            begin: const Offset(0.94, 0.94),
+                            end: const Offset(1, 1),
+                            duration: 900.ms,
+                            curve: AppMotion.emphasized,
+                          ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        AppStrings.tagline,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.bodyMd.copyWith(
+                          color: onNavy.withValues(alpha: 0.7),
+                          letterSpacing: 0.2,
+                        ),
                       )
-                      .fadeIn(duration: 400.ms),
-                  const SizedBox(height: AppSpacing.md),
-                  Text(
-                    AppStrings.tagline,
-                    style: AppTextStyles.bodyMd.copyWith(
-                      color: AppColors.textOnPrimary.withOpacity(0.75),
-                      letterSpacing: 0.3,
-                    ),
-                  ).animate().fadeIn(delay: 650.ms, duration: 500.ms),
-                  const Spacer(),
-                  const _ProgressBar()
-                      .animate()
-                      .fadeIn(delay: 900.ms, duration: 400.ms),
-                  // A free Render instance sleeps; the first request after
-                  // that can take 20–50s. Without a word, the splash reads as
-                  // a hung app, so say what is happening once the wait stops
-                  // looking like a normal launch.
-                  AnimatedOpacity(
-                    opacity: _slowStart ? 1 : 0,
-                    duration: const Duration(milliseconds: 400),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: AppSpacing.md),
-                      child: Text(
-                        'Waking things up…',
-                        style: AppTextStyles.bodySm.copyWith(
-                          fontSize: 12,
-                          color: AppColors.textOnPrimary.withValues(alpha: 0.7),
+                          .animate()
+                          .fadeIn(
+                            delay: 380.ms,
+                            duration: 600.ms,
+                            curve: AppMotion.emphasized,
+                          )
+                          .moveY(
+                            begin: 6,
+                            end: 0,
+                            delay: 380.ms,
+                            duration: 600.ms,
+                            curve: AppMotion.emphasized,
+                          ),
+                      const Spacer(),
+                      const _ProgressHairline()
+                          .animate()
+                          .fadeIn(delay: 700.ms, duration: 400.ms),
+                      // A free Render instance sleeps; the first request after
+                      // that can take 20–50s. Without a word, the splash reads
+                      // as a hung app, so say what is happening once the wait
+                      // stops looking like a normal launch.
+                      AnimatedOpacity(
+                        opacity: _slowStart ? 1 : 0,
+                        duration: AppMotion.slow,
+                        curve: AppMotion.emphasized,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: AppSpacing.md),
+                          child: Text(
+                            'Waking things up…',
+                            style: AppTextStyles.bodySm.copyWith(
+                              color: onNavy.withValues(alpha: 0.7),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.xxl),
+                      Text(
+                        'by ${AppStrings.businessName}'.toUpperCase(),
+                        style: AppTextStyles.eyebrow.copyWith(
+                          color: onNavy.withValues(alpha: 0.4),
+                        ),
+                      ).animate().fadeIn(delay: 900.ms, duration: 500.ms),
+                    ],
                   ),
-                  const SizedBox(height: AppSpacing.xxl + AppSpacing.xs),
-                  Text(
-                    'by ${AppStrings.businessName}',
-                    style: AppTextStyles.bodySm.copyWith(
-                      fontSize: 11,
-                      color: AppColors.textOnPrimary.withOpacity(0.45),
-                    ),
-                  ).animate().fadeIn(delay: 1100.ms, duration: 400.ms),
-                ],
+                ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar();
+/// A thin gold rule that draws itself across while the app starts — the
+/// notebook's margin line, turned on its side.
+class _ProgressHairline extends StatelessWidget {
+  const _ProgressHairline();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 120,
-      height: 3,
+      width: 96,
+      height: 2,
       decoration: BoxDecoration(
-        color: AppColors.textOnPrimary.withOpacity(0.15),
+        color: AppColors.textOnPrimary.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(AppRadius.full),
       ),
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0.0, end: 1.0),
         duration: const Duration(milliseconds: 1800),
-        curve: Curves.easeOut,
-        builder: (_, value, __) {
+        curve: Curves.easeOutCubic,
+        builder: (_, value, _) {
           return Align(
             alignment: Alignment.centerLeft,
             child: FractionallySizedBox(

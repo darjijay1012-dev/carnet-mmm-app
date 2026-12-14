@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,10 +12,12 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_back_button.dart';
+import '../../../../core/widgets/async_state_view.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
 import '../../../../core/widgets/hh_card.dart';
 import '../../../../core/widgets/hh_connection_state.dart';
 import '../../../../core/widgets/hh_network_banner.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../domain/bulk_request_models.dart';
 import '../providers/bulk_requests_provider.dart';
 import '../widgets/bulk_widgets.dart';
@@ -43,19 +47,31 @@ class _BulkRequestsScreenState extends ConsumerState<BulkRequestsScreen> {
   @override
   Widget build(BuildContext context) {
     final requests = ref.watch(bulkRequestsProvider);
+    final padding = EdgeInsets.fromLTRB(
+      AppSpacing.gutter,
+      AppSpacing.md,
+      AppSpacing.gutter,
+      MediaQuery.paddingOf(context).bottom + AppSpacing.xxl,
+    );
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(fallback: AppRoutes.profile),
-        ),
-        title: Text('My bulk requests', style: AppTextStyles.titleLg),
+      appBar: const HhAppBar(
+        title: 'My bulk requests',
+        backFallback: AppRoutes.profile,
       ),
       body: HhNetworkAware(
         child: requests.when(
           skipLoadingOnRefresh: true,
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => ListView.separated(
+            padding: padding,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: 3,
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.md),
+            itemBuilder: (_, _) => HhShimmerBox(
+              height: 150,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+            ),
+          ),
           error: (err, _) => HhConnectionState(
             issue: err is Failure && isConnectivityFailure(err)
                 ? ConnectionIssue.offline
@@ -64,72 +80,43 @@ class _BulkRequestsScreenState extends ConsumerState<BulkRequestsScreen> {
             onRetry: () => ref.read(bulkRequestsProvider.notifier).refresh(),
           ),
           data: (rows) {
-            if (rows.isEmpty) return const _NoRequests();
+            if (rows.isEmpty) {
+              return HhEmptyView(
+                icon: Icons.inventory_outlined,
+                title: 'No bulk requests yet',
+                message: "Need items in bulk? Send us a request and we'll "
+                    'email you a quote and invoice.',
+                action: AppButton(
+                  key: const Key('bulk_requests_start_btn'),
+                  label: 'Start a bulk order',
+                  fullWidth: false,
+                  size: AppButtonSize.medium,
+                  onTap: () => context.push(AppRoutes.bulkOrder),
+                ),
+              );
+            }
             return RefreshIndicator(
               color: AppColors.primary,
+              backgroundColor: AppColors.surface,
               onRefresh: () => ref.read(bulkRequestsProvider.notifier).refresh(),
-              child: ListView.separated(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                itemCount: rows.length,
-                separatorBuilder: (_, _) =>
-                    const SizedBox(height: AppSpacing.sm + 2),
-                itemBuilder: (_, i) => BulkRequestCard(
-                  key: Key('bulk_request_${i}_card'),
-                  request: rows[i],
+              child: RevealScope(
+                child: ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: padding,
+                  itemCount: rows.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.md),
+                  itemBuilder: (_, i) => Reveal(
+                    index: math.min(i, 8),
+                    child: BulkRequestCard(
+                      key: Key('bulk_request_${i}_card'),
+                      request: rows[i],
+                    ),
+                  ),
                 ),
               ),
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _NoRequests extends StatelessWidget {
-  const _NoRequests();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                color: AppColors.accentSurface,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.inventory_outlined,
-                color: AppColors.accent,
-                size: 30,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text('No bulk requests yet', style: AppTextStyles.titleMd),
-            const SizedBox(height: 6),
-            Text(
-              "Need items in bulk? Send us a request and we'll email you a "
-              'quote and invoice.',
-              textAlign: TextAlign.center,
-              style: AppTextStyles.bodyMd.copyWith(fontSize: 13, height: 1.5),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: 220,
-              child: AppButton(
-                key: const Key('bulk_requests_start_btn'),
-                label: 'Start a bulk order',
-                onTap: () => context.push(AppRoutes.bulkOrder),
-              ),
-            ),
-          ],
         ),
       ),
     );
@@ -145,15 +132,25 @@ class BulkRequestCard extends StatelessWidget {
     final r = request;
     final count = r.items.length;
     final quote = r.quote;
+    final meta = [
+      if (r.businessName.isNotEmpty) r.businessName,
+      if (r.createdAt != null) DateFormat('d MMM yyyy').format(r.createdAt!),
+    ].join(' · ');
     return HhCard(
       onTap: r.id.isEmpty
           ? null
           : () => context.push('${AppRoutes.bulkRequestDetail}/${r.id}'),
-      padding: const EdgeInsets.all(AppSpacing.md + 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.lg,
+              AppSpacing.md,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -166,62 +163,69 @@ class BulkRequestCard extends StatelessWidget {
                             : 'Request #${r.requestNumber}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 14,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: AppTextStyles.labelLg.copyWith(fontSize: 15),
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
                     BulkPill.status(r.status, r.statusLabel),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    if (r.businessName.isNotEmpty) r.businessName,
-                    if (r.createdAt != null)
-                      DateFormat('d MMM yyyy').format(r.createdAt!),
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
-                ),
+                if (meta.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    meta,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySm,
+                  ),
+                ],
                 if (r.items.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.sm),
+                  const SizedBox(height: AppSpacing.md),
                   _FirstItemPreview(items: r.items),
                 ],
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '$count ${count == 1 ? 'item' : 'items'} · ${r.totalQty} units',
-                        style: AppTextStyles.bodyMd.copyWith(fontSize: 12.5),
-                      ),
-                    ),
-                    if (quote != null)
-                      Text(
-                        'Quote ${CurrencyFormatter.precise(quote.total)}',
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 13,
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                  ],
-                ),
               ],
             ),
           ),
-          const SizedBox(width: AppSpacing.xs),
-          const Padding(
-            padding: EdgeInsets.only(top: 2),
-            child: Icon(
-              Icons.chevron_right_rounded,
-              size: 18,
-              color: AppColors.textTertiary,
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.divider)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '$count ${count == 1 ? 'item' : 'items'} · ${r.totalQty} units',
+                    style: AppTextStyles.bodyMd.copyWith(fontSize: 13),
+                  ),
+                ),
+                if (quote != null)
+                  Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Quote  ',
+                          style: AppTextStyles.bodySm.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        TextSpan(
+                          text: CurrencyFormatter.precise(quote.total),
+                          style: AppTextStyles.priceMd.copyWith(fontSize: 15),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (r.id.isNotEmpty)
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: AppColors.textTertiary,
+                  ),
+              ],
             ),
           ),
         ],
@@ -240,39 +244,56 @@ class _FirstItemPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = items.first;
     final more = items.length - 1;
-    return Row(
-      children: [
-        BulkItemIcon(
-          name: first.name,
-          imageUrl: first.imageUrl,
-          isCustom: first.isCustom,
-          isProduct: first.isProduct,
-          size: 28,
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: first.name,
-                  style: AppTextStyles.labelMd.copyWith(
-                    fontSize: 12.5,
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (first.isProduct && first.brand != null)
-                  TextSpan(text: ' · ${first.brand}'),
-                if (more > 0) TextSpan(text: '  +$more more'),
-              ],
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface3,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.divider.withValues(alpha: 0.7)),
+      ),
+      child: Row(
+        children: [
+          BulkItemIcon(
+            name: first.name,
+            imageUrl: first.imageUrl,
+            isCustom: first.isCustom,
+            isProduct: first.isProduct,
+            size: 32,
           ),
-        ),
-      ],
+          const SizedBox(width: AppSpacing.md - 2),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: first.name,
+                    style: AppTextStyles.labelMd.copyWith(
+                      fontSize: 13,
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (first.isProduct && first.brand != null)
+                    TextSpan(text: ' · ${first.brand}'),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTextStyles.bodySm,
+            ),
+          ),
+          if (more > 0) ...[
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              '+$more more',
+              style: AppTextStyles.labelMd.copyWith(
+                color: AppColors.textSecondary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

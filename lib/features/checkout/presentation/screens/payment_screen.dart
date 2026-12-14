@@ -3,18 +3,23 @@ import '../../../../core/widgets/hh_network_banner.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/app_motion.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_text_styles.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/widgets/app_button.dart';
-import '../../../../core/widgets/hh_back_button.dart';
-import '../../../../core/widgets/hh_card.dart';
+import '../../../../core/widgets/glass.dart';
+import '../../../../core/widgets/hh_app_bar.dart';
+import '../../../../core/widgets/hh_list_group.dart';
+import '../../../../core/widgets/hh_sticky_bar.dart';
+import '../../../../core/widgets/reveal.dart';
 import '../../../../core/widgets/hh_checkout_stepper.dart';
 import '../../../../core/widgets/hh_product_placeholder.dart';
 import '../../../app_config/domain/app_config_models.dart';
@@ -425,514 +430,521 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final showCod = !pay.codHidden;
     final showOnline = !pay.onlineHidden && pay.onlineEnabled;
     _reconcileSelection(pay, total);
+    final busy = _placing || _verifying;
+    final online = checkout.method == PaymentMethod.online;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        leading: const Padding(
-          padding: EdgeInsets.all(10),
-          child: HhBackButton(),
-        ),
-        title: Text('Payment', style: AppTextStyles.titleLg),
+      extendBody: true,
+      appBar: const HhAppBar(
+        title: 'Payment',
+        glass: false,
+        bottom: HhCheckoutStepper(activeIndex: 1),
+        bottomHeight: 44,
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.sm,
-            AppSpacing.md,
-            AppSpacing.md,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_errorMessage != null) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.errorSurface,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    _errorMessage!,
-                    style: AppTextStyles.bodySm.copyWith(
-                      color: AppColors.error,
-                      fontSize: 12,
+      bottomNavigationBar: HhStickyBar(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedSize(
+              duration: AppMotion.base,
+              curve: AppMotion.emphasized,
+              child: _errorMessage == null
+                  ? const SizedBox(width: double.infinity)
+                  : Container(
+                      key: const Key('payment_error_box'),
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorSurface,
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 18,
+                            color: AppColors.error,
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: AppTextStyles.bodySm.copyWith(
+                                color: AppColors.error,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+            ),
+            if (hasPendingOrder) ...[
+              AppButton(
+                key: const Key('payment_retry_btn'),
+                label: 'Retry payment · ${CurrencyFormatter.format(total)}',
+                leadingIcon: const Icon(Icons.lock_rounded),
+                isLoading: busy,
+                onTap: busy ? null : _retryRazorpay,
+              ),
+              TextButton(
+                key: const Key('payment_cancel_pending_btn'),
+                onPressed: busy ? null : _abandonPendingOrder,
+                child: Text(
+                  'Cancel and return to cart',
+                  style: AppTextStyles.labelMd.copyWith(
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
                   ),
                 ),
-                const SizedBox(height: 6),
-              ],
-
+              ),
+            ] else ...[
+              AppButton(
+                key: const Key('payment_place_order_btn'),
+                label: online
+                    ? 'Pay ${CurrencyFormatter.format(total)}'
+                    : 'Place order · ${CurrencyFormatter.format(total)}',
+                leadingIcon: Icon(
+                  online ? Icons.lock_rounded : Icons.check_rounded,
+                ),
+                isLoading: _placing,
+                onTap: (_placing || addr == null || total <= 0)
+                    ? null
+                    : _placeOrder,
+              ),
+              const SizedBox(height: AppSpacing.sm),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(
-                    Icons.lock_outline_rounded,
-                    size: 12,
-                    color: AppColors.textSecondary,
+                    Icons.verified_user_outlined,
+                    size: 13,
+                    color: AppColors.textTertiary,
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 5),
                   Text(
-                    'Secure Checkout',
-                    style: AppTextStyles.bodySm.copyWith(fontSize: 11),
+                    online
+                        ? 'Secure checkout · UPI, cards and net banking'
+                        : 'Pay in cash when your order arrives',
+                    style: AppTextStyles.bodySm.copyWith(fontSize: 11.5),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.sm),
-              if (hasPendingOrder) ...[
-                AppButton(
-                  key: const Key('payment_retry_btn'),
-                  label: 'Retry payment — ${CurrencyFormatter.format(total)}',
-                  isLoading: _placing || _verifying,
-                  onTap: (_placing || _verifying) ? null : _retryRazorpay,
+            ],
+          ],
+        ),
+      ),
+      body: HhNetworkAware(
+        child: RevealScope(
+          child: ListView(
+            physics: const BouncingScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.gutter,
+              AppSpacing.md,
+              AppSpacing.gutter,
+              MediaQuery.paddingOf(context).bottom + 170,
+            ),
+            children: [
+              Reveal(
+                child: HhListGroup(
+                  children: [
+                    if (addr != null)
+                      HhListRow(
+                        icon: Icons.location_on_outlined,
+                        caption: 'Ship to',
+                        title: '${addr.name} · ${addr.type}',
+                        subtitle: [
+                          addr.line1,
+                          addr.city,
+                          addr.pincode,
+                          addr.state,
+                        ].where((e) => e.isNotEmpty).join(', '),
+                        chevron: false,
+                        trailing: TextButton(
+                          key: const Key('payment_change_address_btn'),
+                          onPressed: () => context.pop(),
+                          child: Text(
+                            'Change',
+                            style: AppTextStyles.labelMd.copyWith(
+                              color: AppColors.accentDark,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (cart != null)
+                      HhListRow(
+                        leading: _ThumbStack(items: cart.items),
+                        caption: 'Your order',
+                        title:
+                            '${cart.itemCount} ${cart.itemCount == 1 ? 'item' : 'items'}',
+                        chevron: false,
+                      ),
+                  ],
                 ),
-                TextButton(
-                  key: const Key('payment_cancel_pending_btn'),
-                  onPressed: (_placing || _verifying)
-                      ? null
-                      : _abandonPendingOrder,
-                  child: Text(
-                    'Cancel and return to cart',
-                    style: AppTextStyles.labelMd.copyWith(
-                      color: AppColors.textSecondary,
-                      fontSize: 12.5,
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  4,
+                  AppSpacing.xxl,
+                  4,
+                  AppSpacing.md,
+                ),
+                child: Text(
+                  showCod && showOnline ? 'Choose how to pay' : 'Pay with',
+                  style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+                ),
+              ),
+              if (!showOnline && pay.onlineDisabledMessage != null)
+                _Note(pay.onlineDisabledMessage!),
+              if (!showCod && pay.codDisabledMessage != null)
+                _Note(pay.codDisabledMessage!),
+              if (showOnline)
+                Reveal(
+                  index: 1,
+                  child: _PaymentOption(
+                    key: const Key('payment_online_option'),
+                    selected: online,
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'Pay online',
+                    subtitle: 'UPI, cards, net banking and wallets',
+                    onTap: () => ref
+                        .read(checkoutProvider.notifier)
+                        .selectMethod(PaymentMethod.online),
+                    footer: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final m in const [
+                          'UPI',
+                          'VISA',
+                          'Mastercard',
+                          'RuPay',
+                          'Wallet',
+                        ])
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.background,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.divider),
+                            ),
+                            child: Text(
+                              m,
+                              style: AppTextStyles.mono.copyWith(
+                                fontSize: 9.5,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ),
-              ] else
-                AppButton(
-                  key: const Key('payment_place_order_btn'),
-                  label: _placing
-                      ? 'Placing…'
-                      : 'Place Order — ${CurrencyFormatter.format(total)}',
-                  onTap: (_placing || addr == null || total <= 0)
-                      ? null
-                      : _placeOrder,
+              if (showOnline && showCod) const SizedBox(height: AppSpacing.md),
+              if (showCod)
+                Reveal(
+                  index: 2,
+                  child: _PaymentOption(
+                    key: const Key('payment_cod_option'),
+                    selected: checkout.method == PaymentMethod.cod,
+                    icon: Icons.payments_outlined,
+                    title: 'Cash on delivery',
+                    subtitle:
+                        'Pay ${CurrencyFormatter.format(total)} when your order arrives',
+                    onTap: codAllowed
+                        ? () => ref
+                            .read(checkoutProvider.notifier)
+                            .selectMethod(PaymentMethod.cod)
+                        : null,
+                    footer: codAllowed
+                        ? null
+                        : Row(
+                            children: [
+                              const Icon(
+                                Icons.block_rounded,
+                                size: 14,
+                                color: AppColors.error,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  codReason ?? 'Not available for this order',
+                                  style: AppTextStyles.labelMd.copyWith(
+                                    fontSize: 11.5,
+                                    color: AppColors.error,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  4,
+                  AppSpacing.xxl,
+                  4,
+                  AppSpacing.md,
+                ),
+                child: Text(
+                  'Order summary',
+                  style: AppTextStyles.titleLg.copyWith(fontSize: 17),
+                ),
+              ),
+              Reveal(
+                index: 3,
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.xl),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: Column(
+                    children: [
+                      HhKeyValueRow(
+                        label: 'Subtotal',
+                        value: CurrencyFormatter.format(totals.subtotal),
+                      ),
+                      HhKeyValueRow(
+                        label: 'Delivery',
+                        value: totals.delivery == 0
+                            ? 'Free'
+                            : CurrencyFormatter.format(totals.delivery),
+                        valueColor:
+                            totals.delivery == 0 ? AppColors.success : null,
+                      ),
+                      if (totals.discount > 0)
+                        HhKeyValueRow(
+                          label:
+                              'Coupon${totals.coupon != null ? ' (${totals.coupon})' : ''}',
+                          value: '− ${CurrencyFormatter.format(totals.discount)}',
+                          valueColor: AppColors.success,
+                        ),
+                      // Inside the total, not added to it — the figure the
+                      // invoice will print and the amount Razorpay charges.
+                      if (totals.tax.isVisible)
+                        HhKeyValueRow(
+                          label: totals.tax.label,
+                          value: CurrencyFormatter.precise(totals.tax.amount),
+                          valueColor: AppColors.textTertiary,
+                        ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                        child: Divider(height: 1),
+                      ),
+                      HhKeyValueRow(
+                        label: 'Total',
+                        value: CurrencyFormatter.format(totals.total),
+                        emphasize: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
         ),
       ),
-      body: HhNetworkAware(child: Column(
-        children: [
-          const HhCheckoutStepper(activeIndex: 1),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
-              children: [
-                if (addr != null)
-                  HhCard(
-                    padding: const EdgeInsets.all(AppSpacing.md + 2),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'DELIVERING TO',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 11,
-                                color: AppColors.textTertiary,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                            const Spacer(),
-                            TextButton(
-                              onPressed: () => context.pop(),
-                              child: Text(
-                                'Change',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 12,
-                                  color: AppColors.accent,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${addr.name} · ${addr.type}',
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          [
-                            addr.line1,
-                            addr.city,
-                            addr.pincode,
-                            addr.state,
-                          ].where((e) => e.isNotEmpty).join(', '),
-                          style: AppTextStyles.bodyMd.copyWith(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.sm + 2),
-                if (cart != null)
-                  HhCard(
-                    padding: const EdgeInsets.all(AppSpacing.md + 2),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            SizedBox(
-                              width: 100,
-                              height: 40,
-                              child: Stack(
-                                children: [
-                                  for (
-                                    var i = 0;
-                                    i < cart.items.length.clamp(0, 3);
-                                    i++
-                                  )
-                                    Positioned(
-                                      left: i * 30.0,
-                                      child: Container(
-                                        width: 40,
-                                        height: 40,
-                                        decoration: BoxDecoration(
-                                          border: Border.all(
-                                            color: AppColors.surface,
-                                            width: 2,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.sm,
-                                          ),
-                                        ),
-                                        child: HhProductPlaceholder(
-                                          label: cart.items[i].brand,
-                                          imageUrl: cart.items[i].thumbnail,
-                                          labelFontSize: 6,
-                                          borderRadius: BorderRadius.circular(
-                                            AppRadius.sm - 2,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: AppSpacing.sm + 2),
-                            Text(
-                              '${cart.itemCount} item(s)',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.md,
-                          ),
-                          child: Divider(height: 1),
-                        ),
-                        _line(
-                          'Subtotal',
-                          CurrencyFormatter.format(totals.subtotal),
-                        ),
-                        _line(
-                          'Delivery',
-                          totals.delivery == 0
-                              ? 'FREE'
-                              : CurrencyFormatter.format(totals.delivery),
-                          color: totals.delivery == 0
-                              ? AppColors.success
-                              : null,
-                        ),
-                        if (totals.discount > 0)
-                          _line(
-                            'Coupon${totals.coupon != null ? ' (${totals.coupon})' : ''}',
-                            '− ${CurrencyFormatter.format(totals.discount)}',
-                            color: AppColors.success,
-                          ),
-                          // Inside the total, not added to it — the figure the
-                          // invoice will print and the amount Razorpay charges.
-                          if (totals.tax.isVisible)
-                            _line(
-                              totals.tax.label,
-                              CurrencyFormatter.precise(totals.tax.amount),
-                              color: AppColors.textTertiary,
-                            ),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(
-                            vertical: AppSpacing.xs + 2,
-                          ),
-                          child: Divider(height: 1),
-                        ),
-                        Row(
-                          children: [
-                            Text(
-                              'Total',
-                              style: AppTextStyles.labelLg.copyWith(
-                                fontSize: 14,
-                              ),
-                            ),
-                            const Spacer(),
-                            Text(
-                              CurrencyFormatter.format(totals.total),
-                              style: AppTextStyles.priceMd.copyWith(
-                                fontSize: 17,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: AppSpacing.xl),
-                Text(
-                  showCod && showOnline
-                      ? 'Select Payment Method'
-                      : 'Payment Method',
-                  style: AppTextStyles.titleMd.copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (!showOnline && pay.onlineDisabledMessage != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    pay.onlineDisabledMessage!,
-                    style: AppTextStyles.bodyMd.copyWith(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-                if (!showCod && pay.codDisabledMessage != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    pay.codDisabledMessage!,
-                    style: AppTextStyles.bodyMd.copyWith(
-                      fontSize: 11.5,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: AppSpacing.sm + 2),
-                if (showOnline)
-                  _PaymentOption(
-                    key: const Key('payment_online_option'),
-                    selected: checkout.method == PaymentMethod.online,
-                    onTap: () => ref
-                        .read(checkoutProvider.notifier)
-                        .selectMethod(PaymentMethod.online),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'Online Payment',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.successSurface,
-                                borderRadius: BorderRadius.circular(
-                                  AppRadius.full,
-                                ),
-                              ),
-                              child: Text(
-                                'SECURE & FAST',
-                                style: AppTextStyles.labelMd.copyWith(
-                                  fontSize: 9.5,
-                                  color: AppColors.success,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'UPI, Cards, Net Banking, Wallets',
-                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5),
-                        ),
-                        const SizedBox(height: AppSpacing.sm + 2),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: [
-                            for (final m in [
-                              'UPI',
-                              'VISA',
-                              'Mastercard',
-                              'RuPay',
-                              'Wallet',
-                            ])
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.background,
-                                  borderRadius: BorderRadius.circular(4),
-                                ),
-                                child: Text(
-                                  m,
-                                  style: AppTextStyles.mono.copyWith(
-                                    fontSize: 9,
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                if (showOnline && showCod)
-                  const SizedBox(height: AppSpacing.sm + 2),
-                if (showCod)
-                  _PaymentOption(
-                    key: const Key('payment_cod_option'),
-                    selected: checkout.method == PaymentMethod.cod,
-                    onTap: codAllowed
-                        ? () => ref
-                              .read(checkoutProvider.notifier)
-                              .selectMethod(PaymentMethod.cod)
-                        : null,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.inventory_2_outlined,
-                              size: 16,
-                              color: AppColors.accent,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'Cash on Delivery',
-                              style: AppTextStyles.labelMd.copyWith(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Pay ${CurrencyFormatter.format(total)} when your order arrives',
-                          style: AppTextStyles.bodyMd.copyWith(fontSize: 11.5),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          codAllowed
-                              ? '✓ Available for this order'
-                              : '✗ ${codReason ?? 'Not available for this order'}',
-                          style: AppTextStyles.labelMd.copyWith(
-                            fontSize: 11,
-                            color: codAllowed
-                                ? AppColors.success
-                                : AppColors.error,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-      )),
     );
   }
+}
 
-  Widget _line(String k, String v, {Color? color}) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
-    child: Row(
-      children: [
-        Text(k, style: AppTextStyles.bodyMd.copyWith(fontSize: 12.5)),
-        const Spacer(),
-        Text(
-          v,
-          style: AppTextStyles.labelMd.copyWith(
-            fontSize: 12.5,
-            color: color ?? AppColors.textPrimary,
-            fontWeight: FontWeight.w500,
-          ),
+class _Note extends StatelessWidget {
+  final String text;
+  const _Note(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, AppSpacing.md),
+      child: Text(
+        text,
+        style: AppTextStyles.bodySm.copyWith(
+          fontSize: 12,
+          color: AppColors.textSecondary,
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
+}
+
+/// Up to three overlapping thumbnails of the cart's items.
+class _ThumbStack extends StatelessWidget {
+  final List<CartLine> items;
+  const _ThumbStack({required this.items});
+
+  @override
+  Widget build(BuildContext context) {
+    final n = items.length.clamp(0, 3);
+    return SizedBox(
+      width: 38 + (n - 1).clamp(0, 2) * 22.0,
+      height: 38,
+      child: Stack(
+        children: [
+          for (var i = 0; i < n; i++)
+            Positioned(
+              left: i * 22.0,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: AppColors.surface, width: 2),
+                ),
+                child: HhProductPlaceholder(
+                  label: items[i].brand,
+                  imageUrl: items[i].thumbnail,
+                  borderRadius: BorderRadius.circular(AppRadius.sm - 2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PaymentOption extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
-  final Widget child;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? footer;
+
   const _PaymentOption({
     super.key,
     required this.selected,
     required this.onTap,
-    required this.child,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.footer,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Opacity(
-      opacity: onTap == null ? 0.6 : 1,
-      child: HhCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(AppSpacing.md + 2),
-        border: selected
-            ? Border.all(color: AppColors.primary, width: 2)
-            : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Container(
-                width: 20,
-                height: 20,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: selected ? AppColors.accent : AppColors.stroke,
-                    width: 2,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: selected
-                    ? Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: AppColors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      )
-                    : null,
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: enabled,
+      label: title,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.6,
+        child: PressableScale(
+          pressedScale: 0.985,
+          onTap: onTap == null
+              ? null
+              : () {
+                  HapticFeedback.selectionClick();
+                  onTap!();
+                },
+          child: AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primarySurface.withValues(alpha: 0.45) : AppColors.surface,
+              borderRadius: BorderRadius.circular(AppRadius.xl),
+              border: Border.all(
+                color: selected ? AppColors.primary : AppColors.divider,
+                width: selected ? 1.5 : 1,
               ),
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(child: child),
-          ],
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primary : AppColors.background,
+                    borderRadius: BorderRadius.circular(AppRadius.md - 2),
+                  ),
+                  child: Icon(
+                    icon,
+                    size: 20,
+                    color: selected ? AppColors.accent : AppColors.primary,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: AppTextStyles.labelLg.copyWith(fontSize: 14.5)),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: AppTextStyles.bodySm.copyWith(
+                          fontSize: 12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      if (footer != null) ...[
+                        const SizedBox(height: AppSpacing.md),
+                        footer!,
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                _Radio(selected: selected),
+              ],
+            ),
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class _Radio extends StatelessWidget {
+  final bool selected;
+  const _Radio({required this.selected});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: AppMotion.base,
+      width: 22,
+      height: 22,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: selected ? AppColors.primary : AppColors.surface,
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.stroke,
+          width: 1.5,
+        ),
+      ),
+      child: AnimatedSwitcher(
+        duration: AppMotion.fast,
+        transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
+        child: selected
+            ? const Icon(
+                Icons.check_rounded,
+                key: ValueKey('on'),
+                size: 14,
+                color: AppColors.textOnPrimary,
+              )
+            : const SizedBox.shrink(key: ValueKey('off')),
       ),
     );
   }

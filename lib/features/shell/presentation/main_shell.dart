@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/theme/app_motion.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/widgets/carnet_wordmark.dart';
+import '../../../core/widgets/glass.dart';
 import '../../cart/presentation/providers/cart_provider.dart';
 
 class _Tab {
@@ -37,14 +41,14 @@ const List<_Tab> _tabs = [
   ),
   _Tab(
     label: 'Cart',
-    icon: Icons.shopping_cart_outlined,
-    activeIcon: Icons.shopping_cart_rounded,
+    icon: Icons.shopping_bag_outlined,
+    activeIcon: Icons.shopping_bag_rounded,
     location: AppRoutes.cart,
   ),
   _Tab(
     label: 'Orders',
-    icon: Icons.inventory_2_outlined,
-    activeIcon: Icons.inventory_2_rounded,
+    icon: Icons.receipt_long_outlined,
+    activeIcon: Icons.receipt_long_rounded,
     location: AppRoutes.orders,
   ),
   _Tab(
@@ -79,131 +83,178 @@ class MainShell extends ConsumerWidget {
     // another screen keeps normal back behaviour.
     final interceptBack = currentIndex != 0 && !GoRouter.of(context).canPop();
 
+    void select(int i) {
+      if (i != currentIndex) HapticFeedback.selectionClick();
+      context.go(_tabs[i].location);
+    }
+
     return PopScope(
       canPop: !interceptBack,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && interceptBack) context.go(AppRoutes.home);
       },
       child: Scaffold(
-      backgroundColor: AppColors.background,
-      body: useRail
-          ? SafeArea(
-              child: Row(
+        backgroundColor: AppColors.background,
+        // The dock floats over the page; content scrolls beneath the glass.
+        // Scaffold adds the dock's height to the body's bottom padding.
+        extendBody: !useRail,
+        body: useRail
+            ? Row(
                 children: [
                   _SideNav(
                     currentIndex: currentIndex,
-                    onTap: (i) => context.go(_tabs[i].location),
+                    cartCount: cartCount,
+                    onTap: select,
                   ),
-                  const VerticalDivider(width: 1),
                   Expanded(child: child),
                 ],
+              )
+            : child,
+        bottomNavigationBar: useRail
+            ? null
+            : _GlassDock(
+                currentIndex: currentIndex,
+                cartCount: cartCount,
+                onTap: select,
               ),
-            )
-          : child,
-      bottomNavigationBar: useRail
-          ? null
-          : _BottomNav(
-              currentIndex: currentIndex,
-              cartCount: cartCount,
-              onTap: (i) => context.go(_tabs[i].location),
-            ),
       ),
     );
   }
 }
 
-class _BottomNav extends StatelessWidget {
+/// Floating frosted tab bar. A soft navy capsule slides to the active tab.
+class _GlassDock extends StatelessWidget {
   final int currentIndex;
   final int cartCount;
   final ValueChanged<int> onTap;
-  const _BottomNav({
+  const _GlassDock({
     required this.currentIndex,
     required this.cartCount,
     required this.onTap,
   });
 
+  static const double _height = 66;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(
-          top: BorderSide(color: AppColors.divider, width: 1),
-        ),
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        0,
+        AppSpacing.lg,
+        bottom > 0 ? bottom : AppSpacing.md,
       ),
-      child: SafeArea(
-        top: false,
+      child: Glass(
+        borderRadius: BorderRadius.circular(AppRadius.xxl + 2),
+        blur: 26,
+        shadow: AppShadows.float,
         child: SizedBox(
-          height: 60,
-          child: Row(
-            children: List.generate(_tabs.length, (i) {
-              final selected = i == currentIndex;
-              final tab = _tabs[i];
-              return Expanded(
-                child: InkWell(
-                  key: Key('shell_nav_${tab.label.toLowerCase()}_tab'),
-                  onTap: () => onTap(i),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
+          height: _height,
+          child: LayoutBuilder(
+            builder: (context, c) {
+              final itemW = c.maxWidth / _tabs.length;
+              return Stack(
+                children: [
+                  AnimatedPositioned(
+                    duration: AppMotion.slow,
+                    curve: AppMotion.emphasized,
+                    left: itemW * currentIndex + 6,
+                    top: 7,
+                    bottom: 7,
+                    width: itemW - 12,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.07),
+                        borderRadius: BorderRadius.circular(AppRadius.xl),
+                      ),
+                    ),
+                  ),
+                  Row(
                     children: [
-                      Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          Icon(
-                            selected ? tab.activeIcon : tab.icon,
-                            color: selected
-                                ? AppColors.accent
-                                : AppColors.textTertiary,
-                            size: 22,
+                      for (var i = 0; i < _tabs.length; i++)
+                        Expanded(
+                          child: _DockItem(
+                            key: Key('shell_nav_${_tabs[i].label.toLowerCase()}_tab'),
+                            tab: _tabs[i],
+                            selected: i == currentIndex,
+                            badge: i == 2 ? cartCount : 0,
+                            onTap: () => onTap(i),
                           ),
-                          if (i == 2 && cartCount > 0)
-                            Positioned(
-                              top: -4,
-                              right: -8,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 16,
-                                  minHeight: 16,
-                                ),
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                decoration: BoxDecoration(
-                                  color: AppColors.error,
-                                  borderRadius:
-                                      BorderRadius.circular(AppRadius.full),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  '$cartCount',
-                                  style: AppTextStyles.labelMd.copyWith(
-                                    color: AppColors.textOnPrimary,
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.2,
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        tab.label,
-                        style: AppTextStyles.labelMd.copyWith(
-                          fontSize: 10.5,
-                          color: selected
-                              ? AppColors.accent
-                              : AppColors.textTertiary,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w500,
                         ),
-                      ),
                     ],
                   ),
-                ),
+                ],
               );
-            }),
+            },
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DockItem extends StatelessWidget {
+  final _Tab tab;
+  final bool selected;
+  final int badge;
+  final VoidCallback onTap;
+  const _DockItem({
+    super.key,
+    required this.tab,
+    required this.selected,
+    required this.badge,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.primary : AppColors.textTertiary;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: badge > 0 ? '${tab.label}, $badge items' : tab.label,
+      child: PressableScale(
+        onTap: onTap,
+        pressedScale: 0.88,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                AnimatedSwitcher(
+                  duration: AppMotion.base,
+                  switchInCurve: AppMotion.spring,
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: Icon(
+                    selected ? tab.activeIcon : tab.icon,
+                    key: ValueKey(selected),
+                    color: color,
+                    size: 23,
+                  ),
+                ),
+                if (badge > 0)
+                  Positioned(
+                    top: -6,
+                    right: -10,
+                    child: CountBadge(count: badge),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            AnimatedDefaultTextStyle(
+              duration: AppMotion.base,
+              style: AppTextStyles.labelMd.copyWith(
+                fontSize: 10.5,
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                letterSpacing: 0.1,
+              ),
+              child: Text(tab.label, maxLines: 1),
+            ),
+          ],
         ),
       ),
     );
@@ -212,60 +263,72 @@ class _BottomNav extends StatelessWidget {
 
 class _SideNav extends StatelessWidget {
   final int currentIndex;
+  final int cartCount;
   final ValueChanged<int> onTap;
-  const _SideNav({required this.currentIndex, required this.onTap});
+  const _SideNav({
+    required this.currentIndex,
+    required this.cartCount,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final wide = Responsive.isDesktop(context);
     return Container(
-      width: wide ? 240 : 88,
-      color: AppColors.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SizedBox(height: AppSpacing.xxl),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: AppColors.accent,
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    'H',
-                    style: AppTextStyles.titleLg.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w700,
+      width: wide ? 248 : 92,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(right: BorderSide(color: AppColors.divider)),
+      ),
+      child: SafeArea(
+        right: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: AppSpacing.xxl),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              child: wide
+                  ? const Align(
+                      alignment: Alignment.centerLeft,
+                      child: CarnetWordmark(size: 24, color: AppColors.primary),
+                    )
+                  : Center(
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: AppColors.headerGradient,
+                          borderRadius: BorderRadius.circular(AppRadius.md),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          'C',
+                          style: AppTextStyles.titleLg.copyWith(
+                            color: AppColors.accent,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                if (wide) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  Text('Carnet', style: AppTextStyles.titleMd),
-                ],
-              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.xxl),
-          Expanded(
-            child: ListView.builder(
-              itemCount: _tabs.length,
-              itemBuilder: (_, i) => _SideNavItem(
-                key: Key('shell_side_${_tabs[i].label.toLowerCase()}_item'),
-                tab: _tabs[i],
-                selected: i == currentIndex,
-                showLabel: wide,
-                onTap: () => onTap(i),
+            const SizedBox(height: AppSpacing.xxxl),
+            Expanded(
+              child: ListView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                itemCount: _tabs.length,
+                itemBuilder: (_, i) => _SideNavItem(
+                  key: Key('shell_side_${_tabs[i].label.toLowerCase()}_item'),
+                  tab: _tabs[i],
+                  selected: i == currentIndex,
+                  showLabel: wide,
+                  badge: i == 2 ? cartCount : 0,
+                  onTap: () => onTap(i),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -275,55 +338,68 @@ class _SideNavItem extends StatelessWidget {
   final _Tab tab;
   final bool selected;
   final bool showLabel;
+  final int badge;
   final VoidCallback onTap;
   const _SideNavItem({
     super.key,
     required this.tab,
     required this.selected,
     required this.showLabel,
+    required this.badge,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final icon = Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Icon(
+          selected ? tab.activeIcon : tab.icon,
+          size: 23,
+          color: selected ? AppColors.textOnPrimary : AppColors.textSecondary,
+        ),
+        if (badge > 0)
+          Positioned(top: -6, right: -10, child: CountBadge(count: badge)),
+      ],
+    );
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: 2,
-      ),
-      child: Material(
-        color: selected ? AppColors.accentLight : Colors.transparent,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-        child: InkWell(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tab.label,
+        child: PressableScale(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: Padding(
+          pressedScale: 0.96,
+          child: AnimatedContainer(
+            duration: AppMotion.base,
+            curve: AppMotion.emphasized,
             padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
+              horizontal: AppSpacing.md + 2,
               vertical: AppSpacing.md,
             ),
-            child: Row(
-              children: [
-                Icon(
-                  selected ? tab.activeIcon : tab.icon,
-                  size: 22,
-                  color: selected ? AppColors.accent : AppColors.textSecondary,
-                ),
-                if (showLabel) ...[
-                  const SizedBox(width: AppSpacing.md),
-                  Text(
-                    tab.label,
-                    style: AppTextStyles.labelLg.copyWith(
-                      color: selected
-                          ? AppColors.primary
-                          : AppColors.textSecondary,
-                      fontWeight:
-                          selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ],
+            decoration: BoxDecoration(
+              color: selected ? AppColors.primary : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.lg),
             ),
+            child: showLabel
+                ? Row(
+                    children: [
+                      icon,
+                      const SizedBox(width: AppSpacing.md),
+                      Text(
+                        tab.label,
+                        style: AppTextStyles.labelLg.copyWith(
+                          color: selected
+                              ? AppColors.textOnPrimary
+                              : AppColors.textSecondary,
+                          fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  )
+                : Center(child: icon),
           ),
         ),
       ),
